@@ -31,22 +31,8 @@ I am also providing a collection of Python scripts for the Miniserver, feel free
         - [Loxone 1-Wire Extension](./Legacy/LoxoneLinkLegacyExtension1Wire.md)
         - [Loxone Modbus Extension](./Legacy/LoxoneLinkLegacyExtensionModbus.md)
     - [Loxone Link NAT Protocol](./NAT/LoxoneLinkNATProtocol.md)
-        - [Loxone DI Extension](./NAT/LoxoneLinkNATExtensionDI.md)
-        - [Loxone AI Extension](./NAT/LoxoneLinkNATExtensionAI.md)
-        - [Loxone AO Extension](./NAT/LoxoneLinkNATExtensionAO.md)
-        - [Loxone Tree Extension](./NAT/LoxoneLinkNATTreeExtension.md)
-        - [Loxone Touch Tree Device](./NAT/LoxoneLinkNATTreeTouch.md)
-        - [Loxone Touch Pure Tree Device](./NAT/LoxoneLinkNATTreeTouchPure.md)
-        - [Loxone Valve Acutator Tree Device](./NAT/LoxoneLinkNATTreeValveActuator.md)
-        - [Loxone Damper Tree Device](./NAT/LoxoneLinkNATTreeDamper.md)
-        - [Loxone LED Devices](./NAT/LoxoneLinkNATLED.md)
-        - [Loxone RGBW 24V Dimmer](./NAT/LoxoneLinkNATTreeRGBW24VDimmer.md)
-        - [Loxone Room Comfort Sensor](./NAT/LoxoneLinkNATTreeRoomComfortSensor.md)
-        - [Loxone Alarm Siren](./NAT/LoxoneLinkNATTreeAlarmSiren.md)
-        - [Loxone Leaf Tree](./NAT/LoxoneLinkNATTreeLeaf.md)
-        - [Loxone Weather Station Tree](./NAT/LoxoneLinkNATTreeWeatherStation.md)
-        - [Loxone Motion Sensor Tree](./NAT/LoxoneLinkNATTreeMotionSensor.md)
-        - [Loxone LED Ceiling Light Tree](./NAT/LoxoneLinkNATTreeLEDCeilingLight.md)
+        - [NAT Extensions](./NAT/LoxoneLinkNATExtension.md)
+        - [Tree Devices](./NAT/LoxoneLinkNATTreeDevices.md)
 
 ## Code Examples
 
@@ -55,6 +41,11 @@ The commands below assume you are running them from the repository root.
 - `unpackLoxoneMiniserverFirmwareUpdate.py` - Unpacks a Miniserver `*.upd` file, including its firmware and filesystem update. Run `python Code/unpackLoxoneMiniserverFirmwareUpdate.py path/to/update.upd`; output is created beside the input as `update_<version>` or `update_ms2_<version>`.
 - `analyzeLoxoneExtensionUpdates.py` - Analyzes extension/device firmware updates, reporting firmware filename, CPU, ROM/RAM ranges, category, version, and product where recognized. Run `python Code/analyzeLoxoneExtensionUpdates.py path/to/unpacked-update`; pass the unpacked directory or its `update` subdirectory. Any `*_Miniserver.upd` files in the unpacked directory are also analyzed.
 - `unpackLoxoneExtensionUpdates.py` - Extracts extension updates and writes `inventory.csv`. Run `python Code/unpackLoxoneExtensionUpdates.py path/to/unpacked-update path/to/new-output`; the output directory must not already exist. Standalone `.bin` images retain their vector tables and embedded metadata. Multi-file updates are unpacked, including LZ4-compressed entries. Firmware checksums are verified where recognized; container checksums are listed but not verified. CPU identification and load addresses are heuristic. Unknown formats and checksum failures are reported with a nonzero exit status.
+- `generateNATOverviews.py` - Updates the marked inventory tables in the NAT extension and Tree device overviews. Run `python Code/generateNATOverviews.py path/to/inventory.csv`. Only entries with reported IDs are listed, sorted numerically. Names sharing an ID are merged into one row. Air-labelled records, known Nano IO Air variants, and records with an unknown or missing device family are excluded.
+
+For non-Tree STM32 images with a reported ID, a reset handler in `0x08000800-0x08000FFF` is used as a wired NAT heuristic (inferred load base `0x08000800`). The inventory notes this inference. Other non-Tree STM32 images retain their raw ID but are reported as `Unknown`, without a device-name lookup. In particular, base `0x08001000` is not sufficient to classify an image as Air: wired firmware also uses it.
+
+Overview links are discovered by matching IDs in Markdown headings or device-list items, such as `# Touch Tree (0x8003)`, within the corresponding `Extensions` or `TreeDevices` folder. No firmware-name mapping is required. Multiple pages claiming the same ID cause an error rather than an arbitrary link.
 
 When unpacking multiple Miniserver models with the same update version, use separate input directories or move/rename each extracted output before unpacking the next. Miniserver 2 and Miniserver Compact updates use the same default output folder name.
 - `loadLoxoneMiniserverStatistics.py` - Example on how to load the statistics from the Miniserver via FTP and parse the files for further processing.

@@ -265,6 +265,13 @@ def stm32_crc32(bytes_arr):
     length -= 4
   return crc
 
+def stm32DeviceCategory(reset_handler, device_id):
+  if device_id & 0x8000:
+    return 'Tree'
+  if device_id and 0x08000800 <= (reset_handler & ~1) < 0x08001000:
+    return 'NAT'
+  return 'Unknown'
+
 def analyzeUpdatefile(filename):
   f = open(filename, "rb")
   try:
@@ -310,10 +317,7 @@ def analyzeUpdatefile(filename):
           b.extend(buffer[114*4:])
           ROMCalculatedChecksum = stm32_crc32(b)
           cpu = 'STM32F3'
-          if ROMProduct & 0x8000:
-            category = 'Tree'
-          else:
-            category = 'NAT'
+          category = stm32DeviceCategory(headerLongs[1], ROMProduct)
         else:
           print('### UNKNOWN ###',filename)
           cpu = None
@@ -327,7 +331,9 @@ def analyzeUpdatefile(filename):
             infoStr += ' ChecksumError:%#8.8x !- %#8.8x' % (ROMCalculatedChecksum,ROMChecksum)
         infoStr += ' Category:%-6s' % (category)
         infoStr += ' Version:%-10s' % (versionStr(ROMVersion))
-        if ROMProduct:
+        if ROMProduct and category == 'Unknown':
+          infoStr += ' product ID:0x%08x' % ROMProduct
+        elif ROMProduct:
           infoStr += ' product:"%s"' % (productBySubID(ROMProduct))
         productName = productByFilename(filename)
         if productName:

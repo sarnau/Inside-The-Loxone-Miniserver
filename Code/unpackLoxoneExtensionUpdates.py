@@ -6,6 +6,8 @@ Usage:
 
 Pass the unpacked directory or its update subdirectory. The output
 directory must not already exist.
+For non-Tree STM32 images with an ID, a reset handler in 0x08000800-0x08000FFF
+is used as a wired NAT heuristic. Other images retain an Unknown family.
 """
 
 import argparse
@@ -103,9 +105,9 @@ def firmware_info(data):
         checksum = analyzer.stm32_crc32(data[(marker + 2) * 4:])
         checksum_type = 'STM32 CRC32'
         cpu = 'STM32-compatible (heuristic)'
-        category = 'Tree' if words[marker + 4] & 0x8000 else 'NAT'
+        category = analyzer.stm32DeviceCategory(words[1], words[marker + 4])
         device_id = hex32(words[marker + 4]) if words[marker + 4] else ''
-        device_name = analyzer.productBySubID(words[marker + 4]) if words[marker + 4] else ''
+        device_name = analyzer.productBySubID(words[marker + 4]) if category in ('Tree', 'NAT') else ''
     else:
         raise ValueError('unrecognized firmware image format')
     base = words[1] & ~0x7FF
@@ -126,7 +128,11 @@ def firmware_info(data):
         'checksum_expected': hex32(expected),
         'checksum_actual': hex32(checksum),
         'checksum_status': 'ok' if checksum == expected else 'mismatch',
-        'notes': 'Image includes its vector table and embedded metadata.',
+        'notes': 'Image includes its vector table and embedded metadata.' + (
+            ' Device family is unknown: an unset Tree bit does not distinguish Air from wired NAT.'
+            if category == 'Unknown' else
+            ' Wired NAT family inferred from reset handler in 0x08000800-0x08000FFF; not an explicit family tag.'
+            if category == 'NAT' else ''),
     }
 
 
