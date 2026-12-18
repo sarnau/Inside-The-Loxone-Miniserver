@@ -1,6 +1,6 @@
 # Nano DI Tree (0x800b)
 
-This device works like the [DI Extension](LoxoneLinkNATExtensionDI.md), but with only 6 inputs instead of 20.
+This device works like the [DI Extension](../Extensions/LoxoneLinkNATExtensionDI.md), but with only 6 inputs instead of 20.
 
 | Type    | Index   | Name        | Dir | Description |
 | ------  | ------- | ----------- | --- | ----------- |

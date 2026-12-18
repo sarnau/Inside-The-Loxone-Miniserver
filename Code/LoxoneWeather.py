@@ -1,5 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+"""Run a legacy Python 2 proxy for the Loxone weather service.
+
+Install ``requests``, set ``DARKSKY_SECRET_KEY``, and configure DNS to direct
+``weather.loxone.com`` to this host. Then run:
+    python2 Code/LoxoneWeather.py
+
+The service listens on TCP port 6066. Keep the API key private.
+"""
 
 import SocketServer
 import SimpleHTTPServer
@@ -11,15 +19,6 @@ import requests
 import urlparse
 import os
 
-# HTTP Proxy Server for the Loxone Weather Service
-# (Can be run on a Raspberry Pi)
-
-# You need a private DNS server, which the Miniserver uses. That DNS server needs
-# to forward `weather.loxone.com` to this server!
-
-# Visit https://darksky.net to setup an account and use an evaluation account
-# (1000 requests per day is more than enough for your server)
-# The 'SECRET KEY' needs to be added:
 DARKSKY_SECRET_KEY = '### SECRET KEY ###'
 
 licenseExpiryDate = datetime.datetime(2049,12,31, 0, 0)

@@ -1,4 +1,4 @@
-# Weather Station Tree (0x800b)
+# Weather Station Tree (0x800a)
 
 The Weather Station collects certain local weather information and forwards them to the server.
 

@@ -1,3 +1,12 @@
+"""Run a Miniserver monitor proxy and UDP logger.
+
+Set ``LOCAL_IP`` to the host interface address and run from a directory
+containing ``sys/sys_ENG/ENG.xml``:
+    python Code/LoxoneMonitorServer.py
+
+The proxy listens on TCP port 80 and the logger on UDP port 7777.
+"""
+
 import socket
 import binascii
 import struct

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
+"""Print filesystem metadata from a Miniserver SD-card image.
 
-# parses a disk image copied from the SD card and saved under
-# the name `LOXONE_SD.cdr` next to this script. This is a proof of concept
-# on how to parse the file system.
+Place ``LOXONE_SD.cdr.zip`` in the current directory; it must contain
+``LOXONE_SD.cdr``. Run:
+    python3 Code/parseLoxoneSD.py
+"""
 
 import binascii
 import struct

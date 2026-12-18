@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
+"""Expand Miniserver web archives into a ``web`` directory.
+
+Run from the directory containing ``commonv2.agz`` and ``images.zip``:
+    python Code/decompressMiniserverArchive.py
+"""
 
 import struct
 import gzip

@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""Download and decompress the active Miniserver configuration over FTP.
+
+Set the Miniserver IP and credentials below, then run:
+    python Code/loadMiniserverConfigurationFile.py
+
+Writes ``Project.Loxone`` to the current directory.
+"""
 
 import struct
 import ftplib
 import zipfile
 import zlib
 from io import BytesIO
-
-# Load the most recent version of the currently active configuration file
-# from the Miniserver via FTP.
 
 loxoneMiniServerIP = '192.168.178.200'  # IP address of the Loxone Miniserver
 adminUsername = '<<ADMIN USER>>'
