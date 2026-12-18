@@ -50,8 +50,13 @@ I am also providing a collection of Python scripts for the Miniserver, feel free
 
 ## Code Examples
 
-- `unpackLoxoneMiniserverFirmwareUpdate.py` - Uncompresses an `*.upd` firmware update, which contains the firmware for the Miniserver as well as an update for the Miniserver filesystem.
-- `analyzeLoxoneExtensionUpdates.py` - Analyzes the firmware updates for Loxone extension and devices (Name, Type, Version, CPU, ROM-Usage, RAM-Usage)
+The commands below assume you are running them from the repository root.
+
+- `unpackLoxoneMiniserverFirmwareUpdate.py` - Unpacks a Miniserver `*.upd` file, including its firmware and filesystem update. Run `python Code/unpackLoxoneMiniserverFirmwareUpdate.py path/to/update.upd`; output is created beside the input as `update_<version>` or `update_ms2_<version>`.
+- `analyzeLoxoneExtensionUpdates.py` - Analyzes extension/device firmware updates, reporting firmware filename, CPU, ROM/RAM ranges, category, version, and product where recognized. Run `python Code/analyzeLoxoneExtensionUpdates.py path/to/unpacked-update`; pass the unpacked directory or its `update` subdirectory. Any `*_Miniserver.upd` files in the unpacked directory are also analyzed.
+- `unpackLoxoneExtensionUpdates.py` - Extracts extension updates and writes `inventory.csv`. Run `python Code/unpackLoxoneExtensionUpdates.py path/to/unpacked-update path/to/new-output`; the output directory must not already exist. Standalone `.bin` images retain their vector tables and embedded metadata. Multi-file updates are unpacked, including LZ4-compressed entries. Firmware checksums are verified where recognized; container checksums are listed but not verified. CPU identification and load addresses are heuristic. Unknown formats and checksum failures are reported with a nonzero exit status.
+
+When unpacking multiple Miniserver models with the same update version, use separate input directories or move/rename each extracted output before unpacking the next. Miniserver 2 and Miniserver Compact updates use the same default output folder name.
 - `loadLoxoneMiniserverStatistics.py` - Example on how to load the statistics from the Miniserver via FTP and parse the files for further processing.
 - `loadMiniserverConfigurationFile.py` - Load the current configuration from the Miniserver and uncompress it, so it can be opened with a text editor. Also describes the load order of configurations.
 - `LoxoneMonitorServer.py` - A Loxone Monitor Server proxy example to simulate the debugging options Loxone has on your server.
