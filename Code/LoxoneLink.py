@@ -1,5 +1,14 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
+"""Experimental Loxone Link/Tree protocol example using a USBtin CAN adapter.
+
+Install the ``pyserial``, ``crcmod`` and ``pycryptodome`` dependencies, provide
+the local ``LoxoneAESKeys.py`` module, and update the serial-device path and
+device setup below. Then run:
+    python Code/LoxoneLink.py
+
+The program continuously reads bus messages; stop it with Ctrl+C.
+"""
 
 import sys
 import struct

@@ -461,19 +461,5 @@ Configurations in devices all seem to share a similar header. When describing de
 
 ## Device specific commands
 
-- [Loxone DI Extension](LoxoneLinkNATExtensionDI.md)
-- [Loxone AI Extension](LoxoneLinkNATExtensionAI.md)
-- [Loxone AO Extension](LoxoneLinkNATExtensionAO.md)
-- [Loxone Tree Extension](LoxoneLinkNATTreeExtension.md)
-- [Loxone Touch Tree Device](LoxoneLinkNATTreeTouch.md)
-- [Loxone Touch Pure Tree Device](LoxoneLinkNATTreeTouchPure.md)
-- [Loxone Valve Acutator Tree Device](LoxoneLinkNATTreeValveActuator.md)
-- [Loxone Damper Tree Device](LoxoneLinkNATTreeDamper.md)
-- [Loxone LED Devices](LoxoneLinkNATLED.md)
-- [Loxone RGBW 24V Dimmer](LoxoneLinkNATTreeRGBW24VDimmer.md)
-- [Loxone Room Comfort Sensor](LoxoneLinkNATTreeRoomComfortSensor.md)
-- [Loxone Alarm Siren](LoxoneLinkNATTreeAlarmSiren.md)
-- [Loxone Leaf Tree](LoxoneLinkNATTreeLeaf.md)
-- [Loxone Weather Station Tree](LoxoneLinkNATTreeWeatherStation.md)
-- [Loxone Motion Sensor Tree](LoxoneLinkNATTreeMotionSensor.md)
-- [Loxone LED Ceiling Light Tree](LoxoneLinkNATTreeLEDCeilingLight.md)
+- [NAT Extensions](LoxoneLinkNATExtension.md)
+- [Tree Devices](LoxoneLinkNATTreeDevices.md)

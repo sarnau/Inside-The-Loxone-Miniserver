@@ -1,5 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+"""Retrieve and print the Miniserver's decoded ``/sys/Secret.txt`` value.
+
+Set the Miniserver IP and credentials below, then run:
+    python Code/loadLoxoneSecret.py
+
+The printed value is sensitive; do not share or commit it.
+"""
 
 import struct
 import ftplib

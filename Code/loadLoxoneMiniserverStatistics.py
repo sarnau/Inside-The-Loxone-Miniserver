@@ -1,5 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+"""Download and print stored Miniserver statistics over FTP.
+
+Set the Miniserver IP and credentials below, then run:
+    python Code/loadLoxoneMiniserverStatistics.py
+
+This legacy script expects Python 2 and FTP access to the Miniserver.
+"""
 
 import struct
 import ftplib
