@@ -263,7 +263,7 @@ Commands fall into 3 groups:
 |  `0x9c` | Crypt Challenge Authorization Request | S→E | Miniserver sends challenge to extension |
 |  `0x9d` | Crypt Challenge Authorization Reply | S↔E | Extension sends reply back to the Miniserver |
 | `0xa2` | NFC Miniserver ID | Received by device | Touch **12.4.3.10** recognizes this inner command. The handler name is confirmed in Touch Pure Display Tree **17.3.11.18**. |
-| `0xee` | Large firmware update | Received by device | PowerUnit **17.2.8.27** recognizes it. See the [Touch Pure Display Tree 17.3.11.18 layout](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118). |
+| `0xee` | Large firmware update | S↔E | [Tree large firmware updates with 0xEE](LoxoneLinkNATTreeLargeUpdate.md). Gen1 **17.1.6.30** sends requests and receives replies under the same inner command. |
 | `0xef` | Firmware update | S→E | [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). Adds revision and three zero bytes before the page field. |
 
 The analog value is quite complex. `val32` is the value, but the flags in `val16` define how the value is interpreted:
@@ -453,7 +453,7 @@ There is a second way for an extension to detect that the bus is not working, by
 
 ### Firmware update
 
-The table describes fragmented `0xF3` as used by Touch **11.1.7.6**. Gen1 **10.2.3.26–17.3.12.11** selects `0xEF` for hardware revisions above 1 in the ordinary page updater. Insert the revision and three zero bytes at +8 and increase the request length by four. Verification replies retain the F3 layout. See [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). PowerUnit **17.2.8.27** recognizes all three commands. In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118) `0xEE` carries the subcommand before the length.
+The table describes fragmented `0xF3` as used by Touch **11.1.7.6**. Gen1 **10.2.3.26–17.3.12.11** selects `0xEF` for hardware revisions above 1 in the ordinary page updater. Insert the revision and three zero bytes at +8 and increase the request length by four. Verification replies retain the F3 layout. See [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). PowerUnit **17.2.8.27** recognizes all three commands. In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeLargeUpdate.md) `0xEE` carries the subcommand before the length.
 
 | Offset  | Size    | Description |
 | ------- | ------- | ----------- |

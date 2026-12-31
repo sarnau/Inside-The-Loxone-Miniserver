@@ -1,5 +1,9 @@
 # WallboxTree_V2
 
+## Large firmware updates
+
+Gen1 **17.3.12.11** selects this path for product `0x8023` at hardware revision 2. All six sampled V2 applications from **17.1.9.2** through **17.3.12.3** initialize a large-update callback. In **17.3.12.3** the wrapper at `0x4AE68` reaches `0x5324C`. The package carries a [prerequisite stage](../LoxoneLinkNATTreeLargeUpdate.md#wallbox-prerequisite-stage) at **17.3.12.1** after the first image. See [0xEE transaction and payloads](../LoxoneLinkNATTreeLargeUpdate.md).
+
 ## Firmware 17.3.12.3
 
 Config 17.3.12.11 record 168 contains a separate application. Its callback table is at `0x57AF8`. The receive callback at `0xF516` delegates to `0x1E5F8`, which selects digital event `0x80`, analog event `0x82` and event `0xD0` among others. Like [WallboxTree](LoxoneLinkNATTreeWallbox.md) it tests the analog index against zero.

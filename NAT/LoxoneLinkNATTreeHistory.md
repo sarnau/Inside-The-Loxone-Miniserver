@@ -1,5 +1,7 @@
 # Tree protocol changes through Config 17.3.12.11
 
+[Tree large firmware updates with 0xEE](LoxoneLinkNATTreeLargeUpdate.md) · Gen1 **17.1.6.30–17.3.12.11**, Touch Pure Display Tree and Wallbox V2.
+
 [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md) · Gen1 **10.2.3.26** selects EF by hardware revision. See the request layouts, F3 replies and repair sequence.
 
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
@@ -75,7 +77,7 @@ Offsets below start at the **reassembled EE payload**. The first two bytes are i
 | 4 | 4 | Version word, little-endian. Initial update information is compared with the installed version. Later operations compare against the active transfer. |
 | 8 | 1 | Hardware revision compared with the low five bits of the local hardware field |
 | 9–10 | 2 | Image and chunk indices where applicable |
-| 11 | 1 | Meaning unconfirmed |
+| 11 | 1 | Reserved. All four sampled Gen1 EE builders leave this byte zero. |
 
 The dispatch table at 0x4A3E0 selects the following receive cases. Lengths are decimal bytes. The table covers messages received by this module. A missing selector here says nothing about the reverse direction.
 
@@ -91,7 +93,7 @@ The dispatch table at 0x4A3E0 selects the following receive cases. Lengths are d
 | 0x0D | 12 | Stage image | 0x23638 |
 | 0x0F | 12 | Execute update | 0x22F34 |
 
-**WallboxTree_V2 17.3.12.3** checks EE, EF and F3 at 0x223A and 0x22E8. Both EE paths reach a callback at 0x4AE68. This establishes recognition only. The detailed table above is specific to the display module.
+**WallboxTree_V2 17.3.12.3** checks EE, EF and F3 at 0x223A and 0x22E8. Both EE paths reach the wrapper at 0x4AE68. Its initialized callback enters 0x5324C. The table at 0x532A0 selects the same nine operations. See the [request and response layouts, CRCs and repair paths](LoxoneLinkNATTreeLargeUpdate.md).
 
 ## Evidence and limits
 

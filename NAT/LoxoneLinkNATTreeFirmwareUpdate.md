@@ -1,6 +1,6 @@
 # Tree firmware updates with 0xEF and 0xF3
 
-**The Miniserver selects the request format by hardware revision. Replies use `0xF3` in both cases.** In the ordinary page updater, revisions 0 and 1 receive `0xF3`. Higher revisions receive `0xEF`, which inserts a revision byte and three zero bytes before the page field. The device checks the revision, removes four bytes and runs its existing `0xF3` handler. The [large-image updater](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118) uses a separate `0xEE` path.
+**The Miniserver selects the request format by hardware revision. Replies use `0xF3` in both cases.** In the ordinary page updater, revisions 0 and 1 receive `0xF3`. Higher revisions receive `0xEF`, which inserts a revision byte and three zero bytes before the page field. The device checks the revision, removes four bytes and runs its existing `0xF3` handler. The [large-image updater](LoxoneLinkNATTreeLargeUpdate.md) uses a separate `0xEE` path.
 
 ## When the format appeared
 

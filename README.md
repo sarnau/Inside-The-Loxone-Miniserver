@@ -46,6 +46,7 @@ I am also providing a collection of Python scripts for the Miniserver, feel free
         - [Tree Devices](./NAT/LoxoneLinkNATTreeDevices.md)
         - [Tree protocol changes through Config 17.3.12.11](./NAT/LoxoneLinkNATTreeHistory.md)
         - [Tree firmware updates with 0xEF and 0xF3](./NAT/LoxoneLinkNATTreeFirmwareUpdate.md)
+        - [Tree large firmware updates with 0xEE](./NAT/LoxoneLinkNATTreeLargeUpdate.md)
         - [Tree firmware versions by device](./NAT/LoxoneLinkNATTreeVersions.md)
 
 ## Code Examples
