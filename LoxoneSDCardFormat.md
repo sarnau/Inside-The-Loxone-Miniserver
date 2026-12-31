@@ -14,6 +14,7 @@ The two generations in the archive have different disk layouts. The Gen1 example
 | [Gen1 image headers](csv/SDGen1Headers.csv) | The same 21 builds. Sizes, padding, checksum comparison and remaining space in each 8 MiB slot. |
 | [Gen1 boot order](csv/Gen1BootOrder.csv) | One AT25 loader, build `6011021` (**6.1.10.21**), tested against the archived card and 12 synthetic cases. |
 | [Gen1 decoder](csv/Gen1BootDecode.csv) and [slot maintenance](csv/Gen1BootSlots.csv) | All 21 application versions from **10.0.9.24 through 17.3.12.11**. Application offsets are relative to the expanded binary. |
+| [Gen1 formatting](csv/Gen1ConfigSlots.csv) and [standalone formatter](csv/Gen1FormatTrace.csv) | 14 Config versions (**10.0.9.24–17.3.12.11**) and 13 LoxoneFormat executables (**11.0.4.29–17.3.12.11**). Both tables use executable file offsets. |
 | [Config and format utilities](csv/SDConfig.csv) | All 14 Config executables contain `LOXONE_SD` and `LOXONE1.FS`. The 13 format utilities examined from **11.0.4.29 through 17.3.12.11** contain `LOXONE-SD2` and `LXUSER`. Columns show first byte matches in the respective binaries. A label alone cannot establish geometry. |
 | [Gen2 sector survey](csv/SDGen2.csv) | 19 expanded images, **10.3.11.21 – 17.4.12.22**, including the Test package. Counts require all three FSInfo signatures or an LXF type prefix and matching sector CRC at 512-byte boundaries. |
 
@@ -51,7 +52,7 @@ Pass the N bytes beginning at `0x32` to an LZMA-Alone reader. The next update re
 
 For **10.3.11.21**, the time converts to `2019-11-21T15:30:05Z`. For **17.3.12.11**, it converts to `2026-12-11T11:08:25Z`. Every expanded length is a multiple of 512 bytes. These observations identify the first four words only. Neither `+0x10` nor the next sector is a verified executable boundary.
 
-On the archived **10.3.11.21** disk, partition `05.DOS_FAT` in the DMG listing contains three matching 36,065,792-byte copies at partition-relative offsets `0`, `0x08000000` and `0x10000000`. The 128 MiB spacing is verified for this disk alone. The Gen2 update from the separate `LXUSER` volume expands to the same SHA-256 digest as each copy.
+On the archived **10.3.11.21** disk, partition `05.DOS_FAT` in the DMG listing contains three matching 36,065,792-byte copies at partition-relative offsets `0`, `0x08000000` and `0x10000000`. The 128 MiB spacing agrees with the [partition-size calculation](#loxoneformatexe-and-the-three-gen2-copies) in **11.0.4.29–17.3.12.11**. The archive has no formatter for **10.3.11.21** to establish how this particular disk was made. The Gen2 update from the separate `LXUSER` volume expands to the same SHA-256 digest as each copy.
 
 ### Gen2 bootloader and firmware selection
 
@@ -427,9 +428,31 @@ With the archived card supplying the sectors, the emulated loader read LBAs 1, `
 
 The [12 synthetic cases](csv/Gen1BootOrder.csv) use deliberately small build numbers with A always newest. `empty` means zero payload sectors, `magic` a different header tag, `read` a payload I/O error, `xor` a checksum mismatch and `length` a decoded size mismatch. Payload attempts exclude header reads. The two retry cases stop after three passes for observation. The loader has no such three-pass limit. Card I/O, peripheral initialization and delays were simulated. No live board was tested.
 
+### Gen1 card formatting in Loxone Config
+
+**Formatting writes slot A first. Reformatting can replace its firmware, even if A already contains a newer build.** All [14 Config executables](csv/Gen1ConfigSlots.csv) from **10.0.9.24 through 17.3.12.11** use the same buffer for A, B and C without comparing the existing builds at this stage. No separate A-only update was found. The archived card's **10.0.9.24** in A and **10.2.3.26** in B and C are consistent with a format followed by an application update and copy repair. The card alone cannot establish that history.
+
+1. Config computes the image base in 512-byte sectors relative to the FAT volume by adding the FSInfo fields at `+0x1CC` and `+0x1D0`. In **17.3.12.11**, the code at file offset `0x13AE6F` rounds the file start up to a 64-sector boundary and records the difference in the second field. Add the volume start once to obtain the disk LBA.
+2. Config prepares one [header and compressed payload](#gen1-firmware-header). In **17.3.12.11**, compression starts at buffer offset `0x200` (call at `0x13AFA9`). The header includes the build and the XOR over the padded payload. The writer takes the payload sector count at `+4` **plus one** for the header.
+3. For every archived Gen1 image the destinations are the base, base `+0x4000` and base `+0x8000`. Each call writes only the image's sector count. A failed call stops the sequence. There is no rollback in this block, so a failed B or C write can leave A already replaced.
+
+The three calls are at `0xC3B38`, `0xC3B76` and `0xC3BB1` in **10.0.9.24** and `0x13B122`, `0x13B165` and `0x13B1A8` in **17.3.12.11**. In the latter, `0x13B390` converts sector positions and lengths to bytes before `SetFilePointer` and `WriteFile`. The table gives the magic literal's file offset, three call sites, writer entry and both I/O calls for each version.
+
+**Size boundary.** Config switches to a stride of `0x20000` sectors only when the sector-aligned image including its header exceeds 16 MiB. This test uses the stored size. Even **17.3.12.11** takes only 15,396 sectors including the header despite expanding to over 17 MiB. All [21 archived images](csv/SDGen1Headers.csv) fit the ordinary 8 MiB spacing. The alternate branch provides no evidence that loader **6.1.10.21** supports larger slots.
+
+The compiled write sequences ran with simulated sector I/O in all 14 versions. Six cases per version covered 2 KiB, exactly 16 MiB and 16 MiB plus one sector, then a failure at each of the three calls using the small image. The tests checked the buffer address, sector count, destinations, order and exit path. The large cases tested address arithmetic only. No SD card was written.
+
+#### LoxoneFormat.exe and the three Gen2 copies
+
+The [13 standalone formatters](csv/Gen1FormatTrace.csv) from **11.0.4.29 through 17.3.12.11** contain a DiskPart script for an MBR primary partition and a quick FAT32 format labelled `LOXONE-SD`. Config itself constructs the Gen1 headers and writes the slots. The **10.0.9.24** archive supplies Config alone for this comparison.
+
+The standalone three-copy routine opens **partition 2** and divides its byte size by three, then shifts right nine bits to get a sector stride. It writes the same image at partition-relative sectors zero, one stride and two strides, checking each result before continuing. On the archived Gen2 layout, 384 MiB gives a 128 MiB stride (`0x40000` sectors). Applying that formula to the Gen1 image area would give incorrect addresses.
+
+In **11.0.4.29** and **11.0.5.5** the calls are at file offsets `0x558E`, `0x559D` and `0x55AF`. **12.0.2.24** is the first sampled version with a `0xFEEDFEED` comparison in this path. In **17.3.12.11** the partition number is at `0x4594`, the divisor at `0x45AC`, the comparison at `0x4692` and the writes at `0x47BA`, `0x47CE` and `0x47E5`. The table records the MBR script reference operand separately from this partition writer. Blank comparison entries indicate that the comparison was absent.
+
 ### Gen1 application updates and copy repair
 
-All [21 Gen1 application builds](csv/Gen1BootSlots.csv) from **10.0.9.24 through 17.3.12.11** have separate routines for installing an incoming image and maintaining a second copy of the running build. Both read A, B and C. Neither routine selected A as a write destination. This leaves initial provisioning and any external formatting tools outside the conclusion.
+All [21 Gen1 application builds](csv/Gen1BootSlots.csv) from **10.0.9.24 through 17.3.12.11** have separate routines for installing an incoming image and maintaining a second copy of the running build. Both read A, B and C. Neither routine selected A as a write destination. The [Config formatting path](#gen1-card-formatting-in-loxone-config) writes all three slots independently of these routines.
 
 #### Choosing the update destination
 
