@@ -142,7 +142,31 @@ The stored stream grew by 81,979 bytes. Only the expanded length grew by exactly
 * **17.3.11.10 → 17.3.11.11** removed it.
 * **17.3.11.23 → 17.3.12.11** lacked it in both packages.
 
-The first sample after removal, **17.3.11.12**, shrank by 331,776 bytes while the flasher remained absent. The size pattern is an observation about total lengths. It does not establish an internal allocation unit, a padding scheme or a bootloader partition inside the file.
+##### The 331,776-byte decrease in 17.3.11.12
+
+**The decrease occurred one build after RK Flasher 1.51 disappeared.** The [17.3.11.11](https://updatefiles.loxone.com/bin/17031111_8F6AB916DF16FC7733441B8EAE503565.upd) and [17.3.11.12](https://updatefiles.loxone.com/bin/17031112_8F6AB916DF16FC7733441B8EAE503565.upd) packages both lack the flasher file and its manifest entry. The separate file contributed zero bytes to either package. Removing that record cannot account for this later change inside `Miniserver2.bin`.
+
+The [size comparison](csv/Gen2ImageDecrease.csv) separates the expanded image, its LZMA stream and the complete download. The last three columns of evidence in the CSV give the expanded sector count, flasher match count and SHA-256 of the expanded image.
+
+| Measurement in bytes | 17.3.11.11 | 17.3.11.12 | Change |
+| --- | ---: | ---: | ---: |
+| Expanded server image | 62,395,904 | 62,064,128 | −331,776 |
+| Stored LZMA stream | 60,030,540 | 59,720,567 | −309,973 |
+| Complete update package | 97,086,800 | 96,794,512 | −292,288 |
+
+The expanded image lost 648 sectors, equivalent to five 64 KiB units plus 4 KiB. The remainder after division by 64 KiB changed from 5,632 to 1,536 bytes. It stayed at 1,536 in **17.3.11.23**, **17.3.12.11** and **17.4.12.22**. In **17.3.11.23** the image grew by 458,752 bytes, exceeding **17.3.11.11** by 126,976 bytes while the flasher remained absent. These are total lengths. They do not identify an internal allocation unit or the location of removed data.
+
+**Package accounting.** Including record headers and four-byte alignment, the server record shrank by 309,972 bytes. The `/update/` records grew by 8,596 bytes and `/sys/` grew by 9,088 bytes. All remaining groups were unchanged in size. Together these changes account for the entire 292,288-byte download decrease.
+
+**File and manifest checks.** Both packages have the same 292 paths after removing build prefixes and counting repeated paths separately. Of those, 264 stored payloads match. The 28 changes comprise the server image, two `allsvg.lxa` resources, 22 language archives, the icon library, `addons.json` and `UpdateInfo.xml`. The firewall configuration is unchanged. The manifest retains the same 223 project names. Four `MinVersion` values change.
+
+| Project prefix | 17.3.11.11 | 17.3.11.12 | Package evidence |
+| --- | --- | --- | --- |
+| `22EA8006`, `B48B737C` | `17031111` | `17031112` | The two SVG resources |
+| `810FC851` | `20533658` | `20537815` | No matching update file in either build |
+| `52B0F5D4` | `17031110` | `17031112` | No matching update file in either build |
+
+**Limits of the image comparison.** Both LZMA streams consumed their entire declared payloads. No aligned 512-byte sector in one expanded image matched any aligned sector in the other, so a deleted range cannot be located by matching surrounding sectors. The same sliding 32-byte test used above found zero matches in both builds against either form of RK Flasher **1.51** from **17.3.11.10**. There is no evidence of a second flasher removal. The reason for the internal size reduction remains unknown.
 
 **Reason and replacement status.** The evidence establishes removal of the separately listed bootloader update. No replacement project, renamed payload or new standalone updater was found. [Loxone’s Config changelog](https://www.loxone.com/enen/support/changelog-config/) describes the application firewall in **17.3.11.12** but gives no rationale for withdrawing the flasher. The new JSON file provides no evidence of a bootloader function. The packages do not establish whether the running server changed its internal update logic or can still stage an older flasher.
 
