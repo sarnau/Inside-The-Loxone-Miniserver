@@ -3,12 +3,13 @@
 """Analyze extension/device firmware in an unpacked Miniserver update.
 
 Usage:
-    python Code/analyzeLoxoneExtensionUpdates.py path/to/unpacked-update
+    python3 Code/analyzeLoxoneExtensionUpdates.py path/to/unpacked-update
 
 Pass the unpacked directory or its update subdirectory.
 """
 
-import argparse,glob,os,struct
+import argparse, os, struct, sys
+from pathlib import Path
 import binascii
 
 # RC6 encryption/decryption <https://en.wikipedia.org/wiki/RC6>
@@ -152,7 +153,7 @@ def productBySubID(devType):
   elif devType==0x8017: return "Rds Spot WW Tree"
   elif devType==0x8018: return "Power Tree"
   elif devType==0x8019: return "Nano Relay 2 Tree"
-  return "treeDev[0x%04X]" % devType
+  return "Unknown [0x%04X]" % devType
 
 def productToProductName(product):
   if product == 'AirBase': return 'Air Base Extension'
@@ -219,8 +220,10 @@ def productToProductName(product):
 
 def productByFilename(filename):
   filename = os.path.basename(filename)
-  filename,extension = filename.split('.')
-  version,product = filename.split('_',1)
+  stem, _ = os.path.splitext(filename)
+  version, separator, product = stem.partition('_')
+  if not separator or not product or not version.isdigit() or '.' in product:
+    return None
   productName = productToProductName(product)
   if productName:
     return productName
@@ -229,10 +232,9 @@ def productByFilename(filename):
   RC6context = RC6_GenerateKey(0x254A21) # a constant for firmware name names
   encryptedBlock = binascii.unhexlify(product)
   product = RC6_Decrypt(RC6context,encryptedBlock).rstrip(b'\0').decode('latin-1')
-  productName = productToProductName(product)
-  if productName:
-    return productName
-  return product
+  if not product.isprintable():
+    return None
+  return productToProductName(product) or product
 # STM32 CRC32 calculation, e.g. used for updates. Always 4 byte-aligned packages!
 stm32_crc_table = {}
 def generate_stm32_crc32_table():
@@ -266,98 +268,113 @@ def stm32_crc32(bytes_arr):
   return crc
 
 def stm32DeviceCategory(reset_handler, device_id):
+  # Same vector and product word in the named ShadeActuatorAir_V2 images
+  # and the 13.1.10.6 image distributed with Config 14.4.9.25.
+  if device_id == 0x0033 and reset_handler == 0x08001293:
+    return 'Air'
   if device_id & 0x8000:
     return 'Tree'
   if device_id and 0x08000800 <= (reset_handler & ~1) < 0x08001000:
     return 'NAT'
   return 'Unknown'
 
-def analyzeUpdatefile(filename):
-  f = open(filename, "rb")
-  try:
-      buffer = f.read()
-      headerWord, = struct.unpack_from('<I', buffer,0)
-      RAMBase = 0x20000000
-      ROMProduct = None
-      if headerWord == 0xc2c101ac:
-        ROMBase = RAMBase
-        RAMTop = RAMBase+128*1024*1024
-        magic,ROMBlockCount,ROMVersion,ROMChecksum,ROMSizeCompressed,ROMSize = struct.unpack_from("<6L", buffer, 0)
-        # the checksum is a trivial little endian XOR32 over the data
-        ROMCalculatedChecksum = 0x00000000
-        for offset in range(0x200, 0x200+ROMBlockCount*0x200, 4):
-          ROMCalculatedChecksum ^= struct.unpack_from("<L", buffer, offset)[0]
-        cpu = 'AT91SAM9G20'
-        category = 'Server'
-      else:
-        headerLongs = struct.unpack_from('<128I',buffer,0)
-        RAMTop = headerLongs[0]
-        if headerLongs[7] == 0xfeedbeef:
-          ROMSize = headerLongs[9]*4
-          ROMChecksum = headerLongs[8]
-          ROMVersion = headerLongs[10]
-          ROMCalculatedChecksum = 0x00000000
-          for offset in range(9, ROMSize//4):
-            ROMCalculatedChecksum ^= struct.unpack_from("<L", buffer, offset*4)[0]
-          if headerLongs[1] >= 0x1000 and headerLongs[1] < 0x00004000:
-            cpu = 'LM3S2678'
-            category = 'Legacy'
-            ROMBase = headerLongs[1] & ~0x7FF
-          elif headerLongs[1] >= 0x08000000 and headerLongs[1] < 0x08004000:
-            cpu = 'ZWIR4502'
-            category = 'Air'
-            ROMBase = headerLongs[1] & ~0x7FF
-        elif headerLongs[112] == 0xfeedbeef:
-          ROMBase = headerLongs[1] & ~0x7FF
-          ROMChecksum = headerLongs[113]
-          ROMSize = headerLongs[114]*4
-          ROMVersion = headerLongs[115]
-          ROMProduct = headerLongs[116]
-          b = bytearray()
-          b.extend(buffer[114*4:])
-          ROMCalculatedChecksum = stm32_crc32(b)
-          cpu = 'STM32F3'
-          category = stm32DeviceCategory(headerLongs[1], ROMProduct)
-        else:
-          print('### UNKNOWN ###',filename)
-          cpu = None
-      if cpu:# and not productByFilename(filename) and not ROMProduct:
-        infoStr = '%-80s' % (filename)
-        infoStr += 'CPU:%-14s' % (cpu)
-        infoStr += ' ROM:0x%08x-0x%08x ' % (ROMBase,ROMBase+ROMSize)
-        infoStr += ' RAM:0x%08x-0x%08x' % (RAMBase,RAMTop)
-        if ROMCalculatedChecksum:
-          if ROMCalculatedChecksum != ROMChecksum:
-            infoStr += ' ChecksumError:%#8.8x !- %#8.8x' % (ROMCalculatedChecksum,ROMChecksum)
-        infoStr += ' Category:%-6s' % (category)
-        infoStr += ' Version:%-10s' % (versionStr(ROMVersion))
-        if ROMProduct and category == 'Unknown':
-          infoStr += ' product ID:0x%08x' % ROMProduct
-        elif ROMProduct:
-          infoStr += ' product:"%s"' % (productBySubID(ROMProduct))
-        productName = productByFilename(filename)
-        if productName:
-          infoStr += ' product name:"%s"' % (productName)
-        print(infoStr)
-  finally:
-      f.close()
+def device_name(category, product):
+  if category == 'Air' and product == 0x0033:
+    return 'Shading Actuator Air V2'
+  if category in ('Tree', 'NAT'):
+    return productBySubID(product)
+  return ''
 
-if __name__ == '__main__':
+
+def analyzeUpdatefile(filename):
+  data = Path(filename).read_bytes()
+  if len(data) < 512:
+    raise ValueError('incomplete firmware header')
+  words = struct.unpack_from('<128I', data)
+  ram_base = 0x20000000
+  ram_top, reset = words[:2]
+  base = reset & ~0x7FF
+  product = None
+  if words[0] == 0xc2c101ac:
+    cpu, category = 'AT91SAM9G20', 'Server'
+    base, ram_top = ram_base, ram_base + 128 * 1024 * 1024
+    _, blocks, version, expected, _, size = words[:6]
+    end = 512 + blocks * 512
+    if end > len(data):
+      raise ValueError('truncated server blocks')
+    actual = 0
+    for (word,) in struct.iter_unpack('<I', data[512:end]):
+      actual ^= word
+  elif words[7] == 0xfeedbeef:
+    expected, count, version = words[8:11]
+    size = count * 4
+    if not 44 <= size <= len(data):
+      raise ValueError('invalid legacy image length')
+    if 0x1000 <= reset < 0x4000:
+      cpu, category = 'LM3S2678', 'Legacy'
+    elif 0x08000000 <= reset < 0x08004000:
+      cpu, category = 'ZWIR4502', 'Air'
+    else:
+      raise ValueError(f'unsupported reset vector {reset:#x}')
+    actual = 0
+    for (word,) in struct.iter_unpack('<I', data[36:size]):
+      actual ^= word
+  elif words[112] == 0xfeedbeef:
+    expected, count, version, product = words[113:117]
+    actual = stm32_crc32(data[456:])
+    size = count * 4
+    if size != len(data):
+      # Older layouts such as LoxDIMM_V2 9.2.12.14 have a different
+      # length field. Only trust the observed extent if its CRC matches.
+      if actual != expected:
+        raise ValueError('inconsistent STM32 length and checksum')
+      size = len(data)
+    cpu = 'STM32F3'
+    category = stm32DeviceCategory(reset, product)
+  else:
+    raise ValueError('unrecognized firmware header')
+
+  info = (f'{str(filename):<80} CPU:{cpu:<14} ROM:0x{base:08x}-0x{base+size:08x} '
+          f' RAM:0x{ram_base:08x}-0x{ram_top:08x}')
+  if actual != expected:
+    info += f' ChecksumError:0x{actual:08x} !- 0x{expected:08x}'
+  info += f' Category:{category:<6} Version:{versionStr(version):<10}'
+  if product is not None:
+    info += f' product ID:0x{product:08x}'
+    name = device_name(category, product)
+    if name:
+      info += f' product:"{name}"'
+  label = productByFilename(filename)
+  if label:
+    info += f' product name:"{label}"'
+  print(info)
+  return actual == expected
+
+
+def main(argv=None):
   parser = argparse.ArgumentParser(
       description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-  parser.add_argument('directory', nargs='?', default='.',
-                      help='Unpacked firmware directory or its update subdirectory (default: current directory)')
-  args = parser.parse_args()
-  if not os.path.isdir(args.directory):
-    parser.error('directory does not exist: %s' % args.directory)
-  update_dir = os.path.join(args.directory, 'update')
-  if not os.path.isdir(update_dir):
-    update_dir = args.directory
-  update_files = sorted(glob.glob(os.path.join(update_dir, '*.upd')))
-  if not update_files:
-    parser.error('no .upd files found in %s' % update_dir)
-  if update_dir != args.directory:
-    for filename in sorted(glob.glob(os.path.join(args.directory, '*_Miniserver.upd'))):
-      analyzeUpdatefile(filename)
-  for filename in update_files:
-    analyzeUpdatefile(filename)
+  parser.add_argument('directory', nargs='?', default=Path('.'), type=Path,
+                      help='Unpacked firmware directory or its update subdirectory')
+  root = parser.parse_args(argv).directory
+  if not root.is_dir():
+    parser.error(f'directory does not exist: {root}')
+  folder = root / 'update' if (root / 'update').is_dir() else root
+  files = sorted(folder.glob('*.upd'))
+  if not files:
+    parser.error(f'no .upd files found in {folder}')
+  if root != folder:
+    files = sorted(root.glob('*_Miniserver.upd')) + files
+  failed = False
+  for path in files:
+    try:
+      if not analyzeUpdatefile(path):
+        failed = True
+    except (OSError, ValueError, struct.error) as error:
+      print(f'{path}: {error}', file=sys.stderr)
+      failed = True
+  return int(failed)
+
+
+if __name__ == '__main__':
+  sys.exit(main())

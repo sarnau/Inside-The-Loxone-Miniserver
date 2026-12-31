@@ -707,6 +707,28 @@ Here are the possible keys:
 - `LogUntil` = UTC date/time string, can be used as an alternative to `LogDay` and supports a longer duration.
 
 
+### Running the Python monitor
+
+Use [LoxoneMonitorServer.py](Code/LoxoneMonitorServer.py) on a trusted network. Monitor traffic may contain private project data. The logger runs independently of the HTTP service. No source edits are required.
+
+1. Record the current log destination and monitor settings so you can restore them. In this example the Miniserver is `192.0.2.200`, the Python logger is `192.0.2.50` and Config runs on `192.0.2.10`. Replace these example addresses with your own.
+2. From the repository root, run `python3 Code/LoxoneMonitorServer.py --bind 192.0.2.50` on the logger. Use an address assigned to that machine. Without `--bind` the script listens only on `127.0.0.1`. The default destination port is UDP 7777. Allow traffic from the Miniserver to this port.
+3. For translated log messages, provide `--strings /path/to/ENG.xml` or run from a directory containing `sys/sys_ENG/ENG.xml` using the absolute script path. The file can be extracted from the corresponding `sys/sys_ENG.zip`. Without it, the script prints decoded parameter values or an event ID.
+4. Direct the Miniserver's logging to the Python host. On versions supporting the direct route, [the reporter in #18](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/18) used `/dev/sps/log/192.0.2.50` on the Miniserver through an authorized session. This example uses the standard UDP port. The Config workstation can be separate. Confirm that a known event appears at the logger.
+5. Restore the saved destination and logging settings when finished. Remove any temporary local overrides and stop the script with Ctrl+C. Stopping the receiver alone does not reset the sender.
+
+**Optional HTTP service.** Add `--proxy` only when using the XML configuration exchange described above. The proxy accepts any serial and advertises the bound logger address and UDP port. It needs a specific address. TCP port 80 may already be occupied or require additional permissions. A failed HTTP bind leaves UDP running. Use `--http-port 8080` only if the requesting client can reach that port. A UDP bind failure stops startup. Check the local address and port ownership before retrying.
+
+**Verified loopback example.** From the repository root run `python3 -B -m unittest discover -s Code/tests -p test_priority1.py -v`. The `test_udp_loopback` case starts a separate Python logger on a temporary local port, sends an unterminated string and then a valid synthetic message. It checks the following output, shown here with the variable port abbreviated.
+
+```text
+Listening on UDP 127.0.0.1:<port>
+Monitor: unterminated string
+2009-01-01 00:00:00.000 hello
+```
+
+The warning goes to stderr. The date comes from a zero timestamp in the test packet. A bad checksum or malformed parameter skips the declared frame. An invalid length or header discards the remaining datagram because the next boundary is uncertain. Only the first error per datagram is reported. The synthetic case covers the failing read in [#19](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/19). The original capture and a live multi-host run remain unavailable.
+
 ## Loxone Log Server (log.loxone.com)
 
 Loxone allows sending Crashlogs automatically to them via the "Loxone Log" setting in Loxone Config. If enabled, the Miniserver will send a binary block of Loxone Support Crashlog, when necessary.

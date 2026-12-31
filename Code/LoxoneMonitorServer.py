@@ -1,34 +1,30 @@
-"""Run a Miniserver monitor proxy and UDP logger.
+"""Receive Loxone Monitor logs over UDP. Use --proxy for the optional HTTP service."""
 
-Set ``LOCAL_IP`` to the host interface address and run from a directory
-containing ``sys/sys_ENG/ENG.xml``:
-    python Code/LoxoneMonitorServer.py
-
-The proxy listens on TCP port 80 and the logger on UDP port 7777.
-"""
-
-import socket
-import binascii
-import struct
-from datetime import datetime
+import argparse
+from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from ipaddress import IPv4Address
+from pathlib import Path
 import re
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+import socket
+import struct
+import sys
 import threading
 
-LOCAL_IP = '192.168.178.200'
-
-# Try loading the english strings to match the logging of the Loxone Monitor software
+HEADER = struct.Struct('<HHBBHHHIIII')
+EPOCH = datetime(2009, 1, 1)
 strDict = {}
-try:
-    f = open('./sys/sys_ENG/ENG.xml')
-    for line in f.readlines():
-        m = re.search('<String IDV="(\d+?)" Text="(.*?)"/>', line)
-        if m:
-            strDict[int(m.group(1))] = m.group(2)
-except:
-    pass
-data = ''
 
+
+def load_strings(path):
+    with path.open(encoding='utf-8-sig') as source:
+        for line in source:
+            match = re.search(r'<String IDV="([0-9]+)" Text="(.*?)"/>', line)
+            if match:
+                strDict[int(match[1])] = match[2]
+
+
+# Optional diagnostic decoders. The UDP logger only displays text events.
 cycleDeltaTime = 0
 def parsePackageSystem(pkg):
     global cycleDeltaTime
@@ -37,7 +33,7 @@ def parsePackageSystem(pkg):
         print('Unknown version #%d' % version)
     else:
         print('-' * 30)
-        print('CPU  stats: Usage %3.1f%%' % (100-taskDeltaTime*100.0/cycleDeltaTime), end=' ')
+        print('CPU  stats: Usage %3.1f%%' % (100-taskDeltaTime*100.0/cycleDeltaTime if cycleDeltaTime else 0), end=' ')
         print('Heap %dkB' % ((Heap+511)/1024), end=' ')
         print('Max %dkB' % ((Max+511)/1024), end=' ')
         print('Wdog %08x' % Wdog, end=' ')
@@ -75,7 +71,7 @@ def parsePackageTasks(pkg,strType):
     for offset in range(28,len(pkg),40):
         contextSwitches,stackSize,usedStackSize,stackRelated,timeoutCounter,state,priorityState,taskRunningStatus,_,taskID,eventID,strType,strValue,taskDeltaTime,mem,numberMem = struct.unpack('<IHHIIBBBBHHHHIII', pkg[offset:offset+40])
         thread = 'Thread%d' % taskID
-        if taskID >= 560 and taskID <= 567:
+        if 560 <= taskID <= 567 and 560 in strDict:
             thread = strDict[560] % (taskID - 560)
         elif taskID in strDict:
             thread = strDict[taskID]
@@ -100,113 +96,119 @@ def parsePackageTasks(pkg,strType):
                 if '%' in str:
                     str = str % strValue
                 stateStr += ' ' + str
-        print('%10s %5.2f %8s %5d/%-5d %10d %d %-16s %d %d' % (thread, taskDeltaTime*100.0/cycleDeltaTime, timeoutStr, usedStackSize*4,stackSize*4, contextSwitches, priorityState,stateStr, mem,numberMem))
+        print('%10s %5.2f %8s %5d/%-5d %10d %d %-16s %d %d' % (thread, cpuLoad, timeoutStr, usedStackSize*4,stackSize*4, contextSwitches, priorityState,stateStr, mem,numberMem))
     pass
-def parsePackageLogging(pkg,strType,parameterCount):
-    offset = 28
-    format = '%s'
-    if strType in strDict:
-        format = strDict[strType]
-    parameter = []
-    while parameterCount > 0:
-        parameterCount -= 1
-        type = pkg[offset]
-        offset += 1
-        if type==0x01: # String (0-terminated string)
-            str = ''
-            while pkg[offset]:
-                str += chr(pkg[offset])
-                offset += 1
-            offset += 1
-            parameter.append(str)
-        elif type==0x02: # Buffer (16-bit size plus size-bytes data)
-            buffer_size = struct.unpack('<H', pkg[offset:offset+2])[0]
-            offset += 2
-            parameter.append(binascii.hexlify(pkg[offset:offset+buffer_size]))
-            offset += buffer_size
-        elif type==0x03: # Par (4 bytes integer)
-            val = struct.unpack('<I', pkg[offset:offset+4])[0]
-            offset += 4
-            parameter.append(val)
-        elif type==0x04: # IP (4 bytes)
-            parameter.append('%d.%d.%d.%d' % (pkg[offset],pkg[offset+1],pkg[offset+2],pkg[offset+3]))
-            offset += 4
-        elif type==0x05: # MAC (6 bytes)
-            parameter.append('%02X:%02X:%02X:%02X:%02X:%02X' % (pkg[offset],pkg[offset+1],pkg[offset+2],pkg[offset+3],pkg[offset+4],pkg[offset+5]))
-            offset += 6
-        elif type==0x06: # TCPflags (4 bytes + 1 byte)
-            acknowledgment_number,tcp_flags = struct.unpack('<IB', pkg[offset:offset+5])
-            offset += 5
-            parameter.append('%ld %02x' % (acknowledgment_number,tcp_flags))
-        else: # these type don't seem to exist
-            parameter.append(binascii.hexlify(pkg[offset:]))
-    try:
-        pcount = format.replace('%%', '').count('%')
-        if len(parameter) > pcount:
-            print((format % tuple(parameter[:pcount])) + ' ' + parameter[pcount:])
+
+class FrameError(ValueError):
+    """The frame boundary is known but its payload cannot be decoded."""
+
+
+def parsePackageLogging(pkg, strType, parameterCount):
+    offset = HEADER.size
+
+    def take(size):
+        nonlocal offset
+        if size > len(pkg) - offset:
+            raise FrameError(f'truncated parameter at byte {offset}')
+        offset += size
+        return pkg[offset-size:offset]
+
+    values = []
+    for _ in range(parameterCount):
+        kind = take(1)[0]
+        if kind == 1:
+            end = pkg.find(b'\0', offset)
+            if end < 0:
+                raise FrameError('unterminated string')
+            raw = take(end - offset + 1)[:-1]
+            try:
+                value = raw.decode('utf-8')
+            except UnicodeDecodeError:
+                value = raw.decode('latin-1')
+        elif kind == 2:
+            length = int.from_bytes(take(2), 'little')
+            value = take(length).hex()
+        elif kind == 3:
+            value = int.from_bytes(take(4), 'little')
+        elif kind == 4:
+            value = str(IPv4Address(take(4)))
+        elif kind == 5:
+            value = ':'.join(f'{octet:02X}' for octet in take(6))
+        elif kind == 6:
+            ack, flags = struct.unpack('<IB', take(5))
+            value = f'{ack} {flags:02x}'
         else:
-            print(format % tuple(parameter))
-    except:
-        print(format,parameter)
-    pass
+            raise FrameError(f'unknown parameter type 0x{kind:02X}')
+        values.append(value)
+
+    template = strDict.get(strType)
+    if template is None:
+        return ' '.join(map(str, values)) or f'Event {strType}'
+    count = template.replace('%%', '').count('%')
+    try:
+        text = template % tuple(values[:count])
+    except (ValueError, TypeError, OverflowError):
+        return f'Event {strType} {values!r}'
+    return ' '.join([text] + [str(v) for v in values[count:]])
+
+
 def parsePackageContent(pkg):
-    header,size,xorval,parameterCount,strType,eventCounter,idlems,currentTime,ipaddr,usedMem,f24 = struct.unpack('<HHBBHHHIIII', pkg[:28])
-    timestr = datetime.utcfromtimestamp(currentTime + 1230768000 + idlems / 1000).strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]
-    ipaddrstr = '%d.%d.%d.%d' % (ipaddr&0xFF,(ipaddr>>8)&0xFF,(ipaddr>>16)&0xFF,(ipaddr>>24)&0xFF)
-    # There are two independent event counters, one for strType < 0xFFF0 and one for strType >= 0xFFF0
-    # This can be used to filter out duplicates
-    if strType >= 0xFFF0:
-        #print('%s' % (timestr), end=' ')
-        if strType == 0xFFFF:
-            #parsePackageSystem(pkg)
-            pass
-        elif strType == 0xFFFE:
-            #parsePackageHardware(pkg)
-            pass
-        elif strType >= 0xFFF0 and strType <= 0xFFFD:
-            #parsePackageTasks(pkg,strType)
-            pass
-    if strType < 0xFFF0:
-        print('%s' % (timestr), end=' ')
-        parsePackageLogging(pkg,strType,parameterCount)
-        pass
-def parsePackage(data):
-    # validate package
-    if len(data)<2:
-        return data
-    header = data[0] + (data[1]<<8)
-    if header == 0x1F1F: # End of package marker
-        data = data[2:]
-    elif header == 0xFA1F and len(data) >= 4:
-        size = data[2] + (data[3]<<8)
-        if size <= len(data):
-            pkg = data[:size]
-            data = data[size:]
-            xor = 0x00
-            for i in range(5,size):
-                xor ^= pkg[i]
-            if xor == pkg[4]:
-                parsePackageContent(pkg)
+    _, _, _, count, event, _, millis, seconds, *_ = HEADER.unpack_from(pkg)
+    if event >= 0xFFF0:
+        return
+    message = parsePackageLogging(pkg, event, count)
+    timestamp = EPOCH + timedelta(seconds=seconds, milliseconds=millis)
+    print(timestamp.strftime('%Y-%m-%d %H:%M:%S.%f')[:-3], message, flush=True)
+
+
+def parsePackage(data, warn=None):
+    """Consume one frame. Drop the remainder if the next boundary is unknown."""
+    if warn is None:
+        warn = lambda reason: print('Monitor:', reason, file=sys.stderr)
+    if data.startswith(b'\x1f\x1f'):
+        return data[2:]
+    if len(data) < 4 or not data.startswith(b'\x1f\xfa'):
+        warn('invalid or incomplete header')
+        return b''
+    size = int.from_bytes(data[2:4], 'little')
+    if size < HEADER.size or size > len(data):
+        warn(f'invalid frame size {size} with {len(data)} bytes available')
+        return b''
+    pkg = data[:size]
+    checksum = 0
+    for octet in pkg[5:]:
+        checksum ^= octet
+    if checksum != pkg[4]:
+        warn('checksum mismatch')
     else:
-        data = data[2:]
-    return data
+        try:
+            parsePackageContent(pkg)
+        except FrameError as error:
+            warn(str(error))
+    return data[size:]
 
-def monitorserver_logger(name):
-    UDP_IP = LOCAL_IP
-    UDP_PORT = 7777
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM) # Internet UDP
-    sock.bind((UDP_IP, UDP_PORT))
+def parse_datagram(data):
+    # Limit diagnostics to the first rejected frame in each datagram.
+    reported = False
 
-    while True:
-        data, addr = sock.recvfrom(2048) # buffer size is 2048 bytes
-        while len(data) >= 2:
-            data = parsePackage(data)
+    def warn(reason):
+        nonlocal reported
+        if not reported:
+            print('Monitor:', reason, file=sys.stderr)
+            reported = True
 
-class Proxy(SimpleHTTPRequestHandler):
+    while data:
+        data = parsePackage(data, warn)
+
+
+class Proxy(BaseHTTPRequestHandler):
+    def log_request(self, *args):
+        # The request URL contains the device serial number.
+        pass
+
     def do_GET(self):
-        print(self.path)
-        if self.path.startswith('/?'): # port 80 (follows by Miniserver serial number, this example excepts any serial number)
+        if self.path.startswith('/?'):
             self.send_response(200, 'OK')
             self.send_header('Content-type', 'application/xml')
             self.end_headers()
@@ -220,21 +222,59 @@ class Proxy(SimpleHTTPRequestHandler):
   <LogLevelBus>moreinfo</LogLevelBus>
   <LogLevelFilesystem>moreinfo</LogLevelFilesystem>
   <LogLevelNet>moreinfo</LogLevelNet>
-</Log>''' % (UDP_IP,UDP_PORT), 'UTF-8'))
+</Log>''' % self.server.destination, 'UTF-8'))
         else:
             self.send_response(404)
             self.end_headers()
 
-def monitorserver_proxy(name):
-    httpd = HTTPServer((LOCAL_IP, 80), Proxy)
-    httpd.serve_forever()
 
-print('Starting Monitor Server Proxy...')
-x = threading.Thread(target=monitorserver_proxy, args=(1,), daemon=True)
-x.start()
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bind', type=IPv4Address, default='127.0.0.1',
+                        help='local logger IPv4 address (default 127.0.0.1)')
+    parser.add_argument('--port', type=int, default=7777, help='UDP port')
+    parser.add_argument('--proxy', action='store_true', help='also run the HTTP proxy')
+    parser.add_argument('--http-port', type=int, default=80)
+    parser.add_argument('--strings', type=Path, help='optional English ENG.xml file')
+    args = parser.parse_args(argv)
+    if not (1 <= args.port <= 65535 and 1 <= args.http_port <= 65535):
+        parser.error('ports must be in the range 1 through 65535')
+    if args.proxy and args.bind.is_unspecified:
+        parser.error('the proxy needs a specific local IPv4 address')
+    path = args.strings or Path('sys/sys_ENG/ENG.xml')
+    if args.strings or path.is_file():
+        try:
+            load_strings(path)
+        except (OSError, UnicodeError) as exc:
+            parser.error(str(exc))
+    address = str(args.bind)
+    server = None
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        try:
+            sock.bind((address, args.port))
+        except OSError as exc:
+            parser.error(f'cannot bind UDP {address}:{args.port} ({exc})')
+        if args.proxy:
+            try:
+                server = HTTPServer((address, args.http_port), Proxy)
+            except OSError as exc:
+                print(f'HTTP proxy unavailable on {address}:{args.http_port} ({exc}). '
+                      'Continuing with UDP only.', file=sys.stderr)
+            else:
+                server.destination = sock.getsockname()
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                print(f'HTTP proxy on {address}:{args.http_port}')
+        try:
+            print(f'Listening on UDP {address}:{args.port}', flush=True)
+            while True:
+                parse_datagram(sock.recvfrom(65535)[0])
+        except KeyboardInterrupt:
+            return 0
+        finally:
+            if server:
+                server.shutdown()
+                server.server_close()
 
-print('Starting Monitor Server Logger...')
-y = threading.Thread(target=monitorserver_logger, args=(1,), daemon=True)
-y.start()
 
-x.join()
+if __name__ == '__main__':
+    sys.exit(main())

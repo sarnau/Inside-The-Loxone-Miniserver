@@ -50,7 +50,7 @@ I am also providing a collection of Python scripts for the Miniserver, feel free
 The commands below assume you are running them from the repository root.
 
 - `unpackLoxoneMiniserverFirmwareUpdate.py` - Unpacks a Miniserver `*.upd` file, including its firmware and filesystem update. Run `python Code/unpackLoxoneMiniserverFirmwareUpdate.py path/to/update.upd`; output is created beside the input as `update_<version>` or `update_ms2_<version>`.
-- `analyzeLoxoneExtensionUpdates.py` - Analyzes extension/device firmware updates, reporting firmware filename, CPU, ROM/RAM ranges, category, version, and product where recognized. Run `python Code/analyzeLoxoneExtensionUpdates.py path/to/unpacked-update`; pass the unpacked directory or its `update` subdirectory. Any `*_Miniserver.upd` files in the unpacked directory are also analyzed.
+- `analyzeLoxoneExtensionUpdates.py` - Analyzes extension/device firmware updates, reporting firmware filename, CPU, ROM/RAM ranges, category, version, and product where recognized. Run `python3 Code/analyzeLoxoneExtensionUpdates.py path/to/unpacked-update`; pass the unpacked directory or its `update` subdirectory. Any `*_Miniserver.upd` files in the unpacked directory are also analyzed.
 - `unpackLoxoneExtensionUpdates.py` - Extracts extension updates and writes `inventory.csv`. Run `python Code/unpackLoxoneExtensionUpdates.py path/to/unpacked-update path/to/new-output`; the output directory must not already exist. Standalone `.bin` images retain their vector tables and embedded metadata. Multi-file updates are unpacked, including LZ4-compressed entries. Firmware checksums are verified where recognized; container checksums are listed but not verified. CPU identification and load addresses are heuristic. Unknown formats and checksum failures are reported with a nonzero exit status.
 - `generateNATOverviews.py` - Updates the marked inventory tables in the NAT extension and Tree device overviews. Run `python Code/generateNATOverviews.py path/to/inventory.csv`. Only entries with reported IDs are listed, sorted numerically. Names sharing an ID are merged into one row. Air-labelled records, known Nano IO Air variants, and records with an unknown or missing device family are excluded.
 
@@ -61,7 +61,7 @@ Overview links are discovered by matching IDs in Markdown headings or device-lis
 When unpacking multiple Miniserver models with the same update version, use separate input directories or move/rename each extracted output before unpacking the next. Miniserver 2 and Miniserver Compact updates use the same default output folder name.
 - `loadLoxoneMiniserverStatistics.py` - Example on how to load the statistics from the Miniserver via FTP and parse the files for further processing.
 - `loadMiniserverConfigurationFile.py` - Load the current configuration from the Miniserver and uncompress it, so it can be opened with a text editor. Also describes the load order of configurations.
-- `LoxoneMonitorServer.py` - A Loxone Monitor Server proxy example to simulate the debugging options Loxone has on your server.
+- [LoxoneMonitorServer.py](Code/LoxoneMonitorServer.py) receives UDP logs with Python 3. See [monitor setup and troubleshooting](LoxoneMiniserverNetworking.md#running-the-python-monitor) for the optional HTTP proxy, destination settings and a loopback check.
 - `LoxoneWeather.py` - A Loxone Weather Service proxy, which uses Darksky instead. It supports CSV and XML replies and also tries to match the icons.
 - `parseLoxoneSD.py` - Parse a ZIP compressed disk image of the Micro-SD card. This can be used to recover files from the SD card directly.
 - `decompressMiniserverArchive.py` - Decompresses the `/commonv2.agz` and `/images.zip` into `./web/`. The Miniserver keeps these files compressed and only the webserver serves them uncompressed. There are more files in the `/web/` hierarchy, as can be seen with an FTP client:
@@ -74,3 +74,21 @@ When unpacking multiple Miniserver models with the same update version, use sepa
 - `LoxoneLink.py` - Python sample code to analyze the Loxone Link/Loxone Tree protocol, as well as a sample implementation of many extensions and tree devices. Not intended for production, but for learning. It uses [USBtin](https://www.fischl.de/usbtin/), but you can probably adjust it to other devices with minimal effort.
 
 - LoxLink - STM32 ARM based sample code can be found here https://github.com/sarnau/LoxLink
+
+
+## Testing the monitor and extension analyzer
+
+Run `python3 -B -m unittest discover -s Code/tests -v` from the repository root. The [regression tests](Code/tests/test_priority1.py) use the standard library, synthetic packets and firmware headers, temporary files and loopback sockets. No Miniserver, firmware download or privileged port is needed.
+
+### Checking unpacked extension updates
+
+Both commands below analyze the same extension files. Substitute the path to your unpacked directory.
+
+```sh
+python3 Code/analyzeLoxoneExtensionUpdates.py update_10031127
+python3 Code/analyzeLoxoneExtensionUpdates.py update_10031127/update
+```
+
+The parent form also checks any `*_Miniserver.upd` there. A `Miniserver.bin` is unnecessary. The local **10.3.11.27** sample produced identical output from both commands, with 109 extension files and no checksum errors under Python 3.9.6. A malformed filename can still yield a header-based row. An invalid image produces a diagnostic on stderr and processing continues. Exit status 1 means at least one file failed or had a checksum mismatch. Status 2 indicates a command-line or input directory problem.
+
+**Product identification for [#11](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/11).** The STM32 header in the reported **13.1.10.6** image from Config **14.4.9.25** has reset vector `0x08001293` at offset `0x04` and product `0x0033` at `0x1D0`. Named `ShadeActuatorAir_V2` samples from **10.3.6.6**, **10.5.1.31** and **11.1.8.28** have the same pair. All four contain `AirStatistics` and `AirTask_task`. Both the analyzer and inventory label this pair **Shading Actuator Air V2**. The [Tree inventory](NAT/LoxoneLinkNATTreeVersions.md) lists `0x8033` separately. Unrecognized IDs remain numeric.
