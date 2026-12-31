@@ -12,6 +12,8 @@ The two generations in the archive have different disk layouts. The Gen1 example
 | --- | --- |
 | [Gen1 filesystem and SD driver](csv/FilesystemServer.csv) | 21 expanded firmware binaries, **10.0.9.24 – 17.3.12.11**, including **10.3.11.21** recovered from an update on the archived Gen2 card. Hex offsets refer to function entries or instructions in the corresponding Gen1 binary. |
 | [Gen1 image headers](csv/SDGen1Headers.csv) | The same 21 builds. Sizes, padding, checksum comparison and remaining space in each 8 MiB slot. |
+| [Gen1 boot order](csv/Gen1BootOrder.csv) | One AT25 loader, build `6011021` (**6.1.10.21**), tested against the archived card and 12 synthetic cases. |
+| [Gen1 decoder](csv/Gen1BootDecode.csv) and [slot maintenance](csv/Gen1BootSlots.csv) | All 21 application versions from **10.0.9.24 through 17.3.12.11**. Application offsets are relative to the expanded binary. |
 | [Config and format utilities](csv/SDConfig.csv) | All 14 Config executables contain `LOXONE_SD` and `LOXONE1.FS`. The 13 format utilities examined from **11.0.4.29 through 17.3.12.11** contain `LOXONE-SD2` and `LXUSER`. Columns show first byte matches in the respective binaries. A label alone cannot establish geometry. |
 | [Gen2 sector survey](csv/SDGen2.csv) | 19 expanded images, **10.3.11.21 – 17.4.12.22**, including the Test package. Counts require all three FSInfo signatures or an LXF type prefix and matching sector CRC at 512-byte boundaries. |
 
@@ -395,7 +397,64 @@ For the archived disk, the reachable tree has **25 directories including the roo
 
 ## Firmware image area
 
-The archived Gen1 card has header LBAs `0x400`, `0x4400` and `0x8400`, spaced `0x4000` sectors (8 MiB) apart. Relative to the image area these are `0`, `0x4000` and `0x8000`. The first header and compressed stream match **10.0.9.24** and the latter two match **10.2.3.26** byte for byte. The sector at relative `0xC000` is zero-filled. This sample establishes the placement of three copies. Their contents alone cannot prove the boot order, fallback behavior or whether the first slot is ever updated.
+### Gen1 boot order and fallback
+
+**The archived AT25 loader tries the newer of B and C first, chooses C on a tie and uses A as the last resort.** A, B and C are labels used here for the three positions in ascending LBA order. The loader reads all three headers in that order before choosing a payload. A higher build number in A never gives it priority.
+
+| Slot | Sector relative to image area | Header LBA on archived card | Archived build | Loader mask |
+| --- | ---: | ---: | --- | ---: |
+| A | `0` | `0x400` | 10.0.9.24 | `1` |
+| B | `0x4000` | `0x4400` | 10.2.3.26 | `2` |
+| C | `0x8000` | `0x8400` | 10.2.3.26 | `4` |
+
+The 8 MiB spacing is fixed in the sampled code. The base depends on FSInfo. The sector at relative `0xC000` is zero on this card and the selector never examines it as a fourth header.
+
+**Scope.** The 12 KiB AT25 file matches the prefix of the 512 KiB dump. They provide one loader sample. At flash offset `0x20` it carries `0xFEEDBEEF` followed by decimal build `6011021` at `0x24`, rendered **6.1.10.21** using the Miniserver build convention. The offsets below are file offsets in that dump. The separate [application survey](csv/Gen1BootSlots.csv) covers **10.0.9.24–17.3.12.11**. It cannot identify the installed flash revision on each board.
+
+#### Selection and validation in loader 6.1.10.21
+
+1. At `0x083C–0x09F4` the loader initializes the card and reads LBA 1. If its three FSInfo signatures fail, it reads the first partition start from MBR `+0x1C6`, rejects values above 500,000 sectors and checks the partition's sector 1. An initial read failure returns immediately. The image base is the volume start plus FSInfo words `+0x1CC` and `+0x1D0`.
+2. At `0x09F8–0x0AC4` it reads the three headers into a shared buffer, copies seven words per slot and replaces the seventh word in RAM with the slot mask. The header calls do not branch on the read result. The subsequent tests use the buffered magic and a nonzero payload sector count. A header I/O error therefore cannot be assumed to exclude a slot cleanly.
+3. At `0x0AC8–0x0D68` it compares the unsigned build words only when both B and C qualify. If B is strictly newer, the order is B → C → A. Otherwise it is C → B → A. If only one of B and C qualifies, it precedes A. Each payload begins one sector past its header.
+4. At `0x06D0–0x082C` a payload read error or a mismatch of the full-sector XOR rejects that candidate. The loader can try the next slot in the same pass. A successful read places the compressed bytes at `0x21000000`.
+5. At `0x0E94–0x0EF0` it calls the decoder at `0x0134` with the compressed byte length and output address `0x20000000`. A length mismatch records the slot mask and starts a fresh selection pass. On a match, control returns to `0x00CC`, which jumps to `0x20000000`.
+
+The mask at `0x00201E44` is cleared at startup (`0x00AC–0x00C0`). During retries, mask values `0x02` and `0x04` suppress B and C by clearing their local counts. The A test ignores mask value 1. If all payloads fail, the outer loop goes through its delay and repeats. With persistent failures and unchanged headers, the loader keeps trying A. This is a RAM retry state. The trace establishes no persistent failure counter or automatic rollback after the application has started.
+
+#### Checks against the archive
+
+With the archived card supplying the sectors, the emulated loader read LBAs 1, `0x400`, `0x4400` and `0x8400`, then loaded 6,905 payload sectors from `0x8401`. The output matched **10.2.3.26** byte for byte. Simulating a read error at `0x8401` selected B and produced the same binary. A second read error at `0x4401` selected A and reproduced **10.0.9.24**. The emulator stopped before executing the application.
+
+The [12 synthetic cases](csv/Gen1BootOrder.csv) use deliberately small build numbers with A always newest. `empty` means zero payload sectors, `magic` a different header tag, `read` a payload I/O error, `xor` a checksum mismatch and `length` a decoded size mismatch. Payload attempts exclude header reads. The two retry cases stop after three passes for observation. The loader has no such three-pass limit. Card I/O, peripheral initialization and delays were simulated. No live board was tested.
+
+### Gen1 application updates and copy repair
+
+All [21 Gen1 application builds](csv/Gen1BootSlots.csv) from **10.0.9.24 through 17.3.12.11** have separate routines for installing an incoming image and maintaining a second copy of the running build. Both read A, B and C. Neither routine selected A as a write destination. This leaves initial provisioning and any external formatting tools outside the conclusion.
+
+#### Choosing the update destination
+
+`DoUpdateMiniserver` passes the incoming build at header `+8` to `FindBootImageForWrite`. The following rules are evaluated from top to bottom. Comparisons use the stored build numbers, including before the magic tests.
+
+| First matching condition | Update action |
+| --- | --- |
+| B and C both newer than incoming | Clear C's 512-byte header, then select B. |
+| Only B newer than incoming | Select B. |
+| Only C newer than incoming | Select C. |
+| C equals incoming or C has the wrong magic | Select C. |
+| B equals incoming, B has the wrong magic, or B is older than C | Select B. |
+| Otherwise | Select C. This includes two equally old valid copies. |
+
+For **17.3.12.11**, see the selector at `0x3CFC84` and its call at `0x3E8AB0`. The update path writes the selected range from the header through the final payload sector twice, first with a clearing buffer (`0x3E8B48`), then from the update file (`0x3E8CB8`). It reads back sectors at `0x3E8E00` and compares 512 bytes at `0x3E8E24`. This installation order differs from the maintenance copy below.
+
+#### Maintaining the second copy
+
+`MainLoop` calls `HandleBootImages` at two sites (`0x3F5598` and `0x3F6868` in **17.3.12.11**). A recognized header newer than the running build in **any** of the three positions causes the routine to report the newer build and skip copying. Otherwise, when exactly one of B and C contains the running build with a nonzero sector count, it can supply the other slot. Two matching builds need no copy. With no matching B or C, A is never promoted by this routine.
+
+The maintenance routine writes a temporary destination header with `0xDEADBEEF` at `+0` and the incremented attempt count at `+4`. It copies payload sectors 1 through the recorded count, writes the source header last, then compares source and destination from sector 0 through the final payload sector. A simulated comparison failure restored the temporary marker. Stored counts 0, 1 and 2 allowed attempts 1, 2 and 3. Count 3 stopped further copying. **This limit applies to copy repair only.**
+
+In **17.3.12.11** the four write sites are `0x3E9C28` (marker), `0x3E9D28` (payload), `0x3E9E14` (header) and `0x3E9FF8` (restore marker). The version table lists equivalent sites for each build. Tests ran the compiled selector and maintenance routines with simulated sector I/O, two-sector payloads, different build orderings, missing headers, retry counts and comparison failures. A matching build number alone does not establish that the loader has checked the payload on that card.
+
+### Gen1 firmware header
 
 In all [21 Gen1 headers](csv/SDGen1Headers.csv), the payload count is the compressed byte length rounded up to sectors. The 512-byte header is additional. **17.3.12.11** has 7,881,918 compressed bytes in 15,395 sectors, leaving 322 bytes of padding and 988 unused sectors in the slot. The stream expands to 18,030,228 bytes.
 
@@ -406,11 +465,11 @@ The first six little-endian 32-bit words of the header sector describe the image
 | 0x000  | Magic value, always `0xC2C101AC`. Used to validate the header. |
 | 0x004  | Payload sectors, rounded up to 512 bytes, excluding the header in all 21 samples. |
 | 0x008  | Decimal firmware build number, e.g. `10020326` for **10.2.3.26**. |
-| 0x00C  | XOR of little-endian 32-bit payload words. Zero-padding the last partial word reproduced the stored value in every sampled header. |
+| 0x00C  | XOR of all 128 little-endian words in every payload sector, including padding. The header itself is excluded. |
 | 0x010  | Size of the compressed firmware in bytes. Used for decompressing the data. |
 | 0x014  | Size of the uncompressed firmware in bytes. Used after decompression to validate the success of the decompression. |
 
-The compressed byte count determines where to stop decoding. Sector padding is outside the compressed stream.
+The sector count governs reading and XOR. The compressed byte count governs decoding. All [21 packaged payloads](csv/Gen1BootDecode.csv) from **10.0.9.24 through 17.3.12.11** had zero-filled padding and matched the full-sector XOR. Running the **6.1.10.21** decoder at the original input and output addresses reproduced each expanded application byte for byte, including the 18,030,228-byte **17.3.12.11** image. This tests the decoder independently of board initialization and application startup.
 
 ### Compression of the firmware
 

@@ -1,0 +1,13 @@
+SyntheticA,SyntheticB,SyntheticC,A,B,C,PayloadAttempts,Passes,Result
+99,12,11,ok,ok,ok,B,1,return
+99,11,12,ok,ok,ok,C,1,return
+99,12,12,ok,ok,ok,C,1,return
+99,12,12,ok,ok,xor,CB,1,return
+99,12,11,ok,read,ok,BC,1,return
+99,12,11,ok,length,ok,BC,2,return
+99,12,11,ok,empty,ok,C,1,return
+99,12,11,ok,ok,magic,B,1,return
+99,12,11,ok,xor,read,BCA,1,return
+99,12,11,ok,length,length,BCA,3,return
+99,12,11,xor,xor,xor,BCAAA,3,retry
+99,12,11,length,empty,magic,AAA,3,retry

@@ -22,7 +22,7 @@ The CPU is an Atmel [AT91SAM9G20][1] from Microchip. It is a 3,3V 400MHz ARM926 
 
 ## Function of the AT25 FLASH memory
 
-The FLASH memory contains the boot firmware for the CPU, which reads the Miniserver firmware from the MicroSD card into the RAM and launches it.
+The archived AT25 flash contains Gen1 loader build `6011021` (**6.1.10.21**). It reads three microSD image headers, prefers the newer of the second and third images and uses the first as a fallback. It decompresses the selected payload into RAM at `0x20000000` and jumps there after checking the expanded length. See [Gen1 boot order and fallback](LoxoneSDCardFormat.md#gen1-boot-order-and-fallback) for tie handling, retries and the separate application update policy observed in **10.0.9.24–17.3.12.11**.
 
 And while it is 512KiB large it only uses about 12KiB of its capacity. 10.25KiB are reserved for the boot loader, followed by 256 bytes for an XML file with the hardware serial numbers and a 1.5KiB area with the private encryption key.
 
