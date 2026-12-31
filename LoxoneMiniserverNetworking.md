@@ -9,7 +9,7 @@ Whenever I need to mention the 6-byte serial number of the Miniserver, I will us
 | Server name | Description | Loxone Documentation Link |
 | ----------- | ----------- | :------------------------- |
 | <https://www.loxone.com> | Their main website, also hosts the News Feed. | <https://www.loxone.com> |
-| `clouddns.loxone.com` | Loxone DNS Service | <https://www.loxone.com/enen/kb/dns-service/> |
+| `dns.loxonecloud.com` | Gen1 Cloud DNS publication (UDP 7700) | <https://www.loxone.com/enen/kb/dns-service/> |
 | `mail.loxonecloud.com` | Loxone Mailer Service to send emails | <https://www.loxone.com/enen/kb/mailer-service/> |
 | `push.loxonecloud.com` | Push Notifications Service | <https://www.loxone.com/enen/kb/push-notifications/> |
 | `weather.loxone.com` | The subscription-based Loxone Weather Service | <https://www.loxone.com/enen/kb/weather-service/> |
@@ -20,13 +20,22 @@ Whenever I need to mention the 6-byte serial number of the Miniserver, I will us
 
 Historical DNS observations grouped several services on shared hosts. Firmware references to a hostname cannot establish its current operator, location or IP address. Treat the names above as service identifiers.
 
+### Firmware evidence for DNS, Mailer and Update Server
+
+Version ranges below cover the available samples. A first observation can fall later than the actual introduction of a change.
+
+- [21 Gen1 binaries](csv/NetworkServicesGen1.csv) from 10.0.9.24 to 17.3.12.11. Hex offsets identify instructions referencing a string, constant or call, or a named function entry. `mailHost` is a string offset, `ports443` counts port loads and `tags` lists selected parser strings. Empty cells indicate no matching evidence in the checked path.
+- [14 Config executables](csv/NetworkServicesConfig.csv) from 10.0.9.24 to 17.3.12.11. Offsets identify the first exact byte sequence for each encoding. A match can occur inside a longer string.
+- [19 expanded Gen2 images](csv/NetworkServicesGen2.csv) from 10.3.11.21 to 17.4.12.22. All seven exact ASCII and UTF-16LE marker counts were zero. The application executable remains unidentified in these images, so the Gen1 behavior below is unverified on Gen2.
+
 ## Known used ports of the Miniserver
 
 | Type | Port | Description |
 | :--: | :--: | :---------- |
 | TCP  | 21   | FTP server |
 | TCP  | 23   | Telnet (stream) |
-| TCP  | 80   | HTTP server (also: stream) |
+| TCP  | 80   | HTTP server (also stream) and outbound Gen1 update catalog requests |
+| TCP  | 443  | Outbound Gen1 Loxone Mailer HTTPS |
 | TCP  | 8080 | HTTP |
 | UDP  | 68   | DHCP |
 | UDP  | 123  | NTP |
@@ -52,7 +61,7 @@ Historical DNS observations grouped several services on shared hosts. Firmware r
 | UDP  | 8112 | Intercom SIP |
 | UDP  | 55895 | UPnp search |
 
-The firewall in the Miniserver only allows the configured HTTP port (typically 80) and FTP port (typically 21) to pass through. Additionally HTTPS (port 443) and port 7091 are always allowed. All other will be blocked.
+The historical inbound firewall notes list the configured HTTP and FTP ports (typically 80 and 21), plus 443 and 7091. The outbound service calls documented here do not establish which inbound ports a particular installation permits.
 
 DHCP/NTP/NetBIOS/SSDP/mDNS/UPnp are typical ports to detect or be detected by other network devices. There are no special Miniserver related services being offered by them.
 
@@ -189,7 +198,7 @@ The following order comes from a historical startup observation. The services co
 
 1. SSDP NOTIFY to the local network
 2. Send log information, if necessary
-3. UDP dynamic IP update via dns.loxonecloud.com:80
+3. Cloud DNS publication to `dns.loxonecloud.com` over UDP 7700 when enabled
 4. HTTP request for the weather forecast
 5. NTP clock requests
 
@@ -245,33 +254,48 @@ which requests the annoying advertisements shown in the top-right corner of the 
     ]
 
 
-## Loxone DNS Service (clouddns.loxone.com)
+<a id="loxone-dns-service-clouddnsloxonecom"></a>
 
-Loxone offers a dynamic DNS service, which allows finding your own servers via the internet, based on the assumption that your home IP address is not static (which it typically is not). This still requires the Firewall to be open for the Miniserver. In general it is probably still better to have a VPN connection to your home, than relying on security of your home automation server. The advantage of this system is: it is easy and reasonably secure (if there are no security issues in the Miniserver and your passwords are good). That said: you are still exposing your server to the internet!
+## Loxone DNS Service
 
+Cloud DNS publishes the Miniserver’s external endpoint. Publication, looking up that endpoint and connecting to the advertised web port are separate operations. Registration alone does not establish reachability.
 
 ### Publishing the IP address for a Miniserver
 
-To publish the IP, the Miniserver sends a single UDP request to the Loxone DNS Service on port 7700 with the following content:
+All 21 [Gen1 builds](csv/NetworkServicesGen1.csv) from **10.0.9.24 through 17.3.12.11** reference `dns.loxonecloud.com` in `CMainTask.MainLoop` and pass **7700** to UDP `SendTo`. The `80` in the old example is the advertised HTTP port. The other name `clouddns.loxone.com` also occurs in the software. Its presence alone does not identify the publication destination.
+
+The loop checks elapsed time against 59,999 ms, giving a nominal one-minute interval when enabled. DNS resolution and packet generation have separate timers. For example, **17.3.12.11** can reuse a resolved address and calls `IsCloudDnsAllowed` before sending. That check also suppresses publication when `IsExternalAccessDisabledByAutoUpdateMode` returns true.
+
+| Gen1 samples | Publication format |
+| --- | --- |
+| 10.0.9.24 and 10.2.3.26 | Four comma-separated fields formatted in one pass. |
+| 10.3.11.11 – 11.0.5.5 | Same fields. The first format string uses `%%d` so a second pass can insert the HTTP port. |
+| 11.1.9.3 – 17.3.12.11 | `CreateCloudDNSPackets` builds a JSON object and processes it through a cryptographic operation and Base64 encoding before transmission. The JSON below shows the internal fields. |
+
+Historical four-field example with a synthetic final value
 
     504F11223344,80,00000000,AABBCCDDEEFF0011
 
-- `504F11223344` is the 6-byte serial number of the Miniserver. All Miniservers start with `504F`.
-- 80 is the port number under which the Miniserver responds to HTTP requests for the Web-Interface
-- 00000000 is the version number of the `WebInterfaceAGZ`
-- `AABBCCDDEEFF0011` is an 8 byte unique key. This key is constant for the Miniserver and acts as a validation for the serial number. It protects Loxone against bad guys pushing random serial numbers to their DNS server.
+The fields are the six-byte serial in uppercase hex, the decimal HTTP port, the `WebInterfaceAGZ` version as eight lowercase hex digits and two eight-digit uppercase hex words printed together. The example prefix and trailing value are illustrative. The format does not establish a universal serial prefix or the lifetime of the last field.
 
-But you might be able to spot a problem with security: because the request is not encrypted, any bad guy who manages to collect one request can then send it's own request to Loxone. The next time you try to connect to your server, you then could end up on a compromised server from the bad guy, telling him your admin name and password!
+Example before encoding in **11.1.9.3 – 17.3.12.11**
 
-Also it is called every 60s, which feels excessive. It should be called whenever the external IP changes, but not every minute.
+    {"snr":"504F11223344","http":80,"webif":"00000000","ts":1700000000,"valid":21600}
+
+`ts` is Unix time in seconds. The builder adds 1,230,768,000 to `GetSecondsSince2009`. It sets `valid` to 21,600 seconds (six hours). A populated cache with a creation time is reused until its age exceeds 20,999 seconds (5 h 50 min at refresh). Consequently, a minute between datagrams need not produce a new timestamp. These values describe the sender. The server’s acceptance policy remains unverified.
 
 ### Finding an IP address for a Miniserver
 
-To find the IP address for a Miniserver, you need to know it's serial number and simply send this request: `http://dns.loxonecloud.com/504F11223344`
+The [Config executables](csv/NetworkServicesConfig.csv) contain two distinct JSON lookup formats. The placement of the question mark changed.
 
-This will get resolved to `http://504F11223344.dns.loxonecloud.com` which forwards directly to your Miniserver.
+| Config samples | Request template |
+| --- | --- |
+| 10.0.9.24 – 16.1.11.6 | `/?getip&snr=%s&json=true` |
+| 17.1.6.30, 17.1.7.19, 17.1.7.27 and 17.3.12.11 | `/getip?snr=%s&json=true` |
 
-Alternatively you can get the DNS status by sending this request `http://dns.loxonecloud.com/?getip&snr=504F11223344&json=true`, which returns a proper JSON reply:
+**17.3.12.11** also contains the complete URL `https://connect.loxonecloud.com/getip`. These strings do not establish which host every configuration selects.
+
+The historical browser shortcut `http://dns.loxonecloud.com/504F11223344` redirected to a serial-specific hostname. The following 2018 status example used `http://dns.loxonecloud.com/?getip&snr=504F11223344&json=true`.
 
     {
       "cmd": "getip",
@@ -282,22 +306,26 @@ Alternatively you can get the DNS status by sending this request `http://dns.lox
       "DNS-Status": "registered"
     }
 
-Without the json flag, you get an XML reply. Whatever you prefer, but Loxone has been deprecating XML-based APIs, so I would probably go with the JSON one.
+The corresponding historical reply without `json=true` used XML attributes. Compare the numeric `PortOpen="1"` with the JSON boolean above.
 
     <Answer cmd="getip" LastUpdated="2018-02-01 00:11:22" PortOpen="1" IP="123.123.123.123" Code="200" DNS-Status="registered"/>
 
 
 ## Mailer / Loxone Mailer Service (mail.loxonecloud.com)
-The Miniserver can send emails with status updates to any email account.
 
-When using the standard Mailer service, you have to provide an SMTP server with username and password to send emails, it does support TLS security via SMTP (Thanks for Stefan for pointing this out)
+### Gen1 mail delivery
 
-The Loxone Mailer Service is a special mail server from Loxone, which does encrypt data between the Miniserver and the mail server. The disadvantage is a potential limit on the number of emails you can send and that you are relying on Loxone as well as trusting them with you data. Interestingly it is not using SMTP, but HTTPS to send the data. It works in two steps:
+All [21 Gen1 versions](csv/NetworkServicesGen1.csv) from **10.0.9.24 through 17.3.12.11** have two delivery paths.
 
-1. Request an authorization key via `https://mail.loxonecloud.com/getkey/MINISERVER_SERIAL`. The response is a 48 byte hex string, which converts into a 24 byte ASCII string.
-2. Send the email via POST `https://mail.loxonecloud.com/sendmail/MINISERVER_SERIAL` with an XML block containing the user, date, sender, sender name (the server name), receiver, subject, mail body and an authorization code. The user field is the encrypted username and password, the authorization code is calculated with a HMAC-SHA1 with the response from the first request as a key and a secret code plus the Miniserver serial number as the data. This allows the Mail server to validate the partner.
+- **Configured SMTP server.** The client sends `EHLO` and has branches for `STARTTLS` and `AUTH LOGIN`. Support for TLS does not establish that every session negotiated it.
+- **Loxone Mailer.** The client uses HTTPS on TCP 443 with `mail.loxonecloud.com`. It requests `/getkey/<serial>` before posting XML to `/sendmail/<serial>`. The two `CHTTP.GetReadPage` calls pass 2,000 and 4,000 respectively in register `r2`. The `Mail` element contains `User`, `Date`, `Auth`, `Sender`, `SenderName`, `Receiver`, `Subject` and `Body` in that order. `Sender` is the six-byte serial formatted as twelve uppercase hex digits. `SenderName` is a separate display field.
 
-Security: trusting somebody on the internet is always a risk, even Loxone. But mail is not considered really secure and we are typically talking about status updates. Their choice of HTTPS is fine, but their authorization mechanism is kind of weird. Yes, it is a handshake between two partners, but the signature of the reply is only based on the serial number. The username/password are empty anyway, but probably validated via decryption – which is another check, this time with the date and Miniserver serial number. What is absent are all the other fields, which could be considered an attack surface, because via a man-in-the-middle these fields could be simply replaced with new data. Nevertheless not a very probable attack, but possible, especially if you are in the same network.
+The hosted path checks for `200 OK` and handles `429` as a quota condition. It looks for `Expires` and parses a time with `%02d:%02d:%02d`. The firmware does not establish a fixed provider allowance. The ordinary mail failure path in `CSmtp.MainLoop` increments a counter and requeues while the result is at most four. A fifth failure takes the error path. This retry counter is separate from the service quota.
+
+| Gen1 samples | Where to follow delivery |
+| --- | --- |
+| 10.0.9.24 – 17.1.7.27 | `CSmtp.SendMail` handles SMTP and `CSmtp.Send2Loxone` contains the hosted exchange. |
+| 17.3.12.11 | `CSmtpTransport.SendViaSmtpServer` and `SendViaLoxoneMailService` implement the transports. `CSmtp.Send2Loxone` remains a wrapper. `CSmtp.MainLoop` calls `QueueDueRetries` and has a separate login-code mail branch. |
 
 ## Push Notification Service (push.loxonecloud.com)
 This service allows sending notifications to typically mobile devices, like smartphones. The content is similar to mail, but more limited.
@@ -633,23 +661,36 @@ The excerpt uses plain HTTP. It does not establish the transport, caller validat
 
 ## Loxone Update Server (update.loxone.com)
 
-Used if checking for "Automatic Updates" is enabled in Loxone Config. `update.loxone.com` is a server to serve all updates for the Loxone products, it also hosts the XML file, which is requested by the Miniserver and all other Loxone apps. An update for the Miniserver is installed via an update of the the Loxone Config application. The Miniserver will then update all extensions and devices to the latest version automatically.
+### Gen1 catalog requests
+
+All 21 Gen1 builds from **10.0.9.24 through 17.3.12.11** set `update.loxone.com` as the HTTP host on TCP 80, call `CHTTP.ReadFile` and check for `200 OK`. This retrieves a catalog. Selecting a package, downloading it and scheduling installation are separate steps. The catalog URL does not determine the transport for a package listed inside it.
+
+| Gen1 samples | Request path as formatted by the firmware |
+| --- | --- |
+| 10.0.9.24 – 17.1.7.27 | `/updatecheck.xml?serial=%02x%02x%02x%02x%02x%02x&version=%08d&reason=%d` |
+| 17.3.12.11 | Same path with `&Language=%s` appended using `CSpsCommon.GetLanguageCode`. The capital `L` matters when matching captures. |
+
+The serial is twelve lowercase hex digits. The installed version is a zero-padded decimal number, e.g. `10020326` for **10.2.3.26**. Gen1 supplies an integer reason. The historical example below uses the text `App` and therefore cannot be the output of this Gen1 formatter. The archive does not establish how the server uses these parameters.
 
     http://update.loxone.com/updatecheck.xml?serial=504F11223344&version=10020326&reason=App
 
-You can see the following parameters in the request, they are all just for logging purposes.
+### Catalog parsing by firmware version
 
-- `serial=504F11223344` - serial number of the Miniserver
-- `version=10020326` - current firmware version of the Miniserver
-- `reason=App` - why was the updated requested. (`0` = the Miniserver, `App` = a Loxone app requests it)
+Every sampled `CheckForUpdates` references `Miniserversoftware`, `Version`, `certificate`, `Release`, `Beta`, `Patch`, `Test` and `PathMiniserver`. A parser looking for a name does not require every catalog to contain it. The root attribute `Version="10"` identifies the catalog format. An archived catalog with that same attribute lists **17.3.12.11** for both Release and Beta and **17.4.12.22** for Test. The archive starts at firmware 10.0.9.24, so it cannot date the introduction of certificate handling.
 
-The reply is a rather large XML file, which starting with Version 10 includes public key certificates and signatures used to validate the software update by the Miniserver. Previous versions just used a checksum. I've replaced the certificate and the signatures with `<CERTIFICATE>` and `<SIGNATURE>` to keep the document brief. As you can see, that there are 3 types of updates:
+| First Gen1 sample | Additional evidence in that and later samples |
+| --- | --- |
+| 13.0.7.26 | The parser references `InternalV2`. |
+| 15.1.8.5 | It also references `ms2`, `msc` and `LatestRelease`. |
+| 16.0.6.3 | `LoadUpdateCheckXml` takes over the HTTP request from `CheckForUpdates`. |
+| 17.1.6.30 | The parser references `WallDisplay`. |
+| 17.3.12.11 | `CheckForUpdates` calls `ParseMsUpdateScheduleTexts` and `ReconcileMsAutoUpdatePlan` and checks the automatic update window. |
 
-- Release
-- Beta
-- Test
+All 14 Config executables contain both `updatecheck.xml` and `updatecheck_config.xml`. **17.1.6.30 through 17.3.12.11** contain the complete `https://update.loxone.com/updatecheck.xml` string. **17.3.12.11** also contains `http://update.loxone.com/updatecheck_config.xml`. These desktop strings do not change the Gen1 port above. See [Config package selection and SD card preparation](LoxoneSDCardFormat.md) for the next steps.
 
-Loxone seems to use this to allow public beta tests of their software. Updates are also included for all related products, like the "Loxone Smart Home" app for various platforms and TimeZone updates.
+### Historical catalog excerpt
+
+The following example abbreviates certificate and signature data with placeholders. It illustrates the XML structure and is unsuitable as parser input.
 
     <Miniserversoftware Version="10" certificate="<CERTIFICATE>">
       <Test Version="10.03.05.04" Path="http://updatefiles.loxone.com/LoxConfig/LoxoneConfigSetup_10030504.zip" signature="<SIGNATURE>"/>
