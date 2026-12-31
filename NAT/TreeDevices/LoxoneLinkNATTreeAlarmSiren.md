@@ -10,7 +10,7 @@ The siren also has a STS21 temperature sensor and reports the current temperatur
 | ------  | ------- | ----------- | --- | ----------- |
 | Digital | 0x00    | Tamper Contact | S←E |  |
 | Digital | 0x00    | Alarm       | S→E | Bit 0:Strobe Light, Bit 1:Alarm Sound |
-| Analog  | 0x00    | Alarm       | S←E | Current Temperature in Celcius * 100 |
+| Analog  | 0x00    | Alarm       | S←E | Temperature in °C. For flags `0x15` divide the signed raw value by 1000. |
 
 Configuration Version 1:
 
@@ -25,3 +25,41 @@ If the Alarm Siren gets offline, e.g. the Tree Bus gets disconnected, it can do 
 - 2: turn off the strobe light
 - 4: turn on the siren (respecting the maximum duration)
 - 8: turn off the siren
+
+## Firmware comparison
+
+[Reading the tables](../LoxoneLinkNATTreeConfiguration.md) · [Common protocol changes](../LoxoneLinkNATTreeHistory.md) · [Tree devices](../LoxoneLinkNATTreeDevices.md)
+
+**10.3.11.14 · Config 17.3.12.11 record 185** (fixed revision 1, 15 bytes, registration at `0x572e`)
+
+The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device code and layout are byte-identical.
+
+The 15-byte revision 1 record leaves three device bytes at 8–10. Temperature uses `0x81` index 0 with flags `0x15` at 0x564E. Digital reports use `0x80` at 0x58C6 and 0x5964.
+
+| Layout | Total bytes | Device firmware observed |
+| --- | ---: | --- |
+| 1 | 15 | 10.0.7.25, 10.2.2.25, 10.3.11.14 |
+
+## Miniserver evidence
+
+**17.3.12.11** builds the link-loss byte at offset 8 separately from the duration. `SetMaxAlarmDuration` (`0x995C20`) writes the low and high duration bytes at 9 and 10. The full record remains 15 bytes as in **10.0.9.24**. The server’s analog decoder divides a scale-5 raw value by 1000, so a sensor’s internal measurement increment is not the wire divisor.
+
+| First sampled server with layout | Bytes | Revision | Initializer offset |
+| --- | ---: | --- | --- |
+| 10.0.9.24 | 15 | 1 | `0x3eb3b8` |
+
+Server 17.3.12.11 · `CControlObjectTreeNoisemaker.SetConfigData` at `0x996384`.
+
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+
+## Loxone Config
+
+**10.0.9.24** already pairs property 1357 with resource 20798. **17.3.12.11** help 20799 confirms the 0–1800 second range for 9–10. Zero removes the duration limit. This setting limits audible output independently of the strobe bit in the digital command.
+
+Config **10.0.9.24** is the earliest sampled executable containing `CControlObjectTreeNoisemaker`.
+
+| First matched Config | Property | Label resource | Setting (latest matched wording) |
+| --- | ---: | ---: | --- |
+| 10.0.9.24 | 1357 | 20798 | Maximum audible alarm duration [s] |
+
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)

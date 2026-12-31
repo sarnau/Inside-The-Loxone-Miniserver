@@ -1,0 +1,564 @@
+Config and server version,Server option builder,Gen 1 routine,Resource ID,English label,Value,Config label operand,Config value instruction
+10.0.9.24,CControlObject.GetWindowIntegralMountingPositionOptions,0x166f38,28887,Standard,1,0x34f93b,0x34f9a8
+10.0.9.24,CControlObject.GetWindowIntegralMountingPositionOptions,0x166f38,28888,Rotated,2,0x34f9d4,0x34fa41
+10.0.9.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x19e574,15315,Retain Last State,0,0x483104,0x48316e
+10.0.9.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x19e574,15315,Retain Last State,0,0x49bceb,0x49bd58
+10.0.9.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x19e574,15315,Retain Last State,0,0x4c03bc,0x4c042b
+10.0.9.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x19e574,15318,Value,3,0x49bd84,0x49bdf1
+10.0.9.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x1a2dc0,15315,Retain Last State,0,0x483104,0x48316e
+10.0.9.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x1a2dc0,15315,Retain Last State,0,0x49bceb,0x49bd58
+10.0.9.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x1a2dc0,15315,Retain Last State,0,0x4c03bc,0x4c042b
+10.0.9.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x1a2dc0,15316,Switch On,1,0x4c0457,0x4c04c3
+10.0.9.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x1a2dc0,15317,Switch Off,2,0x4c04ef,0x4c055b
+11.0.4.29,CControlObject.GetWindowIntegralMountingPositionOptions,0x1c20f0,28887,Standard,1,0x42555d,0x4255eb
+11.0.4.29,CControlObject.GetWindowIntegralMountingPositionOptions,0x1c20f0,28888,Rotated,2,0x42561d,0x4256ab
+11.0.4.29,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a264,15315,Retain Last State,0,0x598b68,0x598bea
+11.0.4.29,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a264,15315,Retain Last State,0,0x5b2d9d,0x5b2e2b
+11.0.4.29,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a264,15315,Retain Last State,0,0x5de1ce,0x5de25e
+11.0.4.29,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a264,15318,Value,3,0x5b2e5d,0x5b2eeb
+11.0.4.29,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f7a4,15315,Retain Last State,0,0x598b68,0x598bea
+11.0.4.29,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f7a4,15315,Retain Last State,0,0x5b2d9d,0x5b2e2b
+11.0.4.29,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f7a4,15315,Retain Last State,0,0x5de1ce,0x5de25e
+11.0.4.29,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f7a4,15316,Switch On,1,0x5de290,0x5de31d
+11.0.4.29,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f7a4,15317,Switch Off,2,0x5de34f,0x5de3dc
+11.0.5.5,CControlObject.GetWindowIntegralMountingPositionOptions,0x1c215c,28887,Standard,1,0x42550d,0x42559b
+11.0.5.5,CControlObject.GetWindowIntegralMountingPositionOptions,0x1c215c,28888,Rotated,2,0x4255cd,0x42565b
+11.0.5.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a2f0,15315,Retain Last State,0,0x598b68,0x598bea
+11.0.5.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a2f0,15315,Retain Last State,0,0x5b2d9d,0x5b2e2b
+11.0.5.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a2f0,15315,Retain Last State,0,0x5de1ce,0x5de25e
+11.0.5.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x20a2f0,15318,Value,3,0x5b2e5d,0x5b2eeb
+11.0.5.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f830,15315,Retain Last State,0,0x598b68,0x598bea
+11.0.5.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f830,15315,Retain Last State,0,0x5b2d9d,0x5b2e2b
+11.0.5.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f830,15315,Retain Last State,0,0x5de1ce,0x5de25e
+11.0.5.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f830,15316,Switch On,1,0x5de290,0x5de31d
+11.0.5.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x20f830,15317,Switch Off,2,0x5de34f,0x5de3dc
+12.0.2.24,CControlObject.GetWindowIntegralMountingPositionOptions,0x206120,28887,Standard,1,0x4929dd,0x492a6b
+12.0.2.24,CControlObject.GetWindowIntegralMountingPositionOptions,0x206120,28888,Rotated,2,0x492a9d,0x492b2b
+12.0.2.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x252d84,15315,Retain Last State,0,0x5e7ea8,0x5e7f2a
+12.0.2.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x252d84,15315,Retain Last State,0,0x61010d,0x61019b
+12.0.2.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x252d84,15315,Retain Last State,0,0x6646de,0x66476e
+12.0.2.24,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x252d84,15318,Value,3,0x6101cd,0x61025b
+12.0.2.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x2584a0,15315,Retain Last State,0,0x5e7ea8,0x5e7f2a
+12.0.2.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x2584a0,15315,Retain Last State,0,0x61010d,0x61019b
+12.0.2.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x2584a0,15315,Retain Last State,0,0x6646de,0x66476e
+12.0.2.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x2584a0,15316,Switch On,1,0x6647a0,0x66482d
+12.0.2.24,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x2584a0,15317,Switch Off,2,0x66485f,0x6648ec
+13.0.7.26,CControlObject.GetDeviceButtonBehaviourOptions,0x3877c8,22375,Pulse,0,0x46d6a5,0x46d6e0
+13.0.7.26,CControlObject.GetDeviceButtonBehaviourOptions,0x3877c8,22376,OnOff,1,0x46d74b,0x46d786
+13.0.7.26,CControlObject.GetWindowIntegralMountingPositionOptions,0x3879c0,28887,Normal,1,0x479785,0x4797c0
+13.0.7.26,CControlObject.GetWindowIntegralMountingPositionOptions,0x3879c0,28888,Inverted,2,0x47982b,0x479866
+13.0.7.26,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x3ddc10,15315,Retain Last State,0,0x5d67c2,0x5d67f9
+13.0.7.26,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x3ddc10,15315,Retain Last State,0,0x5fa495,0x5fa4d0
+13.0.7.26,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x3ddc10,15315,Retain Last State,0,0x672736,0x672773
+13.0.7.26,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x3ddc10,15318,Value,3,0x5fa53b,0x5fa576
+13.0.7.26,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x3e3d50,15315,Retain Last State,0,0x5d67c2,0x5d67f9
+13.0.7.26,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x3e3d50,15315,Retain Last State,0,0x5fa495,0x5fa4d0
+13.0.7.26,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x3e3d50,15315,Retain Last State,0,0x672736,0x672773
+13.0.7.26,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x3e3d50,15316,Switch On,1,0x6727de,0x672818
+13.0.7.26,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x3e3d50,15317,Switch Off,2,0x672883,0x6728bd
+13.0.7.26,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x72c924,32583,Power supply with backup,0,0x5f4865,0x5f48a0
+13.0.7.26,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x72c924,32584,Power supply only (without backup),1,0x5f490b,0x5f4946
+13.0.7.26,CTouchFlexCommon.GetDisplayOptionsFlex,0x813dc4,22335,Time,1,0x4ece29,0x4ece5e
+13.0.7.26,CTouchFlexCommon.GetDisplayOptionsFlex,0x813dc4,22336,Date,2,0x4ecec3,0x4ecef8
+13.0.7.26,CTouchFlexCommon.GetDisplayOptionsFlex,0x813dc4,22338,Temperature,8,0x4ecf5d,0x4ecf92
+13.0.7.26,CTouchFlexCommon.GetDisplayOptionsFlex,0x813dc4,22337,Humidity,4,0x4ecff7,0x4ed02c
+13.0.7.26,CControlObjectBelimoDevice.GetSensorTypeOptions,0x82a880,38032,Active sensor (mV),0,0x5b70b6,0x5b70f3
+13.0.7.26,CControlObjectBelimoDevice.GetSensorTypeOptions,0x82a880,38033,Passive Sensor (850...1600 Ohm),1,0x5b715e,0x5b7198
+13.0.7.26,CControlObjectBelimoDevice.GetSensorTypeOptions,0x82a880,38034,Passive Sensor (200...50000 Ohm),2,0x5b7203,0x5b723d
+13.0.7.26,CControlObjectBelimoDevice.GetSensorTypeOptions,0x82a880,38035,Digital,3,0x5b72a8,0x5b72e2
+13.0.7.26,CControlObjectBelimoDevice.GetSensorTypeOptions,0x82a880,14400,Not Assigned,4,0x5b734d,0x5b7387
+14.0.3.28,CControlObject.GetDeviceButtonBehaviourOptions,0x3d4608,22375,Pulse,0,0x46a9ec,0x46aa25
+14.0.3.28,CControlObject.GetDeviceButtonBehaviourOptions,0x3d4608,22376,OnOff,1,0x46aa97,0x46aad0
+14.0.3.28,CControlObject.GetWindowIntegralMountingPositionOptions,0x3d4a34,28887,Normal,1,0x476aec,0x476b25
+14.0.3.28,CControlObject.GetWindowIntegralMountingPositionOptions,0x3d4a34,28888,Inverted,2,0x476b97,0x476bd0
+14.0.3.28,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x431364,15315,Retain Last State,0,0x5f474a,0x5f477c
+14.0.3.28,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x431364,15315,Retain Last State,0,0x62620c,0x626245
+14.0.3.28,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x431364,15315,Retain Last State,0,0x6a350d,0x6a3548
+14.0.3.28,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x431364,15315,Retain Last State,0,0x74b27d,0x74b2b8
+14.0.3.28,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x431364,15318,Value,3,0x6262b7,0x6262f0
+14.0.3.28,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4376b0,15315,Retain Last State,0,0x5f474a,0x5f477c
+14.0.3.28,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4376b0,15315,Retain Last State,0,0x62620c,0x626245
+14.0.3.28,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4376b0,15315,Retain Last State,0,0x6a350d,0x6a3548
+14.0.3.28,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4376b0,15315,Retain Last State,0,0x74b27d,0x74b2b8
+14.0.3.28,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4376b0,15316,Switch On,1,0x6a35ba,0x6a35f2
+14.0.3.28,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4376b0,15317,Switch Off,2,0x6a3664,0x6a369c
+14.0.3.28,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x7a7004,32583,Power supply with backup,0,0x617b1c,0x617b55
+14.0.3.28,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x7a7004,32584,Power supply only (without backup),1,0x617bc7,0x617c00
+14.0.3.28,ILxWallbox.GetLinkLostStateTypeOptions,0x883f34,15315,Retain Last State,0,0x5f474a,0x5f477c
+14.0.3.28,ILxWallbox.GetLinkLostStateTypeOptions,0x883f34,15315,Retain Last State,0,0x62620c,0x626245
+14.0.3.28,ILxWallbox.GetLinkLostStateTypeOptions,0x883f34,15315,Retain Last State,0,0x6a350d,0x6a3548
+14.0.3.28,ILxWallbox.GetLinkLostStateTypeOptions,0x883f34,15315,Retain Last State,0,0x74b27d,0x74b2b8
+14.0.3.28,ILxWallbox.GetLinkLostStateTypeOptions,0x883f34,31382,Stop Charging,1,0x74b32a,0x74b362
+14.0.3.28,ILxWallbox.GetLinkLostStateTypeOptions,0x883f34,31383,Set Charging Limitation to Value,2,0x74b3d4,0x74b40c
+14.0.3.28,CTouchFlexCommon.GetDisplayOptionsFlex,0x89ac24,22335,Time,1,0x4dcc82,0x4dccb5
+14.0.3.28,CTouchFlexCommon.GetDisplayOptionsFlex,0x89ac24,22336,Date,2,0x4dcd21,0x4dcd54
+14.0.3.28,CTouchFlexCommon.GetDisplayOptionsFlex,0x89ac24,22338,Temperature,8,0x4dcdc0,0x4dcdf3
+14.0.3.28,CTouchFlexCommon.GetDisplayOptionsFlex,0x89ac24,22337,Humidity,4,0x4dce5f,0x4dce92
+14.0.3.28,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8b4994,38032,Active sensor (mV),0,0x5db78d,0x5db7c8
+14.0.3.28,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8b4994,38033,Passive Sensor (850...1600 Ohm),1,0x5db83a,0x5db872
+14.0.3.28,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8b4994,38034,Passive Sensor (200...50000 Ohm),2,0x5db8e4,0x5db91c
+14.0.3.28,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8b4994,38035,Digital,3,0x5db98e,0x5db9c6
+14.0.3.28,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8b4994,14400,Not Assigned,4,0x5dba38,0x5dba70
+14.0.3.28,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x8e170c,32810,Auto,0,0x539aec,0x539b25
+14.0.3.28,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x8e170c,32811,Manual,1,0x539b97,0x539bd0
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14668,None,0,0x53a360,0x53a39b
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14668,None,0,0x5a8cad,0x5a8ce8
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14668,None,0,0x683e5d,0x683e98
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14669,Even,1,0x53a40d,0x53a445
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14669,Even,1,0x5a8d5a,0x5a8d92
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14669,Even,1,0x683f0a,0x683f42
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14670,Odd,2,0x53a4b7,0x53a4ef
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14670,Odd,2,0x5a8e04,0x5a8e3c
+14.0.3.28,CLxModbusubdeviceHandler.GetParityOptions,0x8e1920,14670,Odd,2,0x683fb4,0x683fec
+14.4.9.25,CControlObject.GetWindowIntegralMountingPositionOptions,0x3f1170,28887,Normal,1,0x43d36c,0x43d3a5
+14.4.9.25,CControlObject.GetWindowIntegralMountingPositionOptions,0x3f1170,28888,Inverted,2,0x43d417,0x43d450
+14.4.9.25,CControlObject.GetDeviceButtonBehaviourOptions,0x3f1388,22375,Pulse,0,0x43008c,0x4300c5
+14.4.9.25,CControlObject.GetDeviceButtonBehaviourOptions,0x3f1388,22376,OnOff,1,0x430137,0x430170
+14.4.9.25,CControlObject.GetValveActuatorForceOptions,0x3f27a8,22646,Standard,0,0x43d0cd,0x43d108
+14.4.9.25,CControlObject.GetValveActuatorForceOptions,0x3f27a8,22647,Increased,1,0x43d17a,0x43d1b2
+14.4.9.25,CControlObject.GetValveActuatorForceOptions,0x3f27a8,22648,Maximum,2,0x43d224,0x43d25c
+14.4.9.25,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x451934,15315,Retain Last State,0,0x60b51a,0x60b54c
+14.4.9.25,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x451934,15315,Retain Last State,0,0x6426bc,0x6426f5
+14.4.9.25,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x451934,15315,Retain Last State,0,0x6ac8ed,0x6ac928
+14.4.9.25,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x451934,15315,Retain Last State,0,0x75e95d,0x75e998
+14.4.9.25,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x451934,15318,Value,3,0x642767,0x6427a0
+14.4.9.25,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x457f54,15315,Retain Last State,0,0x60b51a,0x60b54c
+14.4.9.25,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x457f54,15315,Retain Last State,0,0x6426bc,0x6426f5
+14.4.9.25,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x457f54,15315,Retain Last State,0,0x6ac8ed,0x6ac928
+14.4.9.25,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x457f54,15315,Retain Last State,0,0x75e95d,0x75e998
+14.4.9.25,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x457f54,15316,Switch On,1,0x6ac99a,0x6ac9d2
+14.4.9.25,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x457f54,15317,Switch Off,2,0x6aca44,0x6aca7c
+14.4.9.25,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x7d81d4,32583,Power supply with backup,0,0x63c50c,0x63c545
+14.4.9.25,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x7d81d4,32584,Power supply only (without backup),1,0x63c5b7,0x63c5f0
+14.4.9.25,ILxWallbox.GetLinkLostStateTypeOptions,0x8bc22c,15315,Retain Last State,0,0x60b51a,0x60b54c
+14.4.9.25,ILxWallbox.GetLinkLostStateTypeOptions,0x8bc22c,15315,Retain Last State,0,0x6426bc,0x6426f5
+14.4.9.25,ILxWallbox.GetLinkLostStateTypeOptions,0x8bc22c,15315,Retain Last State,0,0x6ac8ed,0x6ac928
+14.4.9.25,ILxWallbox.GetLinkLostStateTypeOptions,0x8bc22c,15315,Retain Last State,0,0x75e95d,0x75e998
+14.4.9.25,ILxWallbox.GetLinkLostStateTypeOptions,0x8bc22c,31382,Stop Charging,1,0x75ea0a,0x75ea42
+14.4.9.25,ILxWallbox.GetLinkLostStateTypeOptions,0x8bc22c,31383,Set Charging Limitation to Value,2,0x75eab4,0x75eaec
+14.4.9.25,CTouchFlexCommon.GetDisplayOptionsFlex,0x8d3bb8,22335,Time,1,0x4ea992,0x4ea9c5
+14.4.9.25,CTouchFlexCommon.GetDisplayOptionsFlex,0x8d3bb8,22336,Date,2,0x4eaa31,0x4eaa64
+14.4.9.25,CTouchFlexCommon.GetDisplayOptionsFlex,0x8d3bb8,22338,Temperature,8,0x4eaad0,0x4eab03
+14.4.9.25,CTouchFlexCommon.GetDisplayOptionsFlex,0x8d3bb8,22337,Humidity,4,0x4eab6f,0x4eaba2
+14.4.9.25,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8eded8,38032,Active sensor (mV),0,0x5f281d,0x5f2858
+14.4.9.25,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8eded8,38033,Passive Sensor (850...1600 Ohm),1,0x5f28ca,0x5f2902
+14.4.9.25,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8eded8,38034,Passive Sensor (200...50000 Ohm),2,0x5f2974,0x5f29ac
+14.4.9.25,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8eded8,38035,Digital,3,0x5f2a1e,0x5f2a56
+14.4.9.25,CControlObjectBelimoDevice.GetSensorTypeOptions,0x8eded8,14400,Not Assigned,4,0x5f2ac8,0x5f2b00
+14.4.9.25,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x91faf4,32810,Auto,0,0x548e1c,0x548e55
+14.4.9.25,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x91faf4,32811,Manual,1,0x548ec7,0x548f00
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14668,None,0,0x549680,0x5496bb
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14668,None,0,0x5bd70d,0x5bd748
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14668,None,0,0x681f6d,0x681fa8
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14669,Even,1,0x54972d,0x549765
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14669,Even,1,0x5bd7ba,0x5bd7f2
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14669,Even,1,0x68201a,0x682052
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14670,Odd,2,0x5497d7,0x54980f
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14670,Odd,2,0x5bd864,0x5bd89c
+14.4.9.25,CLxModbusubdeviceHandler.GetParityOptions,0x91fd04,14670,Odd,2,0x6820c4,0x6820fc
+15.1.8.5,CControlObject.GetWindowIntegralMountingPositionOptions,0x42c9cc,28887,Normal,1,0x454ecc,0x454f05
+15.1.8.5,CControlObject.GetWindowIntegralMountingPositionOptions,0x42c9cc,28888,Inverted,2,0x454f77,0x454fb0
+15.1.8.5,CControlObject.GetDeviceButtonBehaviourOptions,0x42cffc,22375,Pulse,0,0x4478dc,0x447915
+15.1.8.5,CControlObject.GetDeviceButtonBehaviourOptions,0x42cffc,22376,OnOff,1,0x447987,0x4479c0
+15.1.8.5,CControlObject.GetValveActuatorForceOptions,0x42e004,22646,Standard,0,0x454c1d,0x454c58
+15.1.8.5,CControlObject.GetValveActuatorForceOptions,0x42e004,22647,Increased,1,0x454cca,0x454d02
+15.1.8.5,CControlObject.GetValveActuatorForceOptions,0x42e004,22648,Maximum,2,0x454d74,0x454dac
+15.1.8.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x48f074,15315,Retain Last State,0,0x48cf8c,0x48cfc5
+15.1.8.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x48f074,15315,Retain Last State,0,0x49197d,0x4919b8
+15.1.8.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x48f074,15315,Retain Last State,0,0x658aba,0x658aec
+15.1.8.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x48f074,15315,Retain Last State,0,0x6a45fd,0x6a4638
+15.1.8.5,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x48f074,15318,Value,3,0x48d037,0x48d070
+15.1.8.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x495c4c,15315,Retain Last State,0,0x48cf8c,0x48cfc5
+15.1.8.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x495c4c,15315,Retain Last State,0,0x49197d,0x4919b8
+15.1.8.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x495c4c,15315,Retain Last State,0,0x658aba,0x658aec
+15.1.8.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x495c4c,15315,Retain Last State,0,0x6a45fd,0x6a4638
+15.1.8.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x495c4c,15316,Switch On,1,0x491a2a,0x491a62
+15.1.8.5,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x495c4c,15317,Switch Off,2,0x491ad4,0x491b0c
+15.1.8.5,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x837280,32583,Power supply with backup,0,0x69286c,0x6928a5
+15.1.8.5,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x837280,32584,Power supply only (without backup),1,0x692917,0x692950
+15.1.8.5,ILxWallbox.GetLinkLostStateTypeOptions,0x92ae80,15315,Retain Last State,0,0x48cf8c,0x48cfc5
+15.1.8.5,ILxWallbox.GetLinkLostStateTypeOptions,0x92ae80,15315,Retain Last State,0,0x49197d,0x4919b8
+15.1.8.5,ILxWallbox.GetLinkLostStateTypeOptions,0x92ae80,15315,Retain Last State,0,0x658aba,0x658aec
+15.1.8.5,ILxWallbox.GetLinkLostStateTypeOptions,0x92ae80,15315,Retain Last State,0,0x6a45fd,0x6a4638
+15.1.8.5,ILxWallbox.GetLinkLostStateTypeOptions,0x92ae80,31382,Stop Charging,1,0x6a46aa,0x6a46e2
+15.1.8.5,ILxWallbox.GetLinkLostStateTypeOptions,0x92ae80,31383,Set Charging Limitation to Value,2,0x6a4754,0x6a478c
+15.1.8.5,CTouchFlexCommon.GetDisplayOptionsFlex,0x944494,22335,Time,1,0x52c6e3,0x52c716
+15.1.8.5,CTouchFlexCommon.GetDisplayOptionsFlex,0x944494,22336,Date,2,0x52c782,0x52c7b5
+15.1.8.5,CTouchFlexCommon.GetDisplayOptionsFlex,0x944494,22338,Temperature,8,0x52c821,0x52c854
+15.1.8.5,CTouchFlexCommon.GetDisplayOptionsFlex,0x944494,22337,Humidity,4,0x52c8c0,0x52c8f3
+15.1.8.5,CTouchFlexCommon.GetDisplayOptionsFlex,0x944494,22798,CO2,32,0x52c948,0x52c97d
+15.1.8.5,CControlObjectBelimoDevice.GetSensorTypeOptions,0x95f1bc,38032,Active sensor (mV),0,0x647efd,0x647f38
+15.1.8.5,CControlObjectBelimoDevice.GetSensorTypeOptions,0x95f1bc,38033,Passive Sensor (850...1600 Ohm),1,0x647faa,0x647fe2
+15.1.8.5,CControlObjectBelimoDevice.GetSensorTypeOptions,0x95f1bc,38034,Passive Sensor (200...50000 Ohm),2,0x648054,0x64808c
+15.1.8.5,CControlObjectBelimoDevice.GetSensorTypeOptions,0x95f1bc,38035,Digital,3,0x6480fe,0x648136
+15.1.8.5,CControlObjectBelimoDevice.GetSensorTypeOptions,0x95f1bc,14400,Not Assigned,4,0x6481a8,0x6481e0
+15.1.8.5,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x994414,32810,Auto,0,0x59562c,0x595665
+15.1.8.5,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x994414,32811,Manual,1,0x5956d7,0x595710
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14668,None,0,0x595e90,0x595ecb
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14668,None,0,0x61cb0d,0x61cb48
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14668,None,0,0x6d7e6d,0x6d7ea8
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14669,Even,1,0x595f3d,0x595f75
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14669,Even,1,0x61cbba,0x61cbf2
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14669,Even,1,0x6d7f1a,0x6d7f52
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14670,Odd,2,0x595fe7,0x59601f
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14670,Odd,2,0x61cc64,0x61cc9c
+15.1.8.5,CLxModbusubdeviceHandler.GetParityOptions,0x994628,14670,Odd,2,0x6d7fc4,0x6d7ffc
+15.1.8.5,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0x9a4904,31481,Standard (Top = In),0,0x67d66c,0x67d6a5
+15.1.8.5,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0x9a4904,31482,Inverted (Top = Out),1,0x67d717,0x67d750
+15.1.8.5,IEnergyMeterDevice.GetWiringTypeOptions,0x9a53e0,31466,3 Phases and Neutral (3p4w),0,0x67d7fd,0x67d838
+15.1.8.5,IEnergyMeterDevice.GetWiringTypeOptions,0x9a53e0,31471,3 Single Phases and Neutral (3p4w),4,0x67d8aa,0x67d8e2
+15.1.8.5,IEnergyMeterDevice.GetWiringTypeOptions,0x9a53e0,31467,3 Phases no Neutral (3p3w),1,0x67d954,0x67d98c
+15.1.8.5,IEnergyMeterDevice.GetWiringTypeOptions,0x9a53e0,31470,Split phase system (1p3w - North America),3,0x67d9fe,0x67da36
+16.0.6.3,CControlObject.GetWindowIntegralMountingPositionOptions,0x45a3ac,28887,Normal,1,0x45014c,0x450185
+16.0.6.3,CControlObject.GetWindowIntegralMountingPositionOptions,0x45a3ac,28888,Inverted,2,0x4501f7,0x450230
+16.0.6.3,CControlObject.GetValveActuatorForceOptions,0x45bbcc,23053,Gentle Mode,0,0x44fdfd,0x44fe38
+16.0.6.3,CControlObject.GetValveActuatorForceOptions,0x45bbcc,22646,Standard,4,0x44feaa,0x44fee2
+16.0.6.3,CControlObject.GetValveActuatorForceOptions,0x45bbcc,22647,Increased,1,0x44ff54,0x44ff8c
+16.0.6.3,CControlObject.GetValveActuatorForceOptions,0x45bbcc,22648,Maximum,2,0x44fffe,0x450036
+16.0.6.3,CControlObject.GetDeviceButtonBehaviourOptions,0x45c448,22375,Pulse,0,0x442272,0x4422ab
+16.0.6.3,CControlObject.GetDeviceButtonBehaviourOptions,0x45c448,22376,OnOff,1,0x44231d,0x442352
+16.0.6.3,CControlObject.GetDeviceButtonBehaviourOptions,0x45c448,36006,T5,2,0x4423cb,0x442403
+16.0.6.3,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4be7ec,15315,Retain Last State,0,0x48902c,0x489065
+16.0.6.3,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4be7ec,15315,Retain Last State,0,0x48e81d,0x48e858
+16.0.6.3,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4be7ec,15315,Retain Last State,0,0x67008a,0x6700bc
+16.0.6.3,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4be7ec,15315,Retain Last State,0,0x6aebad,0x6aebe8
+16.0.6.3,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4be7ec,15318,Value,3,0x4890d7,0x489110
+16.0.6.3,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4c6658,15315,Retain Last State,0,0x48902c,0x489065
+16.0.6.3,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4c6658,15315,Retain Last State,0,0x48e81d,0x48e858
+16.0.6.3,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4c6658,15315,Retain Last State,0,0x67008a,0x6700bc
+16.0.6.3,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4c6658,15315,Retain Last State,0,0x6aebad,0x6aebe8
+16.0.6.3,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4c6658,15316,Switch On,1,0x48e8ca,0x48e902
+16.0.6.3,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4c6658,15317,Switch Off,2,0x48e974,0x48e9ac
+16.0.6.3,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x87e5c0,32583,Power supply with backup,0,0x6ab3cc,0x6ab405
+16.0.6.3,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x87e5c0,32584,Power supply only (without backup),1,0x6ab477,0x6ab4b0
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14668,None,0,0x5a6620,0x5a665b
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14668,None,0,0x62cecd,0x62cf08
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14668,None,0,0x6f46bd,0x6f46f8
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14669,Even,1,0x5a66cd,0x5a6705
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14669,Even,1,0x62cf7a,0x62cfb2
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14669,Even,1,0x6f476a,0x6f47a2
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14670,Odd,2,0x5a6777,0x5a67af
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14670,Odd,2,0x62d024,0x62d05c
+16.0.6.3,IAirconCommon.GetAirconParityOptions,0x96cf6c,14670,Odd,2,0x6f4814,0x6f484c
+16.0.6.3,IAirconCommon.GetAirconInterfaceOptions,0x96d254,18344,Automatic selection,0,0x661c1d,0x661c58
+16.0.6.3,IAirconCommon.GetAirconInterfaceOptions,0x96d254,18345,Uart,1,0x661cca,0x661d02
+16.0.6.3,IAirconCommon.GetAirconInterfaceOptions,0x96d254,18346,RS-485,2,0x661d74,0x661dac
+16.0.6.3,IAirconCommon.GetAirconInterfaceOptions,0x96d254,18347,LIN,3,0x661e1e,0x661e56
+16.0.6.3,IAirconCommon.GetAirconInterfaceOptions,0x96d254,18348,SPI,4,0x661ec8,0x661f00
+16.0.6.3,IAirconCommon.GetAirconInterfaceOptions,0x96d254,18349,HBS,5,0x661f72,0x661faa
+16.0.6.3,ILxWallbox.GetLinkLostStateTypeOptions,0x981064,15315,Retain Last State,0,0x48902c,0x489065
+16.0.6.3,ILxWallbox.GetLinkLostStateTypeOptions,0x981064,15315,Retain Last State,0,0x48e81d,0x48e858
+16.0.6.3,ILxWallbox.GetLinkLostStateTypeOptions,0x981064,15315,Retain Last State,0,0x67008a,0x6700bc
+16.0.6.3,ILxWallbox.GetLinkLostStateTypeOptions,0x981064,15315,Retain Last State,0,0x6aebad,0x6aebe8
+16.0.6.3,ILxWallbox.GetLinkLostStateTypeOptions,0x981064,31382,Stop Charging,1,0x6aec5a,0x6aec92
+16.0.6.3,ILxWallbox.GetLinkLostStateTypeOptions,0x981064,31383,Set Charging Limitation to Value,2,0x6aed04,0x6aed3c
+16.0.6.3,CTouchFlexCommon.GetDisplayOptionsFlex,0x9a479c,22335,Time,1,0x53504a,0x53507d
+16.0.6.3,CTouchFlexCommon.GetDisplayOptionsFlex,0x9a479c,22336,Date,2,0x5350b5,0x5350e8
+16.0.6.3,CTouchFlexCommon.GetDisplayOptionsFlex,0x9a479c,22338,Temperature,8,0x535120,0x535153
+16.0.6.3,CTouchFlexCommon.GetDisplayOptionsFlex,0x9a479c,22337,Humidity,4,0x535196,0x5351c9
+16.0.6.3,CTouchFlexCommon.GetDisplayOptionsFlex,0x9a479c,22798,CO2,32,0x535248,0x53527d
+16.0.6.3,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9c0484,38032,Active sensor (mV),0,0x65a15d,0x65a198
+16.0.6.3,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9c0484,38033,Passive Sensor (850...1600 Ohm),1,0x65a20a,0x65a242
+16.0.6.3,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9c0484,38034,Passive Sensor (200...50000 Ohm),2,0x65a2b4,0x65a2ec
+16.0.6.3,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9c0484,38035,Digital,3,0x65a35e,0x65a396
+16.0.6.3,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9c0484,14400,Not Assigned,4,0x65a408,0x65a440
+16.0.6.3,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x9f63ac,32810,Auto,0,0x5a5dbc,0x5a5df5
+16.0.6.3,CLxModbusubdeviceHandler.GetModbusTimingOptions,0x9f63ac,32811,Manual,1,0x5a5e67,0x5a5ea0
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14668,None,0,0x5a6620,0x5a665b
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14668,None,0,0x62cecd,0x62cf08
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14668,None,0,0x6f46bd,0x6f46f8
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14669,Even,1,0x5a66cd,0x5a6705
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14669,Even,1,0x62cf7a,0x62cfb2
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14669,Even,1,0x6f476a,0x6f47a2
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14670,Odd,2,0x5a6777,0x5a67af
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14670,Odd,2,0x62d024,0x62d05c
+16.0.6.3,CLxModbusubdeviceHandler.GetParityOptions,0x9f65c0,14670,Odd,2,0x6f4814,0x6f484c
+16.0.6.3,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xa0910c,31481,Standard (Top = In),0,0x664adc,0x664b15
+16.0.6.3,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xa0910c,31482,Inverted (Top = Out),1,0x664b87,0x664bc0
+16.0.6.3,IEnergyMeterDevice.GetWiringTypeOptions,0xa09be4,31466,3 Phases and Neutral (3p4w),0,0x664c6d,0x664ca8
+16.0.6.3,IEnergyMeterDevice.GetWiringTypeOptions,0xa09be4,31471,3 Single Phases and Neutral (3p4w),4,0x664d1a,0x664d52
+16.0.6.3,IEnergyMeterDevice.GetWiringTypeOptions,0xa09be4,31467,3 Phases no Neutral (3p3w),1,0x664dc4,0x664dfc
+16.0.6.3,IEnergyMeterDevice.GetWiringTypeOptions,0xa09be4,31470,Split phase system (1p3w - North America),3,0x664e6e,0x664ea6
+16.1.11.6,CControlObject.GetWindowIntegralMountingPositionOptions,0x46c2fc,28887,Normal,1,0x4556cc,0x455705
+16.1.11.6,CControlObject.GetWindowIntegralMountingPositionOptions,0x46c2fc,28888,Inverted,2,0x455777,0x4557b0
+16.1.11.6,CControlObject.GetValveActuatorForceOptions,0x46d908,23053,Gentle Mode,0,0x45537d,0x4553b8
+16.1.11.6,CControlObject.GetValveActuatorForceOptions,0x46d908,22646,Standard,4,0x45542a,0x455462
+16.1.11.6,CControlObject.GetValveActuatorForceOptions,0x46d908,22647,Increased,1,0x4554d4,0x45550c
+16.1.11.6,CControlObject.GetValveActuatorForceOptions,0x46d908,22648,Maximum,2,0x45557e,0x4555b6
+16.1.11.6,CControlObject.GetDeviceButtonBehaviourOptions,0x46e184,22375,Pulse,0,0x4476c2,0x4476fb
+16.1.11.6,CControlObject.GetDeviceButtonBehaviourOptions,0x46e184,22376,OnOff,1,0x44776d,0x4477a2
+16.1.11.6,CControlObject.GetDeviceButtonBehaviourOptions,0x46e184,36006,Automatic,2,0x44781b,0x447853
+16.1.11.6,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4d1308,15315,Retain Last State,0,0x48f39c,0x48f3d5
+16.1.11.6,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4d1308,15315,Retain Last State,0,0x494cdd,0x494d18
+16.1.11.6,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4d1308,15315,Retain Last State,0,0x6857da,0x68580c
+16.1.11.6,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4d1308,15315,Retain Last State,0,0x6bf94d,0x6bf988
+16.1.11.6,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x4d1308,15318,Value,3,0x48f447,0x48f480
+16.1.11.6,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4d93f0,15315,Retain Last State,0,0x48f39c,0x48f3d5
+16.1.11.6,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4d93f0,15315,Retain Last State,0,0x494cdd,0x494d18
+16.1.11.6,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4d93f0,15315,Retain Last State,0,0x6857da,0x68580c
+16.1.11.6,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4d93f0,15315,Retain Last State,0,0x6bf94d,0x6bf988
+16.1.11.6,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4d93f0,15316,Switch On,1,0x494d8a,0x494dc2
+16.1.11.6,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x4d93f0,15317,Switch Off,2,0x494e34,0x494e6c
+16.1.11.6,CControlObjectWallbox.GetRegionalModeOptions,0x6dd218,31584,None,0,0x6686bc,0x6686f5
+16.1.11.6,CControlObjectWallbox.GetRegionalModeOptions,0x6dd218,31585,AT - TOR V 1.2,1,0x668767,0x6687a0
+16.1.11.6,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x8a27c8,32583,Power supply with backup,0,0x6b9fdc,0x6ba015
+16.1.11.6,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x8a27c8,32584,Power supply only (without backup),1,0x6ba087,0x6ba0c0
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14668,None,0,0x5afa40,0x5afa7b
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14668,None,0,0x636edd,0x636f18
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14668,None,0,0x7069dd,0x706a18
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14669,Even,1,0x5afaed,0x5afb25
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14669,Even,1,0x636f8a,0x636fc2
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14669,Even,1,0x706a8a,0x706ac2
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14670,Odd,2,0x5afb97,0x5afbcf
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14670,Odd,2,0x637034,0x63706c
+16.1.11.6,IAirconCommon.GetAirconParityOptions,0x996020,14670,Odd,2,0x706b34,0x706b6c
+16.1.11.6,IAirconCommon.GetAirconInterfaceOptions,0x996308,18344,Automatic selection,0,0x67b4dd,0x67b518
+16.1.11.6,IAirconCommon.GetAirconInterfaceOptions,0x996308,18345,Uart,1,0x67b58a,0x67b5c2
+16.1.11.6,IAirconCommon.GetAirconInterfaceOptions,0x996308,18346,RS-485,2,0x67b634,0x67b66c
+16.1.11.6,IAirconCommon.GetAirconInterfaceOptions,0x996308,18347,LIN,3,0x67b6de,0x67b716
+16.1.11.6,IAirconCommon.GetAirconInterfaceOptions,0x996308,18348,SPI,4,0x67b788,0x67b7c0
+16.1.11.6,IAirconCommon.GetAirconInterfaceOptions,0x996308,18349,HBS,5,0x67b832,0x67b86a
+16.1.11.6,ILxWallbox.GetLinkLostStateTypeOptions,0x9aa1e0,15315,Retain Last State,0,0x48f39c,0x48f3d5
+16.1.11.6,ILxWallbox.GetLinkLostStateTypeOptions,0x9aa1e0,15315,Retain Last State,0,0x494cdd,0x494d18
+16.1.11.6,ILxWallbox.GetLinkLostStateTypeOptions,0x9aa1e0,15315,Retain Last State,0,0x6857da,0x68580c
+16.1.11.6,ILxWallbox.GetLinkLostStateTypeOptions,0x9aa1e0,15315,Retain Last State,0,0x6bf94d,0x6bf988
+16.1.11.6,ILxWallbox.GetLinkLostStateTypeOptions,0x9aa1e0,31382,Stop Charging,1,0x6bf9fa,0x6bfa32
+16.1.11.6,ILxWallbox.GetLinkLostStateTypeOptions,0x9aa1e0,31383,Set Charging Limitation to Value,2,0x6bfaa4,0x6bfadc
+16.1.11.6,CTouchFlexCommon.GetDisplayOptionsFlex,0x9cde08,22335,Time,1,0x53d2ba,0x53d2ed
+16.1.11.6,CTouchFlexCommon.GetDisplayOptionsFlex,0x9cde08,22336,Date,2,0x53d325,0x53d358
+16.1.11.6,CTouchFlexCommon.GetDisplayOptionsFlex,0x9cde08,22338,Temperature,8,0x53d390,0x53d3c3
+16.1.11.6,CTouchFlexCommon.GetDisplayOptionsFlex,0x9cde08,22337,Humidity,4,0x53d406,0x53d439
+16.1.11.6,CTouchFlexCommon.GetDisplayOptionsFlex,0x9cde08,22798,CO2,32,0x53d4b8,0x53d4ed
+16.1.11.6,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9e9b44,38032,Active sensor (mV),0,0x6644fd,0x664538
+16.1.11.6,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9e9b44,38033,Passive Sensor (850...1600 Ohm),1,0x6645aa,0x6645e2
+16.1.11.6,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9e9b44,38034,Passive Sensor (200...50000 Ohm),2,0x664654,0x66468c
+16.1.11.6,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9e9b44,38035,Digital,3,0x6646fe,0x664736
+16.1.11.6,CControlObjectBelimoDevice.GetSensorTypeOptions,0x9e9b44,14400,Not Assigned,4,0x6647a8,0x6647e0
+16.1.11.6,CLxModbusubdeviceHandler.GetModbusTimingOptions,0xa1fe60,32810,Auto,0,0x5af1dc,0x5af215
+16.1.11.6,CLxModbusubdeviceHandler.GetModbusTimingOptions,0xa1fe60,32811,Manual,1,0x5af287,0x5af2c0
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14668,None,0,0x5afa40,0x5afa7b
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14668,None,0,0x636edd,0x636f18
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14668,None,0,0x7069dd,0x706a18
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14669,Even,1,0x5afaed,0x5afb25
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14669,Even,1,0x636f8a,0x636fc2
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14669,Even,1,0x706a8a,0x706ac2
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14670,Odd,2,0x5afb97,0x5afbcf
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14670,Odd,2,0x637034,0x63706c
+16.1.11.6,CLxModbusubdeviceHandler.GetParityOptions,0xa20074,14670,Odd,2,0x706b34,0x706b6c
+16.1.11.6,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xa34a24,31481,Standard (Top = In),0,0x67253c,0x672575
+16.1.11.6,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xa34a24,31482,Inverted (Top = Out),1,0x6725e7,0x672620
+16.1.11.6,IEnergyMeterDevice.GetWiringTypeOptions,0xa354dc,31466,3 Phases and Neutral (3p4w),0,0x6726cd,0x672708
+16.1.11.6,IEnergyMeterDevice.GetWiringTypeOptions,0xa354dc,31471,3 Single Phases and Neutral (3p4w),4,0x67277a,0x6727b2
+16.1.11.6,IEnergyMeterDevice.GetWiringTypeOptions,0xa354dc,31467,3 Phases no Neutral (3p3w),1,0x672824,0x67285c
+16.1.11.6,IEnergyMeterDevice.GetWiringTypeOptions,0xa354dc,31470,Split phase system (1p3w - North America),3,0x6728ce,0x672906
+17.1.6.30,CControlObject.GetWindowIntegralMountingPositionOptions,0x4b5ff0,28887,Normal,1,0x44fa82,0x44fab3
+17.1.6.30,CControlObject.GetWindowIntegralMountingPositionOptions,0x4b5ff0,28888,Inverted,2,0x44fb16,0x44fb47
+17.1.6.30,CControlObject.GetValveActuatorForceOptions,0x4b7810,22646,Standard,4,0x44f7d2,0x44f803
+17.1.6.30,CControlObject.GetValveActuatorForceOptions,0x4b7810,22647,Increased,1,0x44f866,0x44f897
+17.1.6.30,CControlObject.GetValveActuatorForceOptions,0x4b7810,22648,Maximum,2,0x44f8fa,0x44f92b
+17.1.6.30,CControlObject.GetDeviceButtonBehaviourOptions,0x4b808c,22376,OnOff,1,0x44076f,0x4407a0
+17.1.6.30,CControlObject.GetDeviceButtonBehaviourOptions,0x4b808c,36006,Automatic,2,0x440804,0x440835
+17.1.6.30,CControlObjectAnalogIn.GetTemperatureReaderOptions,0x4e9390,34101,PT1000,1,0x49ece2,0x49ed13
+17.1.6.30,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x51ee44,15318,Value,3,0x491c32,0x491c63
+17.1.6.30,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x527054,23024,Open,1,0x497cb0,0x497ce1
+17.1.6.30,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x527054,23024,Open,1,0x7bc1e6,0x7bc233
+17.1.6.30,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x527054,23025,Close,2,0x7bc2ac,0x7bc2f9
+17.1.6.30,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x527054,15316,Switch On,1,0x497e25,0x497e56
+17.1.6.30,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x527054,15317,Switch Off,2,0x497eb7,0x497ee8
+17.1.6.30,CControlObjectWallbox.GetRegionalModeOptions,0x7389d0,31585,AT - TOR V 1.2,1,0x6adc02,0x6adc33
+17.1.6.30,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x92b008,32584,Power supply only (without backup),1,0x70ceb2,0x70cee3
+17.1.6.30,IAirconCommon.GetAirconParityOptions,0xa3925c,14669,Even,1,0x5e72eb,0x5e731c
+17.1.6.30,IAirconCommon.GetAirconParityOptions,0xa3925c,14669,Even,1,0x6715d2,0x671603
+17.1.6.30,IAirconCommon.GetAirconParityOptions,0xa3925c,14669,Even,1,0x775de2,0x775e13
+17.1.6.30,IAirconCommon.GetAirconParityOptions,0xa3925c,14670,Odd,2,0x5e737f,0x5e73b0
+17.1.6.30,IAirconCommon.GetAirconParityOptions,0xa3925c,14670,Odd,2,0x671666,0x671697
+17.1.6.30,IAirconCommon.GetAirconParityOptions,0xa3925c,14670,Odd,2,0x775e76,0x775ea7
+17.1.6.30,IAirconCommon.GetAirconInterfaceOptions,0xa39540,18345,Uart,1,0x6c27b2,0x6c27e3
+17.1.6.30,IAirconCommon.GetAirconInterfaceOptions,0xa39540,18346,RS-485,2,0x6c2846,0x6c2877
+17.1.6.30,IAirconCommon.GetAirconInterfaceOptions,0xa39540,18347,LIN,3,0x6c28da,0x6c290b
+17.1.6.30,IAirconCommon.GetAirconInterfaceOptions,0xa39540,18348,SPI,4,0x6c296e,0x6c299f
+17.1.6.30,IAirconCommon.GetAirconInterfaceOptions,0xa39540,18349,HBS,5,0x6c2a02,0x6c2a33
+17.1.6.30,ILxWallbox.GetLinkLostStateTypeOptions,0xa50648,31382,Stop Charging,1,0x712fa2,0x712fd3
+17.1.6.30,ILxWallbox.GetLinkLostStateTypeOptions,0xa50648,31383,Set Charging Limitation to Value,2,0x713036,0x713067
+17.1.6.30,CTouchFlexCommon.GetDisplayOptionsFlex,0xa74ec0,22335,Time,1,0x554f3d,0x554f6c
+17.1.6.30,CTouchFlexCommon.GetDisplayOptionsFlex,0xa74ec0,22336,Date,2,0x554fca,0x554ff9
+17.1.6.30,CTouchFlexCommon.GetDisplayOptionsFlex,0xa74ec0,22338,Temperature,8,0x555057,0x555086
+17.1.6.30,CTouchFlexCommon.GetDisplayOptionsFlex,0xa74ec0,22337,Humidity,4,0x5550ce,0x5550fd
+17.1.6.30,CTouchFlexCommon.GetDisplayOptionsFlex,0xa74ec0,22798,CO2,32,0x555145,0x555174
+17.1.6.30,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa90b68,38033,Passive Sensor (850...1600 Ohm),1,0x6a9872,0x6a98a3
+17.1.6.30,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa90b68,38034,Passive Sensor (200...50000 Ohm),2,0x6a9906,0x6a9937
+17.1.6.30,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa90b68,38035,Digital,3,0x6a999a,0x6a99cb
+17.1.6.30,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa90b68,14400,Not Assigned,4,0x6a9a2e,0x6a9a5f
+17.1.6.30,CLxModbusubdeviceHandler.GetModbusTimingOptions,0xac8aa0,32811,Manual,1,0x5e6462,0x5e6493
+17.1.6.30,CLxModbusubdeviceHandler.GetParityOptions,0xac8cb4,14669,Even,1,0x5e72eb,0x5e731c
+17.1.6.30,CLxModbusubdeviceHandler.GetParityOptions,0xac8cb4,14669,Even,1,0x6715d2,0x671603
+17.1.6.30,CLxModbusubdeviceHandler.GetParityOptions,0xac8cb4,14669,Even,1,0x775de2,0x775e13
+17.1.6.30,CLxModbusubdeviceHandler.GetParityOptions,0xac8cb4,14670,Odd,2,0x5e737f,0x5e73b0
+17.1.6.30,CLxModbusubdeviceHandler.GetParityOptions,0xac8cb4,14670,Odd,2,0x671666,0x671697
+17.1.6.30,CLxModbusubdeviceHandler.GetParityOptions,0xac8cb4,14670,Odd,2,0x775e76,0x775ea7
+17.1.6.30,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xade6c0,31482,Inverted (Top = Out),1,0x6b8b02,0x6b8b33
+17.1.6.30,IEnergyMeterDevice.GetWiringTypeOptions,0xadf17c,31471,3 Single Phases and Neutral (3p4w),4,0x6b8c52,0x6b8c83
+17.1.6.30,IEnergyMeterDevice.GetWiringTypeOptions,0xadf17c,31467,3 Phases no Neutral (3p3w),1,0x6b8ce6,0x6b8d17
+17.1.6.30,IEnergyMeterDevice.GetWiringTypeOptions,0xadf17c,31470,Split phase system (1p3w - North America),3,0x6b8d7a,0x6b8dab
+17.1.6.30,CAnalogRelayControllerCommon.GetAnalogRelayModesOption,0xb91e50,12034,Dimmer 1-10V,1,0x8f27a2,0x8f27d3
+17.1.7.19,CControlObject.GetWindowIntegralMountingPositionOptions,0x4b9b68,28887,Normal,1,0x4507f2,0x450823
+17.1.7.19,CControlObject.GetWindowIntegralMountingPositionOptions,0x4b9b68,28888,Inverted,2,0x450886,0x4508b7
+17.1.7.19,CControlObject.GetValveActuatorForceOptions,0x4bb388,22646,Standard,4,0x450542,0x450573
+17.1.7.19,CControlObject.GetValveActuatorForceOptions,0x4bb388,22647,Increased,1,0x4505d6,0x450607
+17.1.7.19,CControlObject.GetValveActuatorForceOptions,0x4bb388,22648,Maximum,2,0x45066a,0x45069b
+17.1.7.19,CControlObject.GetDeviceButtonBehaviourOptions,0x4bbc04,22376,OnOff,1,0x4414df,0x441510
+17.1.7.19,CControlObject.GetDeviceButtonBehaviourOptions,0x4bbc04,36006,Automatic,2,0x441574,0x4415a5
+17.1.7.19,CControlObjectAnalogIn.GetTemperatureReaderOptions,0x4ecf50,34101,PT1000,1,0x49fac2,0x49faf3
+17.1.7.19,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x522a04,15318,Value,3,0x492a12,0x492a43
+17.1.7.19,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52ac14,23024,Open,1,0x498a90,0x498ac1
+17.1.7.19,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52ac14,23024,Open,1,0x7bf7c6,0x7bf813
+17.1.7.19,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52ac14,23025,Close,2,0x7bf88c,0x7bf8d9
+17.1.7.19,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52ac14,15316,Switch On,1,0x498c05,0x498c36
+17.1.7.19,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52ac14,15317,Switch Off,2,0x498c97,0x498cc8
+17.1.7.19,CControlObjectWallbox.GetRegionalModeOptions,0x73dcac,31585,AT - TOR V 1.2,1,0x6afec2,0x6afef3
+17.1.7.19,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x932d58,32584,Power supply only (without backup),1,0x710342,0x710373
+17.1.7.19,IAirconCommon.GetAirconParityOptions,0xa41e98,14669,Even,1,0x5e8f8b,0x5e8fbc
+17.1.7.19,IAirconCommon.GetAirconParityOptions,0xa41e98,14669,Even,1,0x673f02,0x673f33
+17.1.7.19,IAirconCommon.GetAirconParityOptions,0xa41e98,14669,Even,1,0x7793b2,0x7793e3
+17.1.7.19,IAirconCommon.GetAirconParityOptions,0xa41e98,14670,Odd,2,0x5e901f,0x5e9050
+17.1.7.19,IAirconCommon.GetAirconParityOptions,0xa41e98,14670,Odd,2,0x673f96,0x673fc7
+17.1.7.19,IAirconCommon.GetAirconParityOptions,0xa41e98,14670,Odd,2,0x779446,0x779477
+17.1.7.19,IAirconCommon.GetAirconInterfaceOptions,0xa4217c,18345,Uart,1,0x6c49e2,0x6c4a13
+17.1.7.19,IAirconCommon.GetAirconInterfaceOptions,0xa4217c,18346,RS-485,2,0x6c4a76,0x6c4aa7
+17.1.7.19,IAirconCommon.GetAirconInterfaceOptions,0xa4217c,18347,LIN,3,0x6c4b0a,0x6c4b3b
+17.1.7.19,IAirconCommon.GetAirconInterfaceOptions,0xa4217c,18348,SPI,4,0x6c4b9e,0x6c4bcf
+17.1.7.19,IAirconCommon.GetAirconInterfaceOptions,0xa4217c,18349,HBS,5,0x6c4c32,0x6c4c63
+17.1.7.19,ILxWallbox.GetLinkLostStateTypeOptions,0xa59284,31382,Stop Charging,1,0x716452,0x716483
+17.1.7.19,ILxWallbox.GetLinkLostStateTypeOptions,0xa59284,31383,Set Charging Limitation to Value,2,0x7164e6,0x716517
+17.1.7.19,CTouchFlexCommon.GetDisplayOptionsFlex,0xa7db00,22335,Time,1,0x555fdd,0x55600c
+17.1.7.19,CTouchFlexCommon.GetDisplayOptionsFlex,0xa7db00,22336,Date,2,0x55606a,0x556099
+17.1.7.19,CTouchFlexCommon.GetDisplayOptionsFlex,0xa7db00,22338,Temperature,8,0x5560f7,0x556126
+17.1.7.19,CTouchFlexCommon.GetDisplayOptionsFlex,0xa7db00,22337,Humidity,4,0x55616e,0x55619d
+17.1.7.19,CTouchFlexCommon.GetDisplayOptionsFlex,0xa7db00,22798,CO2,32,0x5561e5,0x556214
+17.1.7.19,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa997a4,38033,Passive Sensor (850...1600 Ohm),1,0x6abb32,0x6abb63
+17.1.7.19,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa997a4,38034,Passive Sensor (200...50000 Ohm),2,0x6abbc6,0x6abbf7
+17.1.7.19,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa997a4,38035,Digital,3,0x6abc5a,0x6abc8b
+17.1.7.19,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa997a4,14400,Not Assigned,4,0x6abcee,0x6abd1f
+17.1.7.19,CLxModbusubdeviceHandler.GetModbusTimingOptions,0xad1a2c,32811,Manual,1,0x5e8102,0x5e8133
+17.1.7.19,CLxModbusubdeviceHandler.GetParityOptions,0xad1c40,14669,Even,1,0x5e8f8b,0x5e8fbc
+17.1.7.19,CLxModbusubdeviceHandler.GetParityOptions,0xad1c40,14669,Even,1,0x673f02,0x673f33
+17.1.7.19,CLxModbusubdeviceHandler.GetParityOptions,0xad1c40,14669,Even,1,0x7793b2,0x7793e3
+17.1.7.19,CLxModbusubdeviceHandler.GetParityOptions,0xad1c40,14670,Odd,2,0x5e901f,0x5e9050
+17.1.7.19,CLxModbusubdeviceHandler.GetParityOptions,0xad1c40,14670,Odd,2,0x673f96,0x673fc7
+17.1.7.19,CLxModbusubdeviceHandler.GetParityOptions,0xad1c40,14670,Odd,2,0x779446,0x779477
+17.1.7.19,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xae7598,31482,Inverted (Top = Out),1,0x6bad72,0x6bada3
+17.1.7.19,IEnergyMeterDevice.GetWiringTypeOptions,0xae8054,31471,3 Single Phases and Neutral (3p4w),4,0x6baec2,0x6baef3
+17.1.7.19,IEnergyMeterDevice.GetWiringTypeOptions,0xae8054,31467,3 Phases no Neutral (3p3w),1,0x6baf56,0x6baf87
+17.1.7.19,IEnergyMeterDevice.GetWiringTypeOptions,0xae8054,31470,Split phase system (1p3w - North America),3,0x6bafea,0x6bb01b
+17.1.7.19,CAnalogRelayControllerCommon.GetAnalogRelayModesOption,0xb9b4cc,12034,Dimmer 1-10V,1,0x8f7062,0x8f7093
+17.1.7.27,CControlObject.GetWindowIntegralMountingPositionOptions,0x4bac84,28887,Normal,1,0x4509c2,0x4509f3
+17.1.7.27,CControlObject.GetWindowIntegralMountingPositionOptions,0x4bac84,28888,Inverted,2,0x450a56,0x450a87
+17.1.7.27,CControlObject.GetValveActuatorForceOptions,0x4bc294,22646,Standard,4,0x450712,0x450743
+17.1.7.27,CControlObject.GetValveActuatorForceOptions,0x4bc294,22647,Increased,1,0x4507a6,0x4507d7
+17.1.7.27,CControlObject.GetValveActuatorForceOptions,0x4bc294,22648,Maximum,2,0x45083a,0x45086b
+17.1.7.27,CControlObject.GetDeviceButtonBehaviourOptions,0x4bcb10,22376,OnOff,1,0x44169f,0x4416d0
+17.1.7.27,CControlObject.GetDeviceButtonBehaviourOptions,0x4bcb10,36006,Automatic,2,0x441734,0x441765
+17.1.7.27,CControlObjectAnalogIn.GetTemperatureReaderOptions,0x4edea8,34101,PT1000,1,0x49fcc2,0x49fcf3
+17.1.7.27,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x52395c,15318,Value,3,0x492c12,0x492c43
+17.1.7.27,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52bbd4,23024,Open,1,0x498c90,0x498cc1
+17.1.7.27,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52bbd4,23024,Open,1,0x7c0726,0x7c0773
+17.1.7.27,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52bbd4,23025,Close,2,0x7c07ec,0x7c0839
+17.1.7.27,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52bbd4,15316,Switch On,1,0x498e05,0x498e36
+17.1.7.27,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x52bbd4,15317,Switch Off,2,0x498e97,0x498ec8
+17.1.7.27,CControlObjectWallbox.GetRegionalModeOptions,0x73f1e8,31585,AT - TOR V 1.2,1,0x6b0c82,0x6b0cb3
+17.1.7.27,CControlObjectTreePowerUnit.GetSupplyModeOptions,0x9354d8,32584,Power supply only (without backup),1,0x711212,0x711243
+17.1.7.27,IAirconCommon.GetAirconParityOptions,0xa44580,14669,Even,1,0x5e9a6b,0x5e9a9c
+17.1.7.27,IAirconCommon.GetAirconParityOptions,0xa44580,14669,Even,1,0x674ca2,0x674cd3
+17.1.7.27,IAirconCommon.GetAirconParityOptions,0xa44580,14669,Even,1,0x77a312,0x77a343
+17.1.7.27,IAirconCommon.GetAirconParityOptions,0xa44580,14670,Odd,2,0x5e9aff,0x5e9b30
+17.1.7.27,IAirconCommon.GetAirconParityOptions,0xa44580,14670,Odd,2,0x674d36,0x674d67
+17.1.7.27,IAirconCommon.GetAirconParityOptions,0xa44580,14670,Odd,2,0x77a3a6,0x77a3d7
+17.1.7.27,IAirconCommon.GetAirconInterfaceOptions,0xa44864,18345,Uart,1,0x6c57a2,0x6c57d3
+17.1.7.27,IAirconCommon.GetAirconInterfaceOptions,0xa44864,18346,RS-485,2,0x6c5836,0x6c5867
+17.1.7.27,IAirconCommon.GetAirconInterfaceOptions,0xa44864,18347,LIN,3,0x6c58ca,0x6c58fb
+17.1.7.27,IAirconCommon.GetAirconInterfaceOptions,0xa44864,18348,SPI,4,0x6c595e,0x6c598f
+17.1.7.27,IAirconCommon.GetAirconInterfaceOptions,0xa44864,18349,HBS,5,0x6c59f2,0x6c5a23
+17.1.7.27,ILxWallbox.GetLinkLostStateTypeOptions,0xa5b96c,31382,Stop Charging,1,0x717322,0x717353
+17.1.7.27,ILxWallbox.GetLinkLostStateTypeOptions,0xa5b96c,31383,Set Charging Limitation to Value,2,0x7173b6,0x7173e7
+17.1.7.27,CTouchFlexCommon.GetDisplayOptionsFlex,0xa801e8,22335,Time,1,0x55620d,0x55623c
+17.1.7.27,CTouchFlexCommon.GetDisplayOptionsFlex,0xa801e8,22336,Date,2,0x55629a,0x5562c9
+17.1.7.27,CTouchFlexCommon.GetDisplayOptionsFlex,0xa801e8,22338,Temperature,8,0x556327,0x556356
+17.1.7.27,CTouchFlexCommon.GetDisplayOptionsFlex,0xa801e8,22337,Humidity,4,0x55639e,0x5563cd
+17.1.7.27,CTouchFlexCommon.GetDisplayOptionsFlex,0xa801e8,22798,CO2,32,0x556415,0x556444
+17.1.7.27,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa9be8c,38033,Passive Sensor (850...1600 Ohm),1,0x6ac8f2,0x6ac923
+17.1.7.27,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa9be8c,38034,Passive Sensor (200...50000 Ohm),2,0x6ac986,0x6ac9b7
+17.1.7.27,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa9be8c,38035,Digital,3,0x6aca1a,0x6aca4b
+17.1.7.27,CControlObjectBelimoDevice.GetSensorTypeOptions,0xa9be8c,14400,Not Assigned,4,0x6acaae,0x6acadf
+17.1.7.27,CLxModbusubdeviceHandler.GetModbusTimingOptions,0xad4114,32811,Manual,1,0x5e8be2,0x5e8c13
+17.1.7.27,CLxModbusubdeviceHandler.GetParityOptions,0xad4328,14669,Even,1,0x5e9a6b,0x5e9a9c
+17.1.7.27,CLxModbusubdeviceHandler.GetParityOptions,0xad4328,14669,Even,1,0x674ca2,0x674cd3
+17.1.7.27,CLxModbusubdeviceHandler.GetParityOptions,0xad4328,14669,Even,1,0x77a312,0x77a343
+17.1.7.27,CLxModbusubdeviceHandler.GetParityOptions,0xad4328,14670,Odd,2,0x5e9aff,0x5e9b30
+17.1.7.27,CLxModbusubdeviceHandler.GetParityOptions,0xad4328,14670,Odd,2,0x674d36,0x674d67
+17.1.7.27,CLxModbusubdeviceHandler.GetParityOptions,0xad4328,14670,Odd,2,0x77a3a6,0x77a3d7
+17.1.7.27,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xae9c80,31482,Inverted (Top = Out),1,0x6bbb32,0x6bbb63
+17.1.7.27,IEnergyMeterDevice.GetWiringTypeOptions,0xaea73c,31471,3 Single Phases and Neutral (3p4w),4,0x6bbc82,0x6bbcb3
+17.1.7.27,IEnergyMeterDevice.GetWiringTypeOptions,0xaea73c,31467,3 Phases no Neutral (3p3w),1,0x6bbd16,0x6bbd47
+17.1.7.27,IEnergyMeterDevice.GetWiringTypeOptions,0xaea73c,31470,Split phase system (1p3w - North America),3,0x6bbdaa,0x6bbddb
+17.1.7.27,CAnalogRelayControllerCommon.GetAnalogRelayModesOption,0xb9ddf4,12034,Dimmer 1-10V,1,0x8f87e2,0x8f8813
+17.3.12.11,CControlObject.GetWindowIntegralMountingPositionOptions,0x5b7968,28887,Normal,1,0x623dc6,0x623df7
+17.3.12.11,CControlObject.GetWindowIntegralMountingPositionOptions,0x5b7968,28888,Inverted,2,0x623e5e,0x623e8f
+17.3.12.11,CControlObject.GetValveActuatorForceOptions,0x5b9400,22646,Standard,4,0x623b0a,0x623b3b
+17.3.12.11,CControlObject.GetValveActuatorForceOptions,0x5b9400,22647,Increased,1,0x623ba2,0x623bd3
+17.3.12.11,CControlObject.GetValveActuatorForceOptions,0x5b9400,22648,Maximum,2,0x623c3a,0x623c6b
+17.3.12.11,CControlObject.GetDeviceButtonBehaviourOptions,0x5b9c8c,22376,OnOff,1,0x614007,0x614038
+17.3.12.11,CControlObject.GetDeviceButtonBehaviourOptions,0x5b9c8c,36006,Automatic,2,0x61409c,0x6140cd
+17.3.12.11,CControlObjectAnalogIn.GetTemperatureReaderOptions,0x5ecce0,34101,PT1000,1,0x8ce5ea,0x8ce61b
+17.3.12.11,CControlObjectAnalogIn.GetTemperatureReaderOptions,0x5ecce0,34110,Auto,10,0x8ce682,0x8ce6b3
+17.3.12.11,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x624e64,15316,Switch On,1,0x8d4daf,0x8d4de0
+17.3.12.11,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x624e64,15316,Switch On,1,0x99c93d,0x99c96e
+17.3.12.11,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x624e64,15317,Switch Off,2,0x8d4e47,0x8d4e78
+17.3.12.11,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x624e64,15317,Switch Off,2,0x99c9d3,0x99ca04
+17.3.12.11,CControlObjectAnalogOut.GetLinkLostStateTypeOptions,0x624e64,15318,Value,3,0x8d4ed4,0x8d4f05
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,23024,Open,1,0x99c7c0,0x99c7f1
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,23024,Open,1,0xa385ce,0xa3861b
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,23025,Close,2,0xa38698,0xa386e5
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,15316,Switch On,1,0x8d4daf,0x8d4de0
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,15316,Switch On,1,0x99c93d,0x99c96e
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,15317,Switch Off,2,0x8d4e47,0x8d4e78
+17.3.12.11,CControlObjectDigitalOut.GetLinkLostStateTypeOptions,0x62d5dc,15317,Switch Off,2,0x99c9d3,0x99ca04
+17.3.12.11,CControlObjectWallbox.GetRegionalModeOptions,0x858b34,31585,AT - TOR V 1.2,1,0x78391a,0x78394b
+17.3.12.11,CControlObjectTreePowerUnit.GetSupplyModeOptions,0xa6be44,32584,Power supply only (without backup),1,0x72aa6a,0x72aa9b
+17.3.12.11,CAnalogRelayControllerCommon.GetAnalogRelayModesOption,0xb8aa40,34218,1-10 V passive voltage sink,1,0xb695fa,0xb6962b
+17.3.12.11,CAnalogRelayControllerCommon.GetUseCaseOptions,0xb8ac58,34213,Lighting - analog dimming control,4,0xb697f3,0xb69824
+17.3.12.11,CAnalogRelayControllerCommon.GetUseCaseOptions,0xb8ac58,34214,Fan coil with stepper motor (recirculated air),1,0xb698b0,0xb698e1
+17.3.12.11,CAnalogRelayControllerCommon.GetUseCaseOptions,0xb8ac58,34215,Fan coil with EC motor (recirculated air),2,0xb69948,0xb69979
+17.3.12.11,CAnalogRelayControllerCommon.GetUseCaseOptions,0xb8ac58,34216,Fan coil fresh air,3,0xb699e0,0xb69a11
+17.3.12.11,IAirconCommon.GetAirconParityOptions,0xb8e724,14669,Even,1,0x818773,0x8187a4
+17.3.12.11,IAirconCommon.GetAirconParityOptions,0xb8e724,14669,Even,1,0x91d12a,0x91d15b
+17.3.12.11,IAirconCommon.GetAirconParityOptions,0xb8e724,14669,Even,1,0x9d570a,0x9d573b
+17.3.12.11,IAirconCommon.GetAirconParityOptions,0xb8e724,14670,Odd,2,0x81880b,0x81883c
+17.3.12.11,IAirconCommon.GetAirconParityOptions,0xb8e724,14670,Odd,2,0x91d1c2,0x91d1f3
+17.3.12.11,IAirconCommon.GetAirconParityOptions,0xb8e724,14670,Odd,2,0x9d57a2,0x9d57d3
+17.3.12.11,IAirconCommon.GetAirconInterfaceOptions,0xb8ea14,18345,Uart,1,0x97d50a,0x97d53b
+17.3.12.11,IAirconCommon.GetAirconInterfaceOptions,0xb8ea14,18346,RS-485,2,0x97d5a2,0x97d5d3
+17.3.12.11,IAirconCommon.GetAirconInterfaceOptions,0xb8ea14,18347,LIN,3,0x97d63a,0x97d66b
+17.3.12.11,IAirconCommon.GetAirconInterfaceOptions,0xb8ea14,18348,SPI,4,0x97d6d2,0x97d703
+17.3.12.11,IAirconCommon.GetAirconInterfaceOptions,0xb8ea14,18349,HBS,5,0x97d76a,0x97d79b
+17.3.12.11,ILxWallbox.GetLinkLostStateTypeOptions,0xbaec3c,31382,Stop Charging,1,0x90777a,0x9077ab
+17.3.12.11,ILxWallbox.GetLinkLostStateTypeOptions,0xbaec3c,31383,Set Charging Limitation to Value,2,0x907812,0x907843
+17.3.12.11,CTouchFlexCommon.GetDisplayOptionsFlex,0xbd3ee0,22335,Time,1,0x761b11,0x761b40
+17.3.12.11,CTouchFlexCommon.GetDisplayOptionsFlex,0xbd3ee0,22336,Date,2,0x761ba2,0x761bd1
+17.3.12.11,CTouchFlexCommon.GetDisplayOptionsFlex,0xbd3ee0,22338,Temperature,8,0x761c33,0x761c62
+17.3.12.11,CTouchFlexCommon.GetDisplayOptionsFlex,0xbd3ee0,22337,Humidity,4,0x761caa,0x761cd9
+17.3.12.11,CTouchFlexCommon.GetDisplayOptionsFlex,0xbd3ee0,22798,CO2,32,0x761d21,0x761d50
+17.3.12.11,CControlObjectBelimoDevice.GetSensorTypeOptions,0xbf0b60,38033,Passive Sensor (850...1600 Ohm),1,0x90d09a,0x90d0cb
+17.3.12.11,CControlObjectBelimoDevice.GetSensorTypeOptions,0xbf0b60,38034,Passive Sensor (200...50000 Ohm),2,0x90d132,0x90d163
+17.3.12.11,CControlObjectBelimoDevice.GetSensorTypeOptions,0xbf0b60,38035,Digital,3,0x90d1ca,0x90d1fb
+17.3.12.11,CControlObjectBelimoDevice.GetSensorTypeOptions,0xbf0b60,14400,Not Assigned,4,0x90d262,0x90d293
+17.3.12.11,CLxModbusubdeviceHandler.GetModbusTimingOptions,0xc321d0,32811,Manual,1,0x8178ea,0x81791b
+17.3.12.11,CLxModbusubdeviceHandler.GetParityOptions,0xc323e8,14669,Even,1,0x818773,0x8187a4
+17.3.12.11,CLxModbusubdeviceHandler.GetParityOptions,0xc323e8,14669,Even,1,0x91d12a,0x91d15b
+17.3.12.11,CLxModbusubdeviceHandler.GetParityOptions,0xc323e8,14669,Even,1,0x9d570a,0x9d573b
+17.3.12.11,CLxModbusubdeviceHandler.GetParityOptions,0xc323e8,14670,Odd,2,0x81880b,0x81883c
+17.3.12.11,CLxModbusubdeviceHandler.GetParityOptions,0xc323e8,14670,Odd,2,0x91d1c2,0x91d1f3
+17.3.12.11,CLxModbusubdeviceHandler.GetParityOptions,0xc323e8,14670,Odd,2,0x9d57a2,0x9d57d3
+17.3.12.11,CControlObjectTreeEnergyMeter.Setting_GetWiringDirectionOptions,0xc492b8,31482,Inverted (Top = Out),1,0x952bba,0x952beb
+17.3.12.11,IEnergyMeterDevice.GetWiringTypeOptions,0xc49d88,31471,3 Single Phases and Neutral (3p4w),4,0x952d0a,0x952d3b
+17.3.12.11,IEnergyMeterDevice.GetWiringTypeOptions,0xc49d88,31467,3 Phases no Neutral (3p3w),1,0x952da2,0x952dd3
+17.3.12.11,IEnergyMeterDevice.GetWiringTypeOptions,0xc49d88,31470,Split phase system (1p3w - North America),3,0x952e3a,0x952e6b

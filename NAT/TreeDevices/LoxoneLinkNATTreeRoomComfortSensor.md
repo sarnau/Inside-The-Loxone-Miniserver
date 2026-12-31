@@ -19,3 +19,41 @@ Configuration version 1:
 | ------ | ----- | ----------- |
 | 8…11 | Nonzero | Reporting interval in seconds; for example, `15` means 15 seconds |
 | 8…11 | `0` | Fallback interval of 900 seconds (15 minutes) |
+
+## Firmware comparison
+
+[Reading the tables](../LoxoneLinkNATTreeConfiguration.md) · [Common protocol changes](../LoxoneLinkNATTreeHistory.md) · [Tree devices](../LoxoneLinkNATTreeDevices.md)
+
+**16.2.12.17 · Config 17.3.12.11 record 184** (fixed revision 1, 20 bytes, registration at `0x17fa`)
+
+The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device code and layout are byte-identical.
+
+The `0x81` flags are `0x18` for indices 0 and 1 and `0x08` for index 2. Revision 1 also contains an enable mask at 12–15. The initializer at 0x1838 sets the 32-bit interval to 15 and the mask to `0xFFFFFFFF`. The bit test at 0x185C determines which channels are reported.
+
+| Layout | Total bytes | Device firmware observed |
+| --- | ---: | --- |
+| 1 | 20 | 10.0.7.25, 10.3.11.11, 10.5.1.15, 11.1.7.6, 12.4.4.1, 13.1.10.20, 15.0.5.21, 16.2.12.17 |
+
+## Miniserver evidence
+
+**17.3.12.11** separates the reporting cycle at 8–11 (`SetSensorSendCycle`, `0x96BCC8`) from the analog-input use mask at 12–15 (`SetConfigData`, `0x96BD4C`). The same 20-byte revision 1 allocation is already present in **10.0.9.24**. The server decodes flags `0x18` as signed tenths and `0x08` as unsigned tenths.
+
+| First sampled server with layout | Bytes | Revision | Initializer offset |
+| --- | ---: | --- | --- |
+| 10.0.9.24 | 20 | 1 | `0x3c74f0` |
+
+Server 17.3.12.11 · `CControlObjectTreeRoomsensor.SetConfigData` at `0x96bd4c`.
+
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+
+## Loxone Config
+
+**17.1.6.30** through **17.3.12.11** associate the reporting cycle with Config resources 18054–18055. The unit is seconds. The transmission cycle controls periodic reports. The separate input-use mask selects the enabled measurements.
+
+Config **10.0.9.24** is the earliest sampled executable containing `CControlObjectTreeRoomsensor`.
+
+| First matched Config | Property | Label resource | Setting (latest matched wording) |
+| --- | ---: | ---: | --- |
+| 17.1.6.30 | 3233 | 18054 | Transmission cycle |
+
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)

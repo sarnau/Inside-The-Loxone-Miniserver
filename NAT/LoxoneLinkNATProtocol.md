@@ -1,5 +1,7 @@
 # Loxone Link NAT protocol
 
+For the firmware versions shipped through Config **17.3.12.11**, see the [Tree protocol changes](LoxoneLinkNATTreeHistory.md) and the [device version table](LoxoneLinkNATTreeVersions.md).
+
 To overcome the limitations of the legacy protocol, the NAT protocol was introduced. It uses the previously unused device type `0` as identification. An extension only supports either the Legacy protocol or the NAT protocol, neither both. The NAT protocol was also cleaned up, with a lot of extension/device specific commands removed and instead using simple "digital value" and "analog value" commands to send value updates.
 
 The following extensions are using the NAT protocol:
@@ -10,11 +12,11 @@ The following extensions are using the NAT protocol:
 
 The CAN object identifier is 29 bits long and follows a simply scheme for the NAT extensions:
 
-    10000.0dDlnnnn.nnnn0000.cccccccc
+    10000.0ddlnnnn.nnnn0000.cccccccc
 
 - `cccccccc` contains the command byte.
 - `nnnnnnnn` is the NAT (`0x01…0x7E`), which is the id of the extension on the Loxone Link bus. A NAT of `0xFF` is a broadcast to all extensions. Bit 7 is set for parked extensions, which have been detected by the Miniserver, but are not configured in Loxone Config.
-- `dd` is a direction/type of the command: `00` = sent from a extension/device, `10` = from a extension/device, when sending a shortcut messages back to the Miniserver, `11` = sent from the Miniserver
+- `dd` (bits 22–21) identifies the direction or message class. `00` is from an extension/device, `10` reports a shortcut and `11` is from the Miniserver. TreeBase **13.3.1.24** and **15.0.6.20** also use `01` for the [local master reply](LoxoneLinkNATTreeHistory.md#master-identity-on-a-tree-branch).
 - `l` package type: `0` = regular package, `1` = fragmented package
 
 This frees up the first byte in the 8 byte data package. This byte is now used for a device ID. This allows to run many devices behind the an extension. This is e.g. used by the Tree Extension. `0xFF` is again used to broadcast to all devices behind an extension. The DI Extension doesn't have devices behind it, in this case the device ID is `0x00`.
@@ -38,7 +40,7 @@ Extension NATs:
 
 The Tree Base Extension is a gateway from Loxone Link to two Tree branches. This allows isolating two branches, which can be used for increased security, because devices on one Tree branch never see commands from devices on other Tree branches. Useful to isolate e.g. devices which are outside of the building and could allow listening and/or controlling devices on the bus. Multiple Tree Base Extensions on the Loxone Link are also possible.
 
-The Loxone Tree Extension uses two additional independent CAN 2.0B busses (driven by two MCP2515 CAN controllers), but are clocked at 50kHz (which allows up to 1km of cable length). There is also a minimal change in the address of Tree devices vs. extensions, but the protocol is otherwise identical, instead of `0x10` in the top 5 bits of the object identifier for NAT messages on the Loxone Link bus, the value is `0x11` for Tree branches. The Tree Extension has to be at the end of the Tree branches as well.
+The Loxone Tree Extension uses two additional independent CAN 2.0B busses (driven by two MCP2515 CAN controllers), but are clocked at 50kHz (which allows up to 1km of cable length). The top five bits of the identifier are `0x10` on Link and `0x11` on Tree. The two buses share the NAT framing. TreeBase **13.3.1.24** and **15.0.6.20** also handle branch-local traffic. The Tree Extension has to be at the end of the Tree branches as well.
 
 The Tree Base Extension sends the `CAN Error reply` whenever a the error count on one of the Tree branches changes, but only once per second. If the Tree extension is in the offline state, e.g. after a reboot or on power-on, it sends a `NAT offer request` at a random interval between 1-1.5s. As a special case after a `NAT offer confirm` command, after sending the `Start` command to the Miniserver, it also sends the current CAN Error status for both branches.
 
@@ -75,13 +77,13 @@ Possible Device NATs:
 
 ### Loxone Link to Tree Bus
 
-The Tree Base Extensions forwards all broadcast messages to both branches and all direct messages to devices, which are known to be in either one of the branches. Only modifying the top 5 bits of the object identifier back from `0x11` to `0x10`.
+For normal forwarding, the Tree Base Extension sends broadcasts to both branches and directs addressed messages to the appropriate branch. The identifier family changes from Link `0x10` to Tree `0x11`.
 
 A special case are parked devices (bit 7 in the device NAT set), in this case the message are sent to both branches. This also includes the special case of broadcasting (device NAT == 0xFF). The exception is a `NAT offer confirm`, which is always sent to the correct branch.
 
 ### Tree Bus to Loxone Link
 
-All messages from the branches are always forwarded to the Loxone Link bus, the only change is in the top of the object identifier. The only special cases are a [Tree Shortcut Detection][tsd] and the `NAT offer confirm`, which set bit 6 in `B0`, if the message arrived via the Left Branch. After the NAT offer, this is no longer necessary, because the Miniserver will make sure to assign a NAT for the correct branch.
+TreeBase **13.3.1.24** and **15.0.6.20** answer `0x21` on the originating branch before normal forwarding. Forwarded traffic changes from Tree `0x11` to Link `0x10`. Other special cases include a [Tree Shortcut Detection][tsd] and the `NAT offer confirm`, which set bit 6 in `B0`, if the message arrived via the Left Branch. After the NAT offer, this is no longer necessary, because the Miniserver will make sure to assign a NAT for the correct branch.
 
 ### Tree Shortcut Detection [tsd]
 
@@ -193,7 +195,7 @@ Every numbers larger than 8 bit are always in the little endian format. Often a 
 Commands fall into 3 groups:
 
 - `0x00…0x7F`: typically common commands shared by all devices
-- `0x80…0xEF`: send to/from devices to update values.
+- `0x80…0xEF` includes value updates and some fragmented commands, including `0xEE` in PowerUnit **17.2.8.27** and `0xEF` in Touch **12.4.3.10**.
     - `0x80…0x8F`: regular value updates
     - `0x90…0x9F`: encrypted value updates, e.g. used by the NFC Code Touch
 - `0xF0…0xFF`: device detection, NAT translation and handling of fragmented packages
@@ -222,8 +224,10 @@ Commands fall into 3 groups:
 |  `0x1b`   | Tree Shortcut Test | S→E | Used by the Tree Extension. Sent by the Miniserver to test if a reported shortcut on the Tree Bus still exists. |
 |  `0x1c`   | KNX Send Telegram | ? | Used by an unknown KNX extension |
 |  `0x1d`   | KNX Group Address Config | ? | Used by an unknown KNX extension |
-|  `0x1e`   | Group Identify | ? | 16-bit:array element count, 16-bit: flag, 32-bit: ???, 6-byte array:[32-bit:serial, 8-bit:index , 8-bit:filler] |
+|  `0x1e`   | Group Identify | Broadcast → device | Touch **10.2.1.30** reads a 16-bit count at offset 0, a 16-bit parameter at offset 2 and serial numbers at offset 8 with a six-byte stride. The remaining fields are unconfirmed. |
 |  `0x1f`   | Tree Link Sniffer Packer | ? | ? |
+| `0x21` | Master identity request | Device → branch master | Ceiling Spot WW **13.3.1.15** sends `0x110FF021` with eight zero bytes. |
+| `0x22` | Master identity reply | Branch master → Tree | TreeBase **13.3.1.24** and **15.0.6.20** send `0x112FF022`. B0 is the branch, B1–B2 are unspecified and val32 is the master serial. |
 
 
 | Command | Phase    | Dir | Description |
@@ -237,8 +241,13 @@ Commands fall into 3 groups:
 |  `0x86` | Keypad Code Input 1 | ? | ? |
 |  `0x87` | Keypad Code Input 2 | ? | ? |
 |  `0x88` | composite RGBW Value | S→E | Set a composite RGBW value with red:`B3`,green:`B4`,blue:`B5` and white:`B6` and a fading time of `val16` |
-|  `0x89` | Keypad Value | S←E | Entered value on a Keypad |
-|  `0x8a` | composite white Value | S→E | 15 byte fragmented package. Set a composite white value with value1:`B3`,value2:`B4`,value3:`B5`,value4:`B6`, fading time 1:`B7+(B8<<8)`, fading time 2:`B9+(B10<<8)`, fading time 3:`B11+(B12<<8)`, fading time 4:`B13+(B14<<8)`  |
+| `0x89` | Keypad | S↔E | Keypad input in the legacy notes. [Server output](TreeDevices/LoxoneLinkNATTreeKeypad.md#miniserver-evidence) also exists in 10.0.9.24. |
+| `0x8A` | Composite white | S→E | [14 bytes](LoxoneLinkNATTreeServer.md#lighting) in 10.0.9.24 and 17.3.12.11. Four values at body offsets 2–5 and four LE16 fades at 6–13. |
+| `0x8B` | Grouped RGBW | S→E | [12-byte broadcast](LoxoneLinkNATTreeServer.md#lighting) already sent in 10.0.9.24. Group ID at 8–11. |
+| `0xA6` | Date and time | S→E | [14-byte clock message](LoxoneLinkNATTreeServer.md#date-and-time) by 13.0.7.26. Broadcast by 17.1.6.30. |
+| `0xA8` | Tunable white | S→E | [Colour temperature and brightness](LoxoneLinkNATTreeServer.md#lighting) by 13.0.7.26. |
+| `0xA9` | Grouped tunable white | S→E | [12-byte broadcast](LoxoneLinkNATTreeServer.md#lighting) by 17.1.6.30. |
+| `0xD0` | Custom output | S→E | [Short or fragmented](LoxoneLinkNATTreeServer.md#custom-data) by 14.0.3.28. |
 |  `0x8d` | Tree Internorm Data Packet | ? | ? |
 |  `0x90` | Crypt Digital Value | | After decryption, treated like "Digital Value" – only used by NFC Keypad |
 |  `0x91` | Crypt Analog Value | | After decryption, treated like "Analog Value" – only used by NFC Keypad |
@@ -251,7 +260,9 @@ Commands fall into 3 groups:
 |  `0x9b` | Crypt Challenge Rolling Key Request | ? | Used to encrypt send/receive values – only used by NFC Keypad |
 |  `0x9c` | Crypt Challenge Authorization Request | S→E | Miniserver sends challenge to extension |
 |  `0x9d` | Crypt Challenge Authorization Reply | S↔E | Extension sends reply back to the Miniserver |
-|  `0xef` | Firmware Update (new) | S→E | New firmware update format, it sends blocks as fragmented data |
+| `0xa2` | NFC Miniserver ID | Received by device | Touch **12.4.3.10** recognizes this inner command. The handler name is confirmed in Touch Pure Display Tree **17.3.11.18**. |
+| `0xee` | Large firmware update | Received by device | PowerUnit **17.2.8.27** recognizes it. See the [Touch Pure Display Tree 17.3.11.18 layout](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118). |
+| `0xef` | Firmware update | S→E | Fragmented blocks. TreeBase **10.3.10.22** and Touch **12.4.3.10** dispatch EF alongside F3. |
 
 The analog value is quite complex. `val32` is the value, but the flags in `val16` define how the value is interpreted:
 
@@ -414,7 +425,7 @@ There is a second way for an extension to detect that the bus is not working, by
 
 ### Firmware update
 
-The firmware update process for NAT extensions and devices is quite different from legacy devices. The Miniserver checks the version number as reported of extensions and devices. If the version number is below the current number, the Miniserver will try to install an update. All packages are fragmented packages of the 0xf3 command. The fragmented package contains a subcommand for the update-process-only.
+The firmware update process for NAT extensions and devices is quite different from legacy devices. The Miniserver checks the version number as reported of extensions and devices. If the version number is below the current number, the Miniserver will try to install an update. The table below describes the fragmented `0xF3` format used by Touch **11.1.7.6**. Touch **12.4.3.10** also recognizes `0xEF`. PowerUnit **17.2.8.27** recognizes all three commands. In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118) `0xEE` carries the subcommand before the length.
 
 | Offset  | Size    | Description |
 | ------- | ------- | ----------- |
@@ -446,17 +457,17 @@ To avoid further updates, an extension/device could just take the new version fr
 
 ## Configurations in devices
 
-A configuration for a device is stored in flash memory after uploaded by the Miniserver. The Miniserver checks the STM32 CRC and the version number of the configuration and re-uploads them, if necessary. For the calculation the size of the configuration is rounded up to the next 4 bytes and then the last 4 bytes are ignored from the calculation and are always 0x00000000.
+A fixed configuration for a device is stored in flash memory after uploaded by the Miniserver. The Miniserver checks the STM32 CRC and the version number of the configuration and re-uploads them, if necessary. For the calculation the size of the configuration is rounded up to the next 4 bytes and then the last 4 bytes are ignored from the calculation and are always 0x00000000.
 
-Configurations in devices all seem to share a similar header. When describing devices you can assume that the first 8 bytes are the same.
+The eight-byte header below applies to fixed records. A zero size byte selects a [tagged Tree configuration](LoxoneLinkNATTreeConfiguration.md#tagged-records) with a four-byte header.
 
 | Offset  | Description |
 | ------  | ----------- |
 | 0       | Size of the configuration in bytes |
 | 1       | Version of the configuration. Can be changed by a firmware update. |
 | 2       | Blink synchronization offset of the LED, can be 0xFF, if the device doesn't have a normally visible LED, e.g. the Touch devices |
-| 3       | unused, 0x00 |
-| 4..7    | Time in seconds after the last message from the Miniserver, the Miniserver is considered offline. 10% before reaching this limit, an Alive packet is sent out, which should trigger a reply. That said: the time sync messages every minute will extent the timeout, so every value above 60s seems overkill. The default is 900s. |
+| 3 | Usually zero. [Valve revision 3](TreeDevices/LoxoneLinkNATTreeValveActuator.md#miniserver-evidence) uses bit 0 for start-position detection by Miniserver 17.1.6.30. |
+| 4..7    | Time in seconds after the last message from the Miniserver, the Miniserver is considered offline. 10% before reaching this limit, an Alive packet is sent out, which should trigger a reply. That said: the time sync messages every minute will extent the timeout, so every value above 60s seems overkill. The Touch server initializer uses 900 s in 10.0.9.24 and 720 s by 10.3.11.11. |
 
 
 ## Device specific commands

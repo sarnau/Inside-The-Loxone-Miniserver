@@ -33,6 +33,8 @@ I am also providing a collection of Python scripts for the Miniserver, feel free
     - [Loxone Link NAT Protocol](./NAT/LoxoneLinkNATProtocol.md)
         - [NAT Extensions](./NAT/LoxoneLinkNATExtension.md)
         - [Tree Devices](./NAT/LoxoneLinkNATTreeDevices.md)
+        - [Tree protocol changes through Config 17.3.12.11](./NAT/LoxoneLinkNATTreeHistory.md)
+        - [Tree firmware versions by device](./NAT/LoxoneLinkNATTreeVersions.md)
 
 ## Code Examples
 

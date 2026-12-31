@@ -1,13 +1,49 @@
 # Damper Tree (0x8013)
 
-This device has the same commands and configuration as the [Valve Actuator Tree](LoxoneLinkNATTreeValveActuator.md)
+For related position commands, see the [Valve Actuator Tree](LoxoneLinkNATTreeValveActuator.md)
 
 | Type    | Index   | Name        | Dir | Description |
 | ------  | ------- | ----------- | --- | ----------- |
 | Analog  | 0x00    | Percent     | S←E | Valve position in percent (0…100%) |
 
-Configuration Version 2:
+Configuration revision 3 from firmware 10.0.7.25
 
 | Offset   | Value | Description |
 | -------- | ----- | ----------- |
-|     8    |   101 | 0…100: Loss of Connection Value, 101:Retain Last State |
+|     8    |   100 | Loss of connection position. The 17.3.12.11 sender uses 101 for retain or a missing output. Receiver behaviour is unverified. |
+
+## Firmware comparison
+
+[Reading the tables](../LoxoneLinkNATTreeConfiguration.md) · [Common protocol changes](../LoxoneLinkNATTreeHistory.md) · [Tree devices](../LoxoneLinkNATTreeDevices.md)
+
+**16.1.9.4 · Config 17.3.12.11 record 253** (fixed revision 3, 13 bytes, registration at `0x1a4a`)
+
+The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device code and layout are byte-identical.
+
+Every archived build from 10.0.7.25 registers revision 3. Byte 8 initializes to 100 (0x1210). The `0x81` receive path for index 0 limits the position to 10–95 (0x121E). This receive limit is distinct from the range of reported positions.
+
+| Layout | Total bytes | Device firmware observed |
+| --- | ---: | --- |
+| 3 | 13 | 10.0.7.25, 10.3.11.11, 10.5.3.10, 12.0.3.6, 16.1.9.4 |
+
+## Miniserver evidence
+
+**10.0.9.24** already allocates 13 bytes at revision 3. **17.3.12.11** writes the fallback through `SetConfigData` at `0x995724` to byte 8. This record has no valve-force byte. The two 14-byte Valve layouts must be decoded separately.
+
+**17.3.12.11** maps link-loss type 1 to 100, type 2 to 0 and type 3 to the configured low byte. The default and missing-output cases write 101.
+
+| First sampled server with layout | Bytes | Revision | Initializer offset |
+| --- | ---: | --- | --- |
+| 10.0.9.24 | 13 | 3 | `0x3ea938` |
+
+Server 17.3.12.11 · `CControlObjectTreeDamper.SetConfigData` at `0x995724`.
+
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+
+## Loxone Config
+
+In **17.3.12.11** the analog output options (`0x624E64`, resources 15315–15318) identify type 0 as retain last state, 1 as on, 2 as off and 3 as a specified value. The corresponding fallback byte is 101, 100, 0 or the specified value. Type 0 and a missing output both produce 101.
+
+Config **10.0.9.24** is the earliest sampled executable containing `CControlObjectTreeDamper`.
+
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)

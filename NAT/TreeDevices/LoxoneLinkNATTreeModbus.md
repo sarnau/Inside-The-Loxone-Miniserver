@@ -1,0 +1,70 @@
+# ModbusTree (0x8026)
+
+## Firmware comparison
+
+[Reading the tables](../LoxoneLinkNATTreeConfiguration.md) · [Common protocol changes](../LoxoneLinkNATTreeHistory.md) · [Tree devices](../LoxoneLinkNATTreeDevices.md)
+
+**16.3.1.8 · Config 17.3.12.11 record 312** (tagged configuration at `0x3316`, receive callback at `0x32E0`)
+
+The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device code and layout are byte-identical.
+
+15.1.7.3 and 16.3.1.8 both dispatch `0xD0`. In the latter the decoder at 0x610 receives the bytes after the event number. Configuration tags above `0x53` are grouped in blocks of 20. The handler subtracts `0x54` and computes the remainder modulo 20. At remainder 0 the first value byte selects a handler (0x748–0x7AA). This is a repeated structure, not a series of independent scalar settings.
+
+| Layout | Total bytes | Device firmware observed |
+| --- | ---: | --- |
+| Tagged | Variable | 15.1.7.3, 16.3.1.8 |
+
+## Miniserver evidence
+
+The Tree Modbus wrapper appears by **15.1.8.5**. In **17.3.12.11** it delegates to a child (`0xC35060`). `GetNextConfigDataOffset` (`0xC3127C`) searches from `0x54` in steps of 20. `CLxModbusubdeviceHandler.LoadDeviceConfiguration` (`0xC31D80`) writes the following four-byte values relative to that base.
+
+| Relative tag | Meaning |
+| --- | --- |
+| +0 | Handler type combined with the caller’s selector shifted left 16 bits |
+| +1, +2, +3 | Baud rate, stop bits, parity |
+| +4 | Modbus timing mode |
+| +5, +6 | Inter-packet pause and reply timeout, each multiplied by 1000 before integer conversion |
+| +7 | Constant 16 |
+
+The base identifies a subdevice block. The stride does not imply 20 populated entries. See the [custom data envelope](../LoxoneLinkNATTreeServer.md#custom-data).
+
+Server 17.3.12.11 · `CControlObjectTreeModbus.LoadDeviceConfiguration` at `0xc35060`.
+
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+
+## Loxone Config
+
+The shared handler already exposes parity and timing in **14.0.3.28**. The Tree wrapper appears in **15.1.8.5**. In **17.3.12.11**, relative tag +3 is parity (0 none, 1 even, 2 odd), +4 is timing (0 auto, 1 manual), +5 is the inter-packet pause and **+6 is the reply timeout**. Both durations are sent in milliseconds. Config help 32809 describes automatic timing as 5 ms below 7000 baud and 50 bit periods otherwise, with a 1000 ms timeout. These are policy defaults, separate from the transmitted manual values.
+
+| First matched Config | Property | Label resource | Setting (latest matched wording) |
+| --- | ---: | ---: | --- |
+| 14.0.3.28 | 1266 | 14660 | Baud Rate |
+| 14.0.3.28 | 1268 | 14664 | Stop Bits |
+| 14.0.3.28 | 1269 | 14666 | Parity |
+| 14.0.3.28 | 1270 | 32808 | Timing |
+| 14.0.3.28 | 1271 | 32812 | Pause |
+| 14.0.3.28 | 1272 | 32814 | Timeout |
+
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+
+## Receive callback metadata
+
+The dispatcher does not copy a receive class on the examined path.
+
+See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
+
+The guard column locates the first byte check in the receive handler or its delegate. With six bytes cleared, the copy length occupies +0–1 and the handler checks +3 before +2. A nonzero +3 skips the normal command switch in this handler. No nonzero source was found on the ordinary or reassembled Tree path. The length column gives the ordinary translator’s fallback length read.
+
+| Firmware | Callback | Bytes cleared | First clear | FIFO1 flag | Class mask | Length read | First guard |
+|---|---|---:|---|---|---|---|---|
+| 15.1.7.3 | `0x30d4` | 6 | `0x5860` | `0x706a` | — | `0xC31C` | +3 at `0x30DE` |
+| 16.3.1.8 | `0x32e0` | 6 | `0x5a6c` | `0x727a` | — | `0xC5DC` | +3 at `0x32EA` |
+
+### Fragment failure handling
+
+The first guard matches the fragment CRC failure checks in [Touch Pure Display 17.1.7.27](LoxoneLinkNATTreeTouchPureDisplay.md#fragment-crc-failure) and [Wallbox V2 17.3.12.3](LoxoneLinkNATTreeWallboxV2.md#receive-callback-metadata). This assignment is inferred from the shared layout and control flow. The field is at +3 in each listed image. The receiver exits this handler on a nonzero flag. On the observed Tree path the reassembler returns 4 for a CRC mismatch and the caller skips the callback on any nonzero result. The return code is separate from the flag.
+
+| Device firmware | Reassembler | Return 4 | Skip callback | Nonzero guard path |
+|---|---|---|---|---|
+| 15.1.7.3 | `0x49C4` | `0x4A7E` | `0x57C0` | +3 → `0x3102` |
+| 16.3.1.8 | `0x4BD0` | `0x4C8A` | `0x59CC` | +3 → `0x330E` |

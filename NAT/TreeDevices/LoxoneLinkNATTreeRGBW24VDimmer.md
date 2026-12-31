@@ -9,7 +9,7 @@ The dimming is updated at a fixed frequency of 123Hz. It seems the frequency can
 | --------------- | --- | ----------- |
 |            RGBW | S→E | 4 bytes (RGBW) in value32 for standard devices |
 |  Composite RGBW | S→E | 4 bytes (RGBW) in value32 for smart devices |
-| Composite White | S→E | A fragmented package with RGBW in `B2-B5` and the 16-bit fade time values for 4 components in `B6-B13`. `B0-B1` and `B14-B15` are unused. |
+| Composite White | S→E | A fragmented package with RGBW in `B2-B5` and the 16-bit fade time values for 4 components in `B6-B13`. The 17.3.12.11 server sends 14 bytes total. These are body offsets including the address. |
 
 Standard Device with two actuators:
 Dimmer RGB: RGB=RGB from value32, WW=0
@@ -53,3 +53,49 @@ The possible values for the RGB Actuators are:
 |   160 | Smart Green |
 |   161 | Smart Blue |
 |   162 | Smart White |
+
+## Firmware comparison
+
+[Reading the tables](../LoxoneLinkNATTreeConfiguration.md) · [Common protocol changes](../LoxoneLinkNATTreeHistory.md) · [Tree devices](../LoxoneLinkNATTreeDevices.md)
+
+**15.2.9.11 · Config 17.3.12.11 record 282** (fixed revision 1, 36 bytes, registration at `0x2092`)
+
+The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device code and layout are byte-identical.
+
+12.4.6.24 already registers 32 bytes and handles `0xA8` and `0x8A` (0x17C6, 0x19B8). The [server writer](#miniserver-evidence) identifies bytes 20–27 as tunable-white limits. 13.3.3.15 still uses 32 bytes. 15.0.4.22 adds four bytes and handles fragmented `0x8B` at 0x1AB4. All three layouts identify as revision 1.
+
+In 15.0.4.22 and 15.2.9.11 the reassembled body contains an eight-byte `0x88` data block at 0–7 followed by a little-endian comparison word at 8–11. The latter must match the nonzero word at configuration offsets 28–31. The handler also requires state 3 before passing bytes 0–7 to the normal `0x88` decoder. See 0x1BEE–0x1C28 in 15.2.9.11. The comparison word defaults to zero at 0x1CEA.
+
+| Layout | Total bytes | Device firmware observed |
+| --- | ---: | --- |
+| 1 | 24 | 10.0.7.25, 10.2.2.20, 10.3.11.8, 10.3.11.11 |
+| 1 | 32 | 12.4.6.24, 13.3.3.15 |
+| 1 | 36 | 15.0.4.22, 15.2.9.11 |
+
+## Miniserver evidence
+
+**10.0.9.24** already has the server’s grouped RGBW sender. The dimmer configuration grows to 32 bytes by **13.0.7.26** and 36 by **15.1.8.5**. In **17.3.12.11** the server’s `SetConfigData` at `0x949DEC` clears the word at 28–31, then copies the light group identifier there for a grouped output. Compare the last four bytes of [the 12-byte broadcast](../LoxoneLinkNATTreeServer.md#lighting) with that word. Support in the server predates the dimmer’s 15.0.4.22 receive handler.
+
+**13.0.7.26** (`0x66E350`) and **17.3.12.11** (`0x949DEC`) store two tunable-white limits per channel for actor types `0xC0` and `0xC1`. The two minimum temperatures occupy 20–21 and 22–23. The maxima occupy 24–25 and 26–27. All are little-endian halfwords. In 17.3.12.11 `CControlObjectAnalogOut.Init` sets the source limits to 2000 and 6500 K. `CheckTWMinMax` reads the same source fields.
+
+| First sampled server with layout | Bytes | Revision | Initializer offset |
+| --- | ---: | --- | --- |
+| 10.0.9.24 | 24 | 1 | `0x3adbf0` |
+| 13.0.7.26 | 32 | 1 | `0x66e898` |
+| 15.1.8.5 | 36 | 1 | `0x75b620` |
+
+Server 17.3.12.11 · `CControlObjectTreeRgbwDimmer.SetConfigData` at `0x949dec`.
+
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+
+## Loxone Config
+
+In **17.3.12.11** the analog-output property menu (`0x624E64`) distinguishes retain, on, off and an explicit value. In the fixed percentage fields, 101 means retain. The `0x8B` group selector is a separate identifier. Status LED suppression and brightness values should be decoded independently.
+
+Config **10.0.9.24** is the earliest sampled executable containing `CControlObjectTreeRgbwDimmer`.
+
+| First matched Config | Property | Label resource | Setting (latest matched wording) |
+| --- | ---: | ---: | --- |
+| 11.0.4.29 | 1073 | 11810 | Switch off status LEDs |
+
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
