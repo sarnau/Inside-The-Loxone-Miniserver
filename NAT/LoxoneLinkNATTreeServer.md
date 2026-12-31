@@ -1,5 +1,7 @@
 # Tree messages from the Miniserver
 
+[Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md) · Gen1 **10.2.3.26** selects EF by hardware revision. See the request layouts, F3 replies and repair sequence.
+
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
 
 [Individual device pages](LoxoneLinkNATTreeDevices.md) · [Device configuration](LoxoneLinkNATTreeConfiguration.md) · [Server routine catalog](../csv/TreeMiniserverEvidence.csv)

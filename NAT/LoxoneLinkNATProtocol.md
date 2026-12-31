@@ -264,7 +264,7 @@ Commands fall into 3 groups:
 |  `0x9d` | Crypt Challenge Authorization Reply | S↔E | Extension sends reply back to the Miniserver |
 | `0xa2` | NFC Miniserver ID | Received by device | Touch **12.4.3.10** recognizes this inner command. The handler name is confirmed in Touch Pure Display Tree **17.3.11.18**. |
 | `0xee` | Large firmware update | Received by device | PowerUnit **17.2.8.27** recognizes it. See the [Touch Pure Display Tree 17.3.11.18 layout](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118). |
-| `0xef` | Firmware update | S→E | Fragmented blocks. TreeBase **10.3.10.22** and Touch **12.4.3.10** dispatch EF alongside F3. |
+| `0xef` | Firmware update | S→E | [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). Adds revision and three zero bytes before the page field. |
 
 The analog value is quite complex. `val32` is the value, but the flags in `val16` define how the value is interpreted:
 
@@ -295,7 +295,7 @@ Bits 5–7 and the high byte do not affect the numeric conversion in the sampled
 | ------- | -------- | --- | -- | ----- | ----- | ----------- |
 |  `0xf0` | Fragmented Package Header | S↔E | command | size | STM32 CRC | Header of a fragmented package |
 |  `0xf1` | Fragmented Package Data | S↔E |  |  |  | 7 bytes of data of a fragmented package |
-|  `0xf3` | Firmware Update | S↔E |  |  |  | Part of the firmware update |
+|  `0xf3` | Firmware Update | S↔E |  |  |  | F3 requests and verification replies for both EF and F3 |
 |  `0xf4` | Identify unknown extension | S→E |  |  |  | Identify all extensions/devices, which don't have a valid NAT |
 |  `0xf5` | KNX Monitor | S→E |  |  | KNX monitor state (0/1) | Only used by an unknown KNX extension. |
 |  `0xfb` | Search devices Request | S→E |  |  |  | Search for extensions and devices |
@@ -453,7 +453,7 @@ There is a second way for an extension to detect that the bus is not working, by
 
 ### Firmware update
 
-The firmware update process for NAT extensions and devices is quite different from legacy devices. The Miniserver checks the version number as reported of extensions and devices. If the version number is below the current number, the Miniserver will try to install an update. The table below describes the fragmented `0xF3` format used by Touch **11.1.7.6**. Touch **12.4.3.10** also recognizes `0xEF`. PowerUnit **17.2.8.27** recognizes all three commands. In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118) `0xEE` carries the subcommand before the length.
+The table describes fragmented `0xF3` as used by Touch **11.1.7.6**. Gen1 **10.2.3.26–17.3.12.11** selects `0xEF` for hardware revisions above 1 in the ordinary page updater. Insert the revision and three zero bytes at +8 and increase the request length by four. Verification replies retain the F3 layout. See [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). PowerUnit **17.2.8.27** recognizes all three commands. In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeHistory.md#large-update-layout-in-touch-pure-display-tree-1731118) `0xEE` carries the subcommand before the length.
 
 | Offset  | Size    | Description |
 | ------- | ------- | ----------- |
@@ -467,8 +467,8 @@ The firmware update process for NAT extensions and devices is quite different fr
 
 | Subcommand | Send type | Description |
 | ---------- | --------- | ----------- |
-|          1 | Broadcast | Firmware data for address = `Page * 0x800 + Index * 0x40`, the package contains 64 bytes of data |
-|          2 | Broadcast | Expected CRCs, one little-endian 32-bit word per page starting at `Page` |
+|          1 | Broadcast or direct retry | Firmware data for address = `Page * 0x800 + Index * 0x40`, the package contains 64 bytes of data |
+|          2 | Broadcast or direct retry | Expected CRCs, one little-endian 32-bit word per page starting at `Page` |
 |          3 | Direct    | Verify `Page` pages in ascending order, starting at page 0 |
 |          4 | Direct    | Verify and reboot on success. The normal success reply is suppressed |
 |       0x80 | from Device | Success. `Page` is zero and +12 holds the computed CRC of the **last page checked** |
@@ -492,14 +492,7 @@ For Tree Extension **9.3.3.5** (`0x13`), the first row yields `10 80 13 00 00 00
 
 These are offline runs of the firmware instructions with a modeled CRC peripheral, stopped at the outgoing call. The first mismatch on page 0 took one reset and 512 word writes. Reaching page 1 took two resets and 1024 writes. The [independent vector check](../Code/tests/test_priority2.py) reproduces the bytes. This test covers a positive count of two and subcommand 3. Zero or excessive counts, reboot behavior, delivery errors and the separate `0xEE` and `0xEF` layouts remain outside this test.
 
-The process happens in 3 phases:
-
-1. The complete new firmware is send via broadcast messages to all extension/devices. The extension/device will accept it, if it's version number of the update is newer than the current one and the [device type][dt] matches. The firmware is then stored in a special update area of the flash.
-2. After the whole transfer, the CRCs over all pages are transferred, also via broadcast.
-3. Finally the Miniserver will send a verify command to each extension/device individually. The extension/device will verify the update and reply to the server with a success or failure message. If this message doesn't arrive, the Miniserver will retry the verify ~20 times before starting the whole update process again. After 5 unsuccessful updates, the Miniserver gives up till the next restart.
-
-To avoid further updates, an extension/device could just take the new version from the update page and confirm the update. As long as the protocol is not extended or changed by Loxone, it should just work.
-
+The Miniserver distributes data and then the CRC table. It verifies each target directly before requesting verification with reboot. On a failure reply it compares the reported CRC with its own value to choose between resending the page and resending its CRC group. See the [request and reply examples, repair paths and version-specific timeouts](LoxoneLinkNATTreeFirmwareUpdate.md#transaction-and-recovery).
 
 ## Configurations in devices
 
