@@ -15,8 +15,8 @@ Whenever I need to mention the 6-byte serial number of the Miniserver, I will us
 | `weather.loxone.com` | The subscription-based Loxone Weather Service | <https://www.loxone.com/enen/kb/weather-service/> |
 | `caller.loxone.com` | The subscription-based Caller Service for text-to-speech callbacks for notifications | <https://www.loxone.com/enen/kb/caller-service/> |
 | `update.loxone.com` | Update server for the hardware | <https://www.loxone.com/enen/kb/installing-updates/> |
-| `monitorserver.loxone.com` | Loxone Monitor | <https://www.loxone.com/enen/kb/loxone-monitor/> |
-| `log.loxone.com` | Loxone Log (can be disabled in Loxone Config, sends support information to Loxone) | |
+| `monitorserver.loxone.com` | Historical Gen1 Monitor settings over HTTP (10.0.9.24 and 10.2.3.26) | <https://www.loxone.com/enen/kb/loxone-monitor/> |
+| `log.loxone.com` | Default Gen1 destination for startup and crash reports (UDP 7707) | |
 
 Historical DNS observations grouped several services on shared hosts. Firmware references to a hostname cannot establish its current operator, location or IP address. Treat the names above as service identifiers.
 
@@ -56,7 +56,7 @@ Version ranges below cover the available samples. A first observation can fall l
 | UDP  | 7091 | Loxone Multi Media Server |
 | UDP  | 7700 | Loxone DNS Service (send only) |
 | UDP  | 7707 | Loxone Log Server (send only) |
-| UDP  | 7777 | Loxone Monitor (send only) |
+| UDP  | 7777 | Default Monitor UDP destination, configurable |
 | UDP  | 8110 | Intercom Xl |
 | UDP  | 8112 | Intercom SIP |
 | UDP  | 55895 | UPnp search |
@@ -67,7 +67,7 @@ DHCP/NTP/NetBIOS/SSDP/mDNS/UPnp are typical ports to detect or be detected by ot
 
 The stream ports are possible destinations for the Loxone configuration, like `/dev/udp`.
 
-The Ports starting at 7070 seem to be a reserved range of UDP ports used by the Miniserver. 7700,7707,7777 are for sending to Loxone specific services, they can all be disabled, if necessary.
+UDP 7700 carries Cloud DNS publication and UDP 7707 carries Gen1 diagnostic reports. UDP 7777 is the default Monitor stream port and can point to a local receiver.
 
 The Intercom seems to use a range of ports (5000,7077,8110,8112)
 
@@ -197,7 +197,7 @@ The important entries are:
 The following order comes from a historical startup observation. The services contacted depend on configuration and firmware. The list is not a required startup sequence.
 
 1. SSDP NOTIFY to the local network
-2. Send log information, if necessary
+2. Send a startup report if Loxone Log is enabled (Gen1 UDP 7707)
 3. Cloud DNS publication to `dns.loxonecloud.com` over UDP 7700 when enabled
 4. HTTP request for the weather forecast
 5. NTP clock requests
@@ -780,42 +780,39 @@ The following example abbreviates certificate and signature data with placeholde
 
 ## Loxone Monitor (monitorserver.loxone.com)
 
-The Monitor Server can be enabled in Loxone Config via the "Monitor Server" option. The purpose is to forward the logging, which can be seen in the Loxone Monitor application remotely to help diagnosing issues. The Monitor Server can decided what events are shown and at what detail via the response to the first request from the Miniserver:
+**Monitor events and Log Server reports are different protocols.** Monitor events go to a configured stream, commonly a local UDP receiver on port 7777. The historical HTTP service supplied settings for that stream. The [Log Server](#loxone-log-server-logloxonecom) receives a separate binary report on UDP 7707.
+
+### Monitor configuration by Gen1 firmware
+
+| Versions examined | Observed behavior |
+| --- | --- |
+| 10.0.9.24 and 10.2.3.26 | `CMainTask.MainLoop` contains the HTTP request to `monitorserver.loxone.com` on TCP 80. The XML serializer supports `LogUntil`. |
+| 10.3.11.11 – 11.0.5.5 | The sampled binaries no longer contain the Monitor hostname, the old response diagnostics or `LogUntil`. Local `/sys/log.xml` handling continues. |
+| 11.1.9.3 – 17.3.12.11 | `CLog.Load` now compares `LogMode` with `off` without regard to case. Device logging adds `DevLog` entries with `dev`, `dest`, `until` and `level`. The device-specific `until` field is distinct from the old global `LogUntil`. |
+
+The Config **10.0.9.24** English resource 10495 describes activating Monitor Server with technical support. None of the 13 later Config resource sets examined, starting at **11.0.4.29**, has that English label. The version boundaries above come from firmware.
+
+### Historical HTTP exchange
+
+In **10.0.9.24 and 10.2.3.26** the request puts the serial directly after the question mark as twelve uppercase hex digits.
 
     http://monitorserver.loxone.com:80/?504F11223344
 
-Typically the responds looks like this (logging disabled)
+The main loop treats an internal deadline of 1 as an immediate request. With a later deadline it checks for elapsed time greater than 299,999 ms, giving a five-minute polling interval. The reply handler requires `<?xml` at a positive offset in the HTTP response. It removes the preceding bytes, saves the XML and reloads the log settings. A missing reply or missing XML declaration increments an error counter. Once the counter exceeds three the handler sets the deadline to 1 and enters the end-of-monitoring check.
 
-    HTTP/1.1 200 OK
-    Date: Wed, 01 May 2018 01:23:45 GMT
-    Server: Apache/2.2.22 (Debian)
-    X-Powered-By: PHP/5.4.45-0+deb7u2
-    Cache-Control: no-cache, must-revalidate
-    Expires: Mon, 26 Jul 1997 05:00:00 GMT
-    Content-Length: 107
-    Content-Type: application/xml
-    X-Pad: avoid browser bug
+Example response body with logging disabled, using lowercase `off` for compatibility with the earlier case-sensitive comparison
 
     <?xml version="1.0"?>
     <Log Version="10" LogKeep="true" NoIPchange="false">
-      <LogMode>Off</LogMode>
+      <LogMode>off</LogMode>
     </Log>
 
-But the server could return something like this:
+Example with Common and SPS logging enabled for a local receiver
 
-    HTTP/1.1 200 OK
-    Date: Wed, 01 May 2018 01:23:45 GMT
-    Server: Apache/2.2.22 (Debian)
-    X-Powered-By: PHP/5.4.45-0+deb7u2
-    Cache-Control: no-cache, must-revalidate
-    Expires: Mon, 26 Jul 1997 05:00:00 GMT
-    Content-Length: 107
-    Content-Type: application/xml
-    X-Pad: avoid browser bug
-
-    <Log Version="10" LogKeep="true" NoIPchange="false">
+    <?xml version="1.0"?>
+    <Log Version="10" LogKeep="true" NoIPchange="true">
       <LogMode>on</LogMode>
-      <LogDest>/dev/udp/192.168.178.200/7777</LogDest>
+      <LogDest>/dev/udp/192.0.2.50/7777</LogDest>
       <LogLevelCommon>moreinfo</LogLevelCommon>
       <LogLevelSPS>moreinfo</LogLevelSPS>
       <LogLevelProtocol>off</LogLevelProtocol>
@@ -824,34 +821,40 @@ But the server could return something like this:
       <LogLevelNet>off</LogLevelNet>
     </Log>
 
-This will forward all output to the the UDP port 7777 at the local IP address 192.168.178.200. It will send all possible common and SPS output, but none for Loxone Link (Bus), the filesystem or network access. These are the possible types of data, which can be monitored:
+### Local log settings
 
-| Type     | Description |
-| :------: | ----------- |
-| Common   | Displays general information about the Miniserver |
-| SPS      | Information about the PLC |
-| Protocol | Information on specific protocols such as NTP (time) or UDP |
-| Bus      | Information about the CAN bus link |
-| File     | Information about the SD card and memory system |
-| Network  | Network information for troubleshooting network |
+All 21 Gen1 builds from **10.0.9.24 through 17.3.12.11** use `/sys/log.xml`. The `Log` element has attributes and child elements with different roles.
 
-Here are the possible keys:
+| XML field | Meaning in the Gen1 code |
+| --- | --- |
+| `Version` attribute | Integer stored with the log settings. The historical value 10 alone does not establish a firmware major-version rule. |
+| `LogKeep` attribute | `SetKeepDebugging` updates this flag. When it is false, `Load` clears the active state even if the stored mode is `on`. A true value allows the mode to survive reload. |
+| `NoIPchange` attribute | With logging active, `AdjustLog` keeps a non-null destination when true. When false, or when the destination is `/dev/null`, it builds `/dev/udp/%s/%04d` from the supplied IPv4 address and configured port. The caller supplies the address. |
+| `LogDest` element | Stream path. The default UDP port is 7777. The disabled path removes the stream and resets the destination to `/dev/null`. |
+| `LogMode` element | Use `on` or lowercase `off`. Through **11.0.5.5** the comparison with `off` is case-sensitive, so the historical spelling `Off` can leave logging enabled. |
+| `LogStart`, `LogDay` attributes | With active logging and a nonzero start time, the main loop compares elapsed seconds with `LogDay × 86400`. Zero days becomes one in this check. Values above seven are reset to **one** during XML processing. At expiry the firmware disables logging, saves and reloads. |
+| `LogUntil` element | Only **10.0.9.24 and 10.2.3.26** parse this date string with `DateTimeFromString`. An empty value clears the remote deadline. |
 
-- `Version` = major version of the Miniserver
-- `LogKeep` = boolean, unknown function.
-- `NoIPchange` = boolean, if true, the output is send to `/dev/udp/IPADDRESS/PORT` with IPADDRESS being the address of `monitorserver.loxone.com` the the default port being 7777.
-- `LogDest` = path for the log file, default is `/dev/null` (logging off)
-- `LogMode` = `on` or `off`
-- `LogLevelCommon` = `off`,`severe`,`serious`,`warning`,`info`,`moreinfo`
-- `LogLevelSPS` = `off`,`severe`,`serious`,`warning`,`info`,`moreinfo`
-- `LogLevelProtocol` = `off`,`severe`,`serious`,`warning`,`info`,`moreinfo`
-- `LogLevelBus` = `off`,`severe`,`serious`,`warning`,`info`,`moreinfo`
-- `LogLevelFilesystem` = `off`,`severe`,`serious`,`warning`,`info`,`moreinfo`
-- `LogLevelNet` = `off`,`severe`,`serious`,`warning`,`info`,`moreinfo`
-- `LogStart` = Loxone timestamp as an integer
-- `LogDay` = integer, number of days logging should be active. Up to 7 days is possible.
-- `LogUntil` = UTC date/time string, can be used as an alternative to `LogDay` and supports a longer duration.
+The six level elements select thresholds independently. `LogLevelCommon` covers general events, `LogLevelSPS` the PLC, `LogLevelProtocol` protocol events, `LogLevelBus` the bus, `LogLevelFilesystem` storage and `LogLevelNet` networking. The lookup table is `0 off`, `1 severe`, `2 serious`, `3 warning`, `4 info`, `5 moreinfo`. The loader lowercases the level names. An unmatched name leaves the threshold at zero.
 
+### Gen1 binary Monitor frames
+
+Across **10.0.9.24 – 17.3.12.11**, `CDebugData.Init` starts the length at 28 bytes. `CDebugData.Send` fills in the sequence, memory usage and checksum. Offsets below are relative to the first byte of a frame. Multibyte integers are little-endian.
+
+| Offset | Bytes | Meaning |
+| --- | ---: | --- |
+| `0x00` | 2 | Frame identifier. The Python receiver accepts `1F FA`. |
+| `0x02` | 2 | Total length including header and parameters, excluding the trailing `1F 1F`. |
+| `0x04` | 1 | XOR of bytes from offset 5 through length minus one. |
+| `0x05` | 1 | Parameter count. |
+| `0x06` | 2 | Event ID. The Python receiver skips events from `0xFFF0` upward. |
+| `0x08` | 2 | Low 16 bits of the sequence counter. IDs below `0xFFF0` and IDs at or above it use separate counters. |
+| `0x0A` | 2 | Millisecond component. |
+| `0x0C` | 4 | Seconds relative to 2009-01-01. The sender calls `ConvertUTC2Local` first, so applying the local offset again shifts the displayed time. |
+| `0x10` | 4 | Additional word, meaning unconfirmed. |
+| `0x14` | 4 | Used heap at send time, calculated as heap capacity minus free memory. |
+| `0x18` | 4 | Remaining header bytes, semantics unconfirmed. |
+| `0x1C` | variable | Event parameters. |
 
 ### Running the Python monitor
 
@@ -863,7 +866,7 @@ Use [LoxoneMonitorServer.py](Code/LoxoneMonitorServer.py) on a trusted network. 
 4. Direct the Miniserver's logging to the Python host. On versions supporting the direct route, [the reporter in #18](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/18) used `/dev/sps/log/192.0.2.50` on the Miniserver through an authorized session. This example uses the standard UDP port. The Config workstation can be separate. Confirm that a known event appears at the logger.
 5. Restore the saved destination and logging settings when finished. Remove any temporary local overrides and stop the script with Ctrl+C. Stopping the receiver alone does not reset the sender.
 
-**Optional HTTP service.** Add `--proxy` only when using the XML configuration exchange described above. The proxy accepts any serial and advertises the bound logger address and UDP port. It needs a specific address. TCP port 80 may already be occupied or require additional permissions. A failed HTTP bind leaves UDP running. Use `--http-port 8080` only if the requesting client can reach that port. A UDP bind failure stops startup. Check the local address and port ownership before retrying.
+**Optional HTTP service.** The `--proxy` option emulates the historical HTTP exchange seen in Gen1 **10.0.9.24 and 10.2.3.26**. Later sampled firmware has no matching poll path. Direct UDP reception works independently of this option. The proxy accepts any serial and advertises the bound logger address and UDP port. Its XML sets `NoIPchange="false"`, so a later call to `AdjustLog` can replace that destination. It needs a specific address. TCP port 80 may already be occupied or require additional permissions. A failed HTTP bind leaves UDP running. Use `--http-port 8080` only if the requesting client can reach that port. A UDP bind failure stops startup. Check the local address and port ownership before retrying.
 
 **Verified loopback example.** From the repository root run `python3 -B -m unittest discover -s Code/tests -p test_priority1.py -v`. The `test_udp_loopback` case starts a separate Python logger on a temporary local port, sends an unterminated string and then a valid synthetic message. It checks the following output, shown here with the variable port abbreviated.
 
@@ -877,25 +880,46 @@ The warning goes to stderr. The date comes from a zero timestamp in the test pac
 
 ## Loxone Log Server (log.loxone.com)
 
-Loxone allows sending Crashlogs automatically to them via the "Loxone Log" setting in Loxone Config. If enabled, the Miniserver will send a binary block of Loxone Support Crashlog, when necessary.
+### Startup and crash reports
 
-The data is 982 bytes long and send to log.loxone.com:7707 via UDP.
+In **10.0.9.24 through 17.3.12.11**, all 21 Gen1 builds use `LogServer` with a default of `log.loxone.com` and expose `EnableCrashlog`. `CMainTask.SendCrashLog` accepts a configured IPv4 address or resolves the hostname. It passes **982 bytes** (`0x3D6`) to `CUDPsocket.SendTo` on **UDP 7707** and closes the socket. This length excludes the UDP and IP headers.
 
-Now the question: what data is in it? Typical crashlog related data:
+The startup path checks the enable flag and calls the sender with the restart argument set. It uses a 5,999 ms elapsed-time threshold and an attempt counter initialized to ten. A failed send decrements the counter. Exhaustion produces `Unable to send start entry to crash log server`. A successful local UDP send does not confirm delivery. A report at boot alone provides no proof of a crash.
 
-- timestamp
-- serial number of the Miniserver
-- version of the Miniserver
-- which hardware the Miniserver is running on
-- local IP address
-- used/maximum memory
-- Latitude/Longitude of the Miniserver from the config file.
-- name of the owner of the Miniserver from the config file.
-- error statistics
-- function callstack on a crash
+### Gen1 report layout
 
-These reports can contain identifying information, including the owner, location and network addresses.
+`SetCrashLog` uses a 1,024-byte area at `0x00203900`. The standard send begins at `0x0020392A`, skipping 42 bytes. Thus a write to area offset `0x48` appears at payload offset `0x1E`. The initialization path checks for an existing `D4 AA` record before clearing the area. A retained crash record can differ from a freshly initialized restart record.
 
+The following fields are supported by the Gen1 code in **10.0.9.24 – 17.3.12.11** unless a narrower range is given. Offsets refer to UDP payload bytes. Read the 32-bit words little-endian even at unaligned offsets.
+
+| Offset | Bytes | Contents |
+| --- | ---: | --- |
+| `0x000` | 1 | Record marker `0xD4`. |
+| `0x001` | 1 | Fresh record uses 0 or 1 according to whether `GetLastRebootReason` is zero or nonzero. The retained-record check looks for `0xAA` here. |
+| `0x002` | 4 | Elapsed seconds calculated from the current and saved time values. |
+| `0x006` | 4 | Current Miniserver time at initialization, in seconds since 2009. |
+| `0x00A` | 4 | Initialized to 1. Its broader meaning remains unresolved. |
+| `0x016` | 4 | Used heap, calculated from capacity minus `GetFreeMemory`. |
+| `0x01A` | 4 | Heap capacity calculated from the memory manager’s end and start addresses. |
+| `0x01E` | 4 | Firmware build number as an integer, e.g. `17031211` for **17.3.12.11**. |
+| `0x032`, `0x056` | 4 each | Current and previous diagnostic values. `SetCrashAddInfo` copies the old value to the second slot before updating the first. |
+| `0x04A`, `0x04E`, `0x052` | 4 each | Blocked ports, blocked SYNs and bans respectively, identified from the firewall statistics formatter. |
+| `0x062` | 6 | Miniserver serial bytes. |
+| `0x2E9` | 1 | Initialized to zero through **16.0.6.3**. From **16.1.11.6** through **17.3.12.11** this is 1 when the last reboot reason equals 13 and 0 otherwise. The meaning of reason 13 remains unresolved. |
+
+**17.3.12.11** also lets the caller supply a different buffer to `SendCrashLog`. The startup call supplies a null pointer and still uses the standard area. The size stays at 982 bytes. The field table describes the standard buffer only.
+
+### What Config tells the user
+
+English resources 18287 and 18288 describe the Loxone Log setting and reboot reporting in all 14 Config versions. **14.0.3.28** is the first sampled Config with a detailed list including the serial, reboot diagnostics, backtrace, task ID, filesystem counters, PicoC usage, heap and stack statistics, watchdog state and network statistics including the last TCP SYN source IP. This list describes possible report content. It does not locate every field in a Gen1 datagram.
+
+The Gen1 main loop calls `CDeviceMonitoring.EnableTelemetry` from **17.1.6.30** onward. Config **17.3.12.11** adds device telemetry to the help text. These observations do not establish that device telemetry travels in the 982-byte packet. The earlier claims about owner name, project coordinates and local IP are unverified for this report. Treat captured reports as identifying data because they include a serial number.
+
+### Monitor and Log Server evidence
+
+- [Gen1 firmware](csv/MonitorLogGen1.csv) covers 21 builds from **10.0.9.24 to 17.3.12.11**. Hex values are file offsets for function entries, instructions or literal references, except `KeepMember` and `NoIPMember`, which are offsets inside `CLog`. Blank entries mean the checked path lacked the corresponding evidence.
+- [Config](csv/MonitorLogConfig.csv) covers 14 executables and their English resources from **10.0.9.24 to 17.3.12.11**. `ReportList` records whether the help mentions a backtrace and `TelemetryLabel` whether it mentions telemetry. The remaining marker columns after the hash give first exact matches in ASCII or UTF-16LE when present.
+- [The Gen2 evidence table](csv/MonitorLogGen2.csv) covers 19 expanded images from **10.3.11.21 to 17.4.12.22**. All nine exact ASCII and UTF-16LE marker counts were zero. The application executable remains unidentified, so the Gen1 layouts and behavior are unconfirmed on Gen2.
 
 ## Miniserver Web-Interface
 
