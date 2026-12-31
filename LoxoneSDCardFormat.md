@@ -102,9 +102,27 @@ The bootloader and the server application have independent versions. The flash d
 
 The [intermediate inventory](csv/Gen2FlasherTransition.csv) records the source URL, package SHA-256, record counts and expanded server header time for each of 14 downloads. Each record walk consumed the entire file. Each expanded `Miniserver2.bin` identified the same build as its filename and package path. Interpreted as Unix seconds, the **17.3.11.11** header time is **2026-11-12 00:26:44 UTC**. The build identifier is independent of the UTC day. The [Config changelog](https://www.loxone.com/enen/support/changelog-config/) lists **17.3.11.10** and **17.3.11.12**. The intervening Gen2 package is direct evidence even without a separate Config release note.
 
-**What changed between the consecutive builds.** After removing build prefixes, the only path removed was the flasher. The only path added was `/sys/firewall.json`, a 2,075-byte JSON document containing profiles and signal scores. The unchanged total of 292 therefore hides the removal. Of the 208 retained `/update/` records, 204 had identical expanded payloads. The four changed records contain Wallbox Air V2, Wallbox Tree V2 and two `allsvg.lxa` resources. No retained device file took the place of the old flasher.
+##### Update manifest and payload comparison
 
-**Why it changed.** The **17.3.11.12** changelog describes an application firewall, consistent with the new JSON data. It gives no reason for removing RK Flasher. Co-occurrence in the same build does not establish a dependency. The later **17.3.11.23** Wall Display changes cannot date the removal. No replacement bootloader delivery path was identified. The internal behavior of the server image remains unresolved.
+**17.3.11.11 drops RK Flasher from both the update manifest and the package.** In **17.3.11.10**, line 149 of `/sys/UpdateInfo.xml` lists project `3FF18A1F48036E19301A257E2E3B6C3501032A383CB0660456D14F6B44670B84` with `MinVersion="10031030"` and `enc="1"`. Its name matches the update filename after removing the server build prefix and extension. The minimum version matches the **10.3.10.30** build in RK Flasher **1.51** and RK Boot **1.33**. In **17.3.11.11**, the project and its 57,216-byte payload are both absent.
+
+The [manifest history](csv/Gen2UpdateManifest.csv) covers 16 Gen2 packages from **17.1.8.4 through 17.4.12.22**. All 11 samples through **17.3.11.10** carry the same flasher minimum version and payload. The five later samples starting with **17.3.11.11** carry neither. This rules out a missing file still listed by the manifest. The archive cannot distinguish a release policy decision from a change to the inputs used to generate both files.
+
+The current image entry retains `need="05490304"` and the XML format remains version 10. Its project count falls from 224 to 223. No project was added. Besides the server build number and the flasher deletion, the only XML changes are five `MinVersion` values.
+
+| Project name prefix | 17.3.11.10 | 17.3.11.11 | Corresponding package contents |
+| --- | --- | --- | --- |
+| `0A6882CF`, `00517233` | `17030930` | `17031106` | Wallbox Air V2 and Tree V2 |
+| `22EA8006`, `B48B737C` | `17031109` | `17031111` | Two `allsvg.lxa` resources |
+| `D1E608C8` | `InternalV2/3149910` | `InternalV2/3166310` | No matching update file in either package. This project predates the removal and its purpose remains unconfirmed. |
+
+**Accounting for all 292 records in each package.** Matching paths after removing the build prefix and retaining duplicate occurrences gives 261 unchanged records, 30 changed records and one removal paired with one addition. The [complete difference table](csv/Gen2PackageDelta.csv) gives offsets, expanded sizes and SHA-256 values for the 32 affected paths. For `Miniserver2.bin` the digest covers the expanded server image.
+
+* Of 208 retained `/update/` records, 204 payloads match byte for byte. The other four correspond to the Wallbox and SVG rows above. No new `/update/` path appeared.
+* The only new path is `/sys/firewall.json`, a 2,075-byte JSON document containing profiles and signal scores. The 25 changed `/sys/` records comprise `UpdateInfo.xml`, `addons.json`, the icon library and 22 language archives. Both add-on catalogs contain the same 23 IDs. Only `Fronius` and `LoxoneConfigMcpServer` changed. The ZIP members in each build comprise 626 SVG files, 111 XML files and one version file.
+* The remaining change is the server image. Both LZMA streams end exactly at the record boundary. The expanded size rises from 62,330,368 to 62,395,904 bytes, a difference of 65,536 bytes. No identical aligned 512-byte sector occurs in both images, even at different positions. The size change alone cannot identify an inserted component. Neither image contains the exact expanded flasher, the embedded RK Boot image or the known RK banners in clear text.
+
+**Reason and replacement status.** The evidence establishes removal of the separately listed bootloader update. No replacement project, renamed payload or new standalone updater was found. [Loxone’s Config changelog](https://www.loxone.com/enen/support/changelog-config/) describes the application firewall in **17.3.11.12** but gives no rationale for withdrawing the flasher. The new JSON file provides no evidence of a bootloader function. The packages do not establish whether the running server changed its internal update logic or can still stage an older flasher.
 
 ##### Comparison with 17.3.12.11 and 17.4.12.22
 
