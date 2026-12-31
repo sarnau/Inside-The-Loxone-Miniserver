@@ -18,15 +18,7 @@ Whenever I need to mention the 6-byte serial number of the Miniserver, I will us
 | `monitorserver.loxone.com` | Loxone Monitor | <https://www.loxone.com/enen/kb/loxone-monitor/> |
 | `log.loxone.com` | Loxone Log (can be disabled in Loxone Config, sends support information to Loxone) | |
 
-`clouddns.loxone.com`, `push.loxonecloud.com`, `weather.loxone.com`,  and `dns.loxonecloud.com` are all services running on the same Amazon server.
-
-`mail.loxonecloud.com`, `monitorserver.loxone.com` is running on Host Europe GmbH.
-
-`update.loxone.com` is running on an Amazon cloud server.
-
-`caller.loxone.com` is running on a Loxone server from Netplanet in Vienna.
-
-`log.loxone.com` is running on a Loxone server directly at the Loxone headquarter in Kollerschlag, Austria.
+Historical DNS observations grouped several services on shared hosts. Firmware references to a hostname cannot establish its current operator, location or IP address. Treat the names above as service identifiers.
 
 ## Known used ports of the Miniserver
 
@@ -193,6 +185,8 @@ The important entries are:
 
 ## During starting of the Miniserver
 
+The following order comes from a historical startup observation. The services contacted depend on configuration and firmware. The list is not a required startup sequence.
+
 1. SSDP NOTIFY to the local network
 2. Send log information, if necessary
 3. UDP dynamic IP update via dns.loxonecloud.com:80
@@ -308,11 +302,18 @@ Security: trusting somebody on the internet is always a risk, even Loxone. But m
 ## Push Notification Service (push.loxonecloud.com)
 This service allows sending notifications to typically mobile devices, like smartphones. The content is similar to mail, but more limited.
 
-Apple requires all iOS software to use HTTPS for notifications, which means that this service is HTTPS based.
+### Gen1 push requests by version
 
-Sending a notification is done via an HTTPS POST to `https://push.loxonecloud.com:443/v1/push` with the notification being a JSON block in the body. This block contains a UUID, a timestamp, a title, a message, the name of the Miniserver, a list of UUIDs of devices to notify, a type, an optional sound (none, door bell, alarm, smoke alarm), a level (info,error,system error) and a UUID reference to the notification object in the Loxone configuration. It is also signed via HMAC-SHA1. The server will return a response with a valid status (true/false), an HTTP-like error code and a list of push_errors, e.g. if certain devices are no longer registered for push notifications.
+The historical capture used an HTTPS POST to `https://push.loxonecloud.com:443/v1/push`. Its JSON payload included the notification identifier, timestamp, title, message, Miniserver name, recipients, type, optional sound, level and a reference to the configured notification object. Registration is a separate operation. The transport between the Miniserver and the Loxone service must be established independently of the receiving phone's platform.
 
-To receive notifications you have to to an HTTPS POST to `https://push.loxonecloud.com:443/v1/register` also with a JSON block.
+| Sampled firmware | Evidence in `CCloudService` |
+| --- | --- |
+| 10.0.9.24–12.0.2.24 | `pushPush` loads `%s://%s:%d/v1/push`. Scheme, hostname and port are substitution values. |
+| 13.0.7.26–16.1.11.6 | Same URL template. A separately named `CreatePushPayload` routine is now present. |
+| 17.1.6.30, 17.1.7.19, 17.1.7.27 | The send template changes to `%s/push`. The supplied base URL can already include a version prefix. This change alone does not establish a new wire path. |
+| 17.3.12.11 | Same send template. `SendLiveActivityRegistration` references `/v1/live-activity/register` and `/v1/live-activity/unregister`. A dedicated `pushLiveActivity` routine is present. |
+
+Across all [21 Gen1 images](csv/PushGen1.csv), `pushRegister` references `/v1/register` and `pushProcessResponse` references `error_code` and `push_errors`. Registration, submission and per-recipient errors should be recorded separately. An HTTP success alone does not establish delivery. In **17.3.12.11**, the regular registration and send template loads are at `0xCB5C98` and `0xCB6CE4`. The Live Activity registration routine starts at `0xCB7884`. These are static observations, without a live push test.
 
 ## Weather Service (weather.loxone.com)
 
@@ -336,7 +337,7 @@ The [Gen1 evidence table](csv/WeatherServiceGen1.csv) lists every sampled binary
 
 The boundaries are the first builds in this sample. Request templates alone do not identify the reply. Gen1 `HandleLoxoneResult` searches the first 20 characters for `<?xml ` (including the space). Without it the handler calls `HandleMeteoBlueResult`. Start pure XML with its declaration. Leave the declaration off station data. The historical `format=0` XML convention remains available in the simulator. No `format=0` template appeared in the sampled Gen1 forecast paths.
 
-The station reader finds `<station>` and `</station>`, splits lines and reads the offset after `UTC` in the line starting with `;`. The date, weekday and hour occupy the first three columns. **11.1.9.3** adds a numeric twentieth column that feeds field `0x23`. Its physical meaning and the full vendor `format=2` response remain unknown. In **17.3.12.11** the dispatch table starts at `0x74B8B8` and the extra case at `0x74C550`. The parser starts its line counter at −2, advances over the opening line and station description, and stops before a data line with index greater than 95 (`0x74B788`, `0x74B7F4`, `0x74C6D0`). With that layout, only the first 96 hourly lines reach the column decoder. A 181-hour response does not imply 181 stored readings.
+The station reader finds `<station>` and `</station>`, splits lines and reads the offset after `UTC` in the line starting with `;`. The date, weekday and hour occupy the first three columns. **11.1.9.3** adds a numeric twentieth column that feeds field `0x23`. The [field and cache comparison](#gen1-weather-cache) identifies it as **PM2.5 in µg/m³**. A complete vendor `format=2` response remains unavailable. In **17.3.12.11** the dispatch table starts at `0x74B8B8` and the extra case at `0x74C550`. The parser starts its line counter at −2, advances over the opening line and station description, and stops before a data line with index greater than 95 (`0x74B788`, `0x74B7F4`, `0x74C6D0`). With that layout, only the first 96 hourly lines reach the column decoder. A 181-hour response does not imply 181 stored readings.
 
 **Gen2 scope.** The [19 expanded Gen2 images](csv/WeatherServiceGen2.csv) span **10.3.11.21–17.4.12.22**. Counts cover literal ASCII and UTF-16LE matches for each marker in the column headings. None exposed the forecast URL or parser markers. The application remains unidentified in these images. Earlier reports associate Gen2 with HTTPS and certificate checks from Config 16. The exact transition and Gen2 parser behavior remain unverified. The local simulator supports plain HTTP only.
 
@@ -372,7 +373,7 @@ python3 -B -m unittest discover -s Code/tests
 
 The server defaults to loopback. `--file` reads Open-Meteo JSON and replaces the old Dark Sky cache format. `--live` sends coordinates and optional elevation to [Open-Meteo](https://open-meteo.com/en/docs) on each request. The script does not forward the account parameter. Attribute live data to Open-Meteo and identify conversions when redistributing. The [free API terms](https://open-meteo.com/en/terms) restrict use to noncommercial applications and specify CC BY 4.0 for data. Check provider limits before deployment.
 
-The adapter requests 181 hourly UTC timestamps with metric units. It keeps gaps, drops hours without temperature, and never repeats daily values to fill a forecast. UTC avoids ambiguous local hours at daylight-saving transitions. XML uses m/s and omits unavailable optional tags. Station wind and gusts use km/h. The adapter uses total precipitation, mean sea-level pressure, cloud layers, shortwave radiation in W/m² and approximate WMO-to-pictogram mapping. It estimates snow fraction from snowfall in cm divided by 0.7 times total precipitation in mm, bounded to 0…1. Missing CSV readings become zero, including any unknown icon. No additional radiation or warning fields are invented. The simulator returns the 19-column station example for both `format=1` and `format=2`. This fallback does not reproduce the extra field or weather warnings.
+The adapter requests 181 hourly UTC timestamps with metric units. It keeps gaps, drops hours without temperature, and never repeats daily values to fill a forecast. UTC avoids ambiguous local hours at daylight-saving transitions. XML uses m/s and omits unavailable optional tags. Station wind and gusts use km/h. The adapter uses total precipitation, mean sea-level pressure, cloud layers, shortwave radiation in W/m² and approximate WMO-to-pictogram mapping. It estimates snow fraction from snowfall in cm divided by 0.7 times total precipitation in mm, bounded to 0…1. Missing CSV readings become zero, including any unknown icon. No additional radiation or warning fields are invented. The simulator returns the 19-column station example for both `format=1` and `format=2`. This fallback omits PM2.5 and weather warnings. A missing PM2.5 value must not be interpreted as measured clean air.
 
 The [community service](https://github.com/jimmycleuren/loxone-weather-service/tree/e18e95ffae7a545d30304a239ffee13da5a7dbfa) is a useful independent CSV implementation. At that revision the [OpenWeatherMap adapter](https://github.com/jimmycleuren/loxone-weather-service/blob/e18e95ffae7a545d30304a239ffee13da5a7dbfa/src/WeatherProvider/OpenWeatherMap.php) combines current, hourly and daily records and defaults missing rain to zero. [Weatherbit](https://github.com/jimmycleuren/loxone-weather-service/blob/e18e95ffae7a545d30304a239ffee13da5a7dbfa/src/WeatherProvider/Weatherbit.php) uses current and daily records. Neither guarantees 181 distinct hourly readings. Both require provider keys. Its [package metadata](https://github.com/jimmycleuren/loxone-weather-service/blob/e18e95ffae7a545d30304a239ffee13da5a7dbfa/composer.json) declares proprietary licensing. This implementation was written independently. One live Open-Meteo query at the example coordinates returned all 181 hours. [Offline tests](Code/tests/test_weather.py) check both output formats and local HTTP handling.
 
@@ -451,9 +452,9 @@ The keys for one `metdata` entry are as follows
 |        LC | Low Clouds in % |
 |        MC | Medium Clouds in % |
 |        HC | High Clouds in % |
-|       RAD | Absolute Radiation (Solar Irradiation (0-20% (<60), 20-40% (<100), 40-100%)) |
-|      RRAD | Relative Radiation |
-|     RAD4C | Radiation (UV Index) |
+|       RAD | Absolute solar irradiance in W/m² |
+|      RRAD | Relative solar irradiance in % |
+|     RAD4C | Solar irradiance class, 0 (low) through 3 (high) |
 
 The picto-codes for the weather icons seem to come from [Meteoblue](https://content.meteoblue.com/en/help/standards/symbols-and-pictograms)
 
@@ -495,27 +496,62 @@ The picto-codes for the weather icons seem to come from [Meteoblue](https://cont
 | 34         | Overcast with light snow (Loxone: Leichter Schneeschauer) |
 | 35         | Overcast with mixture of snow and rain (Loxone: Schneeregen) |
 
-Every time data is received, it is appended to `/data/weatheru.bin` on the webserver of the Miniserver (up to 200 entries). Each packed record contains nine 4-byte fields and nine 8-byte fields, totaling 108 bytes, in this order:
+### Gen1 weather cache
 
-- 4 Bytes unsigned integer: Loxone Timestamp
-- 4 Bytes integer: WW (see `Key` above)
-- 4 Bytes integer: DD (see `Key` above)
-- 4 Bytes integer: RAD4C (see `Key` above)
-- 4 Bytes integer: RH (see `Key` above)
-- 8 Bytes double: TT (see `Key` above)
-- 8 Bytes double: HI (see `Key` above)
-- 8 Bytes double: TD (see `Key` above)
-- 8 Bytes double: RR1H (see `Key` above)
-- 8 Bytes double: FF (see `Key` above)
-- 8 Bytes double: PP0 (see `Key` above)
-- 4 Bytes integer: LC (see `Key` above)
-- 4 Bytes integer: MC (see `Key` above)
-- 4 Bytes integer: HC (see `Key` above)
-- 4 Bytes integer: probability of Precipitation (see in the XML format above)
-- 8 Bytes double: RAD (see `Key` above)
-- 8 Bytes double: Snow Fraction (see in the XML format above)
-- 8 Bytes double: CAPE (see in the XML format above)
+**Choose the record size from the firmware that wrote the file.** The Gen1 routines refer to `/web/data/weatheru.bin`, historically exposed as `/data/weatheru.bin`. The [per-build comparison](csv/WeatherCacheGen1.csv) records the station and XML allocation and copy sites, field stores, validator results and image hashes. Offsets in the CSV refer to the uncompressed firmware. The record offsets below are decimal byte positions within a single packed record.
 
+| Sampled Gen1 firmware | Bytes per record | Initial allocation | Added station data |
+| --- | ---: | ---: | --- |
+| 10.0.9.24, 10.2.3.26, 10.3.11.11, 10.3.11.21, 10.3.11.25, 10.3.11.27, 10.5.3.31, 11.0.4.29, 11.0.5.5 | 108 | 21,600 | Common layout |
+| 11.1.9.3, 12.0.2.24, 13.0.7.26, 14.0.3.28, 14.4.9.25 | 116 | 23,200 | PM2.5 |
+| 15.1.8.5 | 120 | 24,000 | Hazard warning |
+| 16.0.6.3, 16.1.11.6, 17.1.6.30, 17.1.7.19, 17.1.7.27, 17.3.12.11 | 128 | 25,600 | Wind gust |
+
+Both parsers allocate space for 200 records, then size the buffer to the data processed. The station path copies the parsed rows. The XML path also has a branch that loads the previous file and appends its contents **after skipping the first old record**. In **17.3.12.11** see `0x74E020–0x74E04C` for this branch and `0x74E0F4–0x74E100` for direct replacement. Treat the file as a forecast cache. Its size does not reliably count downloads. A named `BackupData` routine first appears in **12.0.2.24** in this sample. **17.3.12.11** also references `/backup/weatheru.bin`.
+
+#### Packed record layout
+
+The table describes the station writer. Some values are converted before storage. For example, the **17.3.12.11** gust path divides the station value in km/h by 3.6, rounds, clamps negative values and calls the unit converter before storing the result. Do not assume every number retains the provider's original units. The XML parser uses the same record sizes but may leave station-only fields unpopulated.
+
+| Offset | Little-endian type | Meaning |
+| ---: | --- | --- |
+| 0 | uint32 | Loxone timestamp in seconds from 2009, aligned to the hour |
+| 4, 8, 12, 16 | Four 32-bit integers | Weather pictogram, wind direction, solar irradiance class, relative humidity |
+| 20, 28, 36 | Three binary64 values | Temperature, perceived temperature, dew point |
+| 44, 52, 60 | Three binary64 values | Hourly precipitation, wind speed, sea-level pressure |
+| 68, 72, 76, 80 | Four 32-bit integers | Low, medium and high cloud cover, then precipitation probability |
+| 84, 92, 100 | Three binary64 values | Absolute solar irradiance, snow fraction, CAPE |
+| 108 | binary64 from **11.1.9.3** | PM2.5 concentration from station column 20 |
+| 116 | uint32 from **15.1.8.5** | Hazard warning value for this hour |
+| 120 | binary64 from **16.0.6.3** | Gust from station column 8 |
+
+**Particulate matter and warnings.** The twentieth column is passed to weather field `0x23` (35). In **17.3.12.11**, `GetTypeOptions` loads resource 3095 at `0x744E34` and assigns type 35 at `0x744E8C`. The store at `0x74C55C` writes offset 108. The [Config labels](csv/WeatherFieldLabels.csv) identify PM2.5 and its unit through resources 3095 and 14645, first available in the **12.0.2.24** resource sample. The corresponding firmware mapping is already present in **11.1.9.3**.
+
+From **15.1.8.5**, field `0x24` (36) instead uses resources 3096 and 14646. The separate `<weather_warnings>` section supplies start time, end time and a warning value in a 12-byte internal entry. The **17.3.12.11** reader initializes offset 116 to zero, compares the hour with the warning interval and copies the matching entry's third word (`0x74C590–0x74C6A8`). There is no need to shift station columns to account for warnings. The meaning of individual warning codes remains unverified.
+
+**Solar irradiance.** In **17.3.12.11** the station reader divides absolute irradiance by 13.67 to obtain a relative percentage. The four classes are 0 below 20%, 1 from 20% to below 40%, 2 from 40% to below 60%, and 3 from 60% upward. An isolated ARM run of `0x74C378–0x74C530` with field publication skipped returned `0,0,1,1,2,2,3,3` for relative values `0,19,20,39,40,59,60,99`. The names `RAD`, `RRAD` and `RAD4C` distinguish absolute irradiance, relative irradiance and this class. None of these fields is a UV index.
+
+#### Reading and checking a cache
+
+Python's `<` format prefix selects little-endian sizes without alignment padding. This example reads a cache with a known record size and rejects partial records.
+
+```python
+import struct
+
+def weather_records(data, stride):
+    suffix = {108: "", 116: "d", 120: "dI", 128: "dId"}[stride]
+    record = struct.Struct("<I4i6d4i3d" + suffix)
+    if not data or len(data) % record.size:
+        raise ValueError("Empty cache or incomplete weather record")
+    for row in record.iter_unpack(data):
+        if row[0] % 3600:
+            raise ValueError("Timestamp is off the hour")
+        yield row
+```
+
+For each image, `CheckBinData` ran in an ARM emulator with a synthetic byte array, a cleared validity flag and auxiliary string updates skipped. The [results](csv/WeatherCacheGen1.csv) record whether it set that flag. Empty input, one byte short, one extra byte and timestamps `[3600, 7201]` all left it clear. Ordered `[3600, 7200]`, reversed `[7200, 3600]`, duplicate zero timestamps and 201 identical hour-aligned records all set it. The validator checks divisibility and hour alignment. It cannot establish chronological order, freshness or the writer's allocation limit. An all-zero buffer divisible by multiple strides is ambiguous.
+
+**Gen2 scope.** The [19 expanded Gen2 images](csv/WeatherPushGen2.csv) from **10.3.11.21 through 17.4.12.22** contained no literal matches for the listed weather cache and push markers in ASCII or UTF-16LE. The application executable remains unidentified. The Gen1 layouts and request paths are unverified on Gen2.
 
 ## Cloud Service Caller (caller.loxone.com)
 

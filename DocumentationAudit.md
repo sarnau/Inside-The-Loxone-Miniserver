@@ -17,6 +17,12 @@ The audit covered the 75 existing Markdown pages for internal links, table struc
 | [TreeBase](NAT/Extensions/LoxoneLinkNATTreeExtension.md) | Revision 2 in 9.3.3.5 gives way to revision 3 by 10.3.10.22. Bytes 8 and 9 gate forwarding. | [Branch loads](csv/ExtensionFirmware.csv) |
 | [SD format](LoxoneSDCardFormat.md) | Corrected file and volume names, sector units, inclusive record boundaries, allocation rounding and transaction offsets. The Python 3 example reproduced the 18,030,228-byte Gen1 17.3.12.11 image. | [Filesystem functions](csv/FilesystemServer.csv) and [parser](Code/parseLoxoneSD.py) |
 
+## Gen1 weather and push follow-up
+
+The [weather cache](LoxoneMiniserverNetworking.md#gen1-weather-cache) has four packed layouts. The first sampled changes are **11.1.9.3** (PM2.5), **15.1.8.5** (hazard warning) and **16.0.6.3** (gust). [21 firmware comparisons and emulated checks](csv/WeatherCacheGen1.csv) distinguish the initial 200-record allocation from the validator's acceptance criteria. [14 Config resource sets](csv/WeatherFieldLabels.csv) establish field names and units.
+
+The [push comparison](csv/PushGen1.csv) dates the base URL change to **17.1.6.30** and the separate Live Activity registration code to **17.3.12.11** in this archive. [Gen2 marker counts](csv/WeatherPushGen2.csv) include **17.4.12.22** and do not establish application behavior.
+
 ## Reading the evidence
 
 The archive search covered 13 Config ZIPs plus local update folders and the 14.4.9.25 package. The extension comparison includes 25 legacy and 21 NAT images from the documented families. Matching used the image header and size, reset address, product ID and SHA-256. That initial comparison targeted the STM32 header at byte 448. A second [older-header comparison](Legacy/LoxoneLinkLegacyProtocol.md#older-extension-images) recovered 47 images with a marker at byte 28 and 13 zero-product DALI images at byte 448. The [60-image inventory](csv/OlderExtensionFirmware.csv) includes the previously documented original Extension, Relay V1 and Dimmer V1 builds. All 25 and 21 hashes from the initial inventories were found again. The search covers recognized formats in the local archive.

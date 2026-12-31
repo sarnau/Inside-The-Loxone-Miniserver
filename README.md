@@ -67,7 +67,7 @@ When unpacking multiple Miniserver models with the same update version, use sepa
 - `decompressMiniserverArchive.py` - Decompresses the `/commonv2.agz` and `/images.zip` into `./web/`. The Miniserver keeps these files compressed and only the webserver serves them uncompressed. There are more files in the `/web/` hierarchy, as can be seen with an FTP client:
 
     - `/data/LoxAPP3.json` - a simplified version of the configuration
-    - `/data/weatheru.bin` - Recent weather data in 108 byte chunks, see in the network section under Weather Server
+    - `/data/weatheru.bin` - [Gen1 forecast cache](LoxoneMiniserverNetworking.md#gen1-weather-cache) with 108, 116, 120 or 128 bytes per record depending on firmware.
     - `/stats/index.html` - Dynamic webpage with the server statistics
     - `/stats/styles.css` - CSS for the statistics webpage
 

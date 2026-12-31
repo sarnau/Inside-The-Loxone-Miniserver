@@ -1,0 +1,15 @@
+Config,Label3087,Help14637,Label3095,Help14645,Label3096,Help14646
+10.0.9.24,Solar Radiation,"Solar radiation (0=low, 3=high)",,,,
+11.0.4.29,Solar Irradiation,"Solar Irradiation (0 = low, 3 = high)",,,,
+11.0.5.5,Solar Irradiation,"Solar Irradiation (0 = low, 3 = high)",,,,
+12.0.2.24,Solar Irradiation,"Solar Irradiation (0 = low, 3 = high)",Particulate pollution,PM2.5 concentration in μg/m³,,
+13.0.7.26,Solar Irradiance,"Solar Irradiance (0 = low, 3 = high)",Particulate Pollution,PM2.5 concentration in μg/m³,,
+14.0.3.28,Solar Radiation,"Solar radiation (0=low, 3=high)",Particulate Pollution,PM2.5 concentration in μg/m³,,
+14.4.9.25,Solar Irradiance,"Solar Irradiance (0 = low, 3 = high)",Particulate Pollution,PM2.5 concentration in μg/m³,,
+15.1.8.5,Solar Irradiance,"Solar radiation (0=low, 3=high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
+16.0.6.3,Solar Irradiance,"Solar radiation (0=low, 3=high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
+16.1.11.6,Solar Irradiance,"Solar radiation (0=low, 3=high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
+17.1.6.30,Solar Irradiance,"Solar Irradiance (0 = low, 3 = high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
+17.1.7.19,Solar Irradiance,"Solar Irradiance (0 = low, 3 = high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
+17.1.7.27,Solar Irradiance,"Solar Irradiance (0 = low, 3 = high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
+17.3.12.11,Solar Irradiance,"Solar Irradiance (0 = low, 3 = high)",Particulate Pollution,PM2.5 concentration in μg/m³,Hazard Warning,Weather hazard warning
