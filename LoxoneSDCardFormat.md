@@ -64,6 +64,7 @@ On the archived **10.3.11.21** disk, partition `05.DOS_FAT` in the DMG listing c
 | --- | --- | --- |
 | Card creation, **11.0.4.29–17.3.12.11** | All 13 [standalone formatters](#loxoneformatexe-and-the-three-gen2-copies) write one image at offsets 0, one third and two thirds of partition 2. A failed write stops the sequence. | This establishes the Windows formatter's order only. |
 | Startup, RK Boot **1.32** and **1.33** | The [sector reader](#gen2-reader-error-handling) takes a start sector from its caller and reports success or failure. | The first payload chosen, version comparison, tie breaker and response to a rejected image are unresolved. |
+| Return from `+0x840`, RK Boot **1.32** and **1.33** | Both callers [request a global software reset](#rk-boot-startup-and-reset) on a normal return, without testing the return value. | The archive does not show whether an image failure causes a return or which copy a subsequent boot would try. |
 | Server update, **10.3.11.21–17.4.12.22** | Each package supplies one server image. The **10.3.11.21** card holds three exact copies of the expanded update. | The archive does not show which copy a running server replaces first, how many it writes or when it commits a new build. |
 | Repair, same 19 releases | The only complete Gen2 disk has three matching headers and payloads. The visible reader issues no repair writes. | Automatic repair remains unconfirmed. There is no observed source selection, retry limit or rollback sequence. |
 
@@ -341,9 +342,32 @@ Both builders clear `0x180` bytes. The header at `P` has type 3, version 1, size
 
 GPT entries 3–5 are empty in this archive. The `LXUSER` directory listing on GPT 6 contains no identifiable Linux startup tree. A runtime root mount and the Miniserver executable remain unverified. A booted unit's `/proc/self/mountinfo` entry for `/` would identify the mounted root, while `/proc/<pid>/exe` for the running Miniserver would identify its executable. The [bootloader inventory](csv/Gen2Bootloaders.csv) ties 1.33 to the flasher in **10.3.11.21–17.1.7.27**. **17.3.12.11** supplies no matching flasher from which to infer this handoff.
 
+#### RK Boot startup and reset
+
+**RK Boot 1.32 (10.3.9.11)** comes from the board dump. **RK Boot 1.33 (10.3.10.30)** comes from RK Flasher **1.51** in 17 server releases from **10.3.11.21 through 17.1.7.27**. Neither **17.3.12.11** nor **17.4.12.22** supplies that flasher. These observations describe the stored instructions in two loader builds. There is no recorded boot of the archived SD card.
+
+Both builds enter the startup routine, clear working RAM and run initialization calls. An early conditional path can request a reset before reaching `+0x840`. On the path that calls `+0x840`, the very next instruction calls the same reset routine unconditionally. The caller neither tests a return code nor tries another partition 2 address there.
+
+| Control flow, offsets from RK Boot entry | 1.32 | 1.33 |
+| --- | --- | --- |
+| Early check of the unsigned word at header `+8` against `0x2705` | `+0x18E8–0x18F4` | `+0x1C38–0x1C44` |
+| Further check when the word is at most `0x2705` | `+0x18F8 → +0x4308` | `+0x1C58 → +0x465C` |
+| Reset call if the further check returns zero | `+0x1918 → +0x1C20` | `+0x1C78 → +0x1F80` |
+| Startup continues if the word is larger or the check returns nonzero | `+0x191C` | `+0x1C7C` |
+| Reset call on return from `+0x840` | `+0x1AE0 → +0x1C20` | `+0x1E40 → +0x1F80` |
+| Global reset register write, then branch to self | `+0x1C64`, `+0x1C68` | `+0x1FC4`, `+0x1FC8` |
+
+Here the header belongs to **RK Boot** at RAM address `0x1F000020`. Its word at `+8` is zero in both stored samples. The runtime value and the purpose of the further check are unconfirmed. This comparison provides no evidence of a version threshold for the three SD images.
+
+Both routines write `0xFDB9` to `0xFF44009C`. The Rockchip *RK3328 Technical Reference Manual*, Part 1, revision 1.1, §2.8.4 and the CRU register table identify this as `CRU_GLB_SRST_FST_VALUE` at CRU offset `0x9C`. The write requests the first global software reset. The following self-branch waits there if execution continues.
+
+Six AArch64 simulations started at the instruction following the call to `+0x840`, with X0 set to zero, one or `0xFFFFFFFF` in each build. With the delay helper stubbed and register writes captured in memory, all six reached the self-branch after writing the reset value. These tests cover the return path only. They neither execute the callee nor model a physical reset.
+
+**What this establishes about fallback.** The [SD reader](#gen2-reader-error-handling) reports errors to its caller. The startup code requests reset if `+0x840` returns normally. No traced path connects those events. The archive leaves open whether the loader retries the same image, tries another copy before returning, or retains any selection state across a reset. It also leaves open whether the highest build wins, how equal builds are ordered and whether one copy is reserved for recovery.
+
 #### Startup paths to the BL31 wrappers
 
-**Both startup paths reach a call to RK Boot `+0x840`.** The stored first instruction there does not decode as AArch64 in either build. This is the point where the forward trace stops. No verified edge connects `+0x840` to either [BL31 wrapper](#bl31-handoff-in-rk-boot-132-and-133).
+**Both builds contain a startup path that calls RK Boot `+0x840`.** The stored first instruction there does not decode as AArch64 in either build. This is the point where the forward trace stops. No verified edge connects `+0x840` to either [BL31 wrapper](#bl31-handoff-in-rk-boot-132-and-133).
 
 | RK Boot offset or range | 1.32 (10.3.9.11) | 1.33 (10.3.10.30) |
 | --- | --- | --- |
