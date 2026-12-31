@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print filesystem metadata from a Miniserver SD-card image.
+"""Print Gen1 metadata after read-only simulation of LXF transaction recovery.
 
 Place ``LOXONE_SD.cdr.zip`` in the current directory; it must contain
 ``LOXONE_SD.cdr``. Run:
@@ -99,9 +99,74 @@ def record(data):
     return tag[::-1].decode('ascii', 'replace'), (high << 32) | low, link, data[16:508]
 
 
-def load_pair(read, sector):
-    copies = [record(read(sector)), record(read(sector + 1))]
-    return max((x for x in copies if x is not None), key=lambda x: x[1], default=None)
+def prefer_first_version(first, second):
+    """Gen1 CompareSectorVersion read rule, including ties and version zero."""
+    if not second:
+        return True
+    if not first:
+        return False
+    # Compare high words first. Only subtract low words if the highs match.
+    if first >> 32 != second >> 32:
+        first, second = first >> 32, second >> 32
+    return ((first - second) & 0x80000000) == 0
+
+
+def load_pair(read, sector, pending_version=None):
+    """Model EraseSector before choosing between the two valid copies."""
+    first, second = record(read(sector)), record(read(sector + 1))
+    if first and first[1] == pending_version:
+        first = None
+    if second and second[1] == pending_version:
+        second = None
+    if first is None:
+        return second
+    if second is None or prefer_first_version(first[1], second[1]):
+        return first
+    return second
+
+
+def journal_sequence(block):
+    return struct.unpack_from('<H', block, 0x1FA)[0]
+
+
+def recover_journal(blocks, count):
+    """Return LXF-relative metadata pairs and versions to exclude on read.
+
+    Supply two sectors for a fixed journal or 32 for a rotating journal.
+    A bad required fragment cancels all pending cleanup before any pair is read.
+    """
+    if len(blocks) not in (2, 32) or any(len(b) != 512 for b in blocks):
+        raise ValueError('Incomplete journal area')
+    # CreateRootOffset ranks tagged first sectors before checking the CRC.
+    # Strictly greater wins, so ties and all-zero sequences keep the first.
+    first = 0
+    highest = 0
+    for index in range(0, len(blocks), 2):
+        block = blocks[index]
+        if block[:4] == b'TFXL':
+            sequence = journal_sequence(block)
+            if sequence > highest:
+                first, highest = index, sequence
+
+    pending = {}
+    for index in (first, first + 1):
+        item = record(blocks[index])
+        if not item or item[0] != 'LXFT':
+            print(f'Warning: invalid LXFT sector {index}, skipping recovery', file=sys.stderr)
+            return {}
+        if index == first:
+            version = item[1]
+        payload = item[3]
+        refs = struct.unpack_from('<98I', payload)
+        for sector, flag in zip(refs, payload[0x188:0x1EA]):
+            if not sector:
+                return pending
+            if flag:
+                continue  # Raw data has no previous copy to restore.
+            if sector < 32 or sector % 2 or sector + 1 >= count:
+                raise ValueError(f'Invalid journal metadata reference {sector}')
+            pending[sector] = version
+    return pending
 
 
 def directory_entries(tag, payload):
@@ -118,7 +183,7 @@ def allocation_bits(payload, remaining):
         yield (payload[4 + index // 8] >> (index % 8)) & 1
 
 
-def walk(read, start, count):
+def walk(read, start, count, recovery=None):
     """Follow metadata links in increasing sector order where possible."""
     pending = [32, 64]
     seen = set()
@@ -129,7 +194,8 @@ def walk(read, start, count):
         seen.add(sector)
         if sector < 32 or sector % 2 or sector + 1 >= count:
             raise ValueError(f'Invalid metadata reference {sector}')
-        item = load_pair(read, start + sector)
+        pending_version = recovery.get(sector) if recovery is not None else None
+        item = load_pair(read, start + sector, pending_version)
         if item is None:
             raise ValueError(f'No valid metadata copy at LXF sector {sector}')
         tag, version, link, payload = item
@@ -163,17 +229,25 @@ def inspect_image(stream, length):
                 print(f'Firmware LBA {image + offset:#x}, build {header[1]}, payload sectors {header[0]}')
     # LXFT sectors are journal fragments, not interchangeable metadata copies.
     print(f'Transaction mode {mode}')
-    for index in range(32 if mode == 2 else 2):
-        item = record(read(start + index))
+    journal_size = 32 if mode == 2 else 2
+    if end - start < journal_size:
+        raise ValueError('Incomplete journal area')
+    blocks = [read(start + i) for i in range(journal_size)]
+    for index, block in enumerate(blocks):
+        item = record(block)
         if item and item[0] == 'LXFT':
-            sequence = struct.unpack_from('<H', item[3], 0x1EA)[0]
+            sequence = journal_sequence(block)
             print(f'LXFT sector {index}, version {item[1]}, sequence {sequence}')
+
+    recovery = recover_journal(blocks, end - start)
+    for sector, version in recovery.items():
+        print(f'Recovery: exclude version {version} at LXF pair {sector}/{sector + 1}')
 
     clusters = (end - start) // 32
     allocated = 0
     covered = 0
     entries = collections.Counter()
-    for sector, tag, version, data in walk(read, start, end - start):
+    for sector, tag, version, data in walk(read, start, end - start, recovery):
         entries[tag] += 1
         detail = ''
         if tag == 'LXFA':

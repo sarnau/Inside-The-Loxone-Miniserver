@@ -26,6 +26,15 @@ def metadata(tag, version=1, link=0, payload=bytes(492)):
     return data + struct.pack('<I', binascii.crc32(data))
 
 
+def journal(entries=(), version=10, sequence=0):
+    data = bytearray(492)
+    for i, (sector, flag) in enumerate(entries):
+        struct.pack_into('<I', data, i * 4, sector)
+        data[0x188 + i] = flag
+    struct.pack_into('<H', data, 0x1EA, sequence)
+    return metadata(b'LXFT', version, payload=data)
+
+
 class SDImageTests(unittest.TestCase):
     def test_partition_and_direct_offsets(self):
         self.assertEqual(sd.layout({1: info()}.__getitem__), (3, 8, 16, 144, 2))
@@ -79,3 +88,93 @@ class SDImageTests(unittest.TestCase):
             sd.inspect_image(io.BytesIO(image), len(image))
         self.assertIn('Clusters: 3 used, 1 free', output.getvalue())
         self.assertIn('used LBAs [0x10, 0x70)', output.getvalue())
+
+
+class RecoveryTests(unittest.TestCase):
+    def test_signed_word_comparison(self):
+        for first, second, winner in [
+            (9, 9, 0), (0, 0, 0), (0, 0xFFFFFFFF, 1), (0xFFFFFFFF, 0, 0),
+            (1, 0xFFFFFFFE, 0), (0xFFFFFFFE, 1, 1),
+            (1 << 32, 0xFFFFFFFF, 0), (1 << 32, 0xFFFFFFFE << 32, 0),
+            (0x80000000, 1, 0), (0x80000001, 1, 1), (1, 0x80000001, 1),
+        ]:
+            with self.subTest(first=first, second=second):
+                pair = [metadata(b'LXFF', first), metadata(b'LXFF', second, link=2)]
+                self.assertEqual(sd.load_pair(pair.__getitem__, 0)[2], winner * 2)
+
+    def test_recovery_excludes_both_sides_independently(self):
+        old = metadata(b'LXFR', 9)
+        new = metadata(b'LXFR', 10)
+        for pair in ([old, new], [new, old]):
+            self.assertEqual(sd.load_pair(pair.__getitem__, 0, 10), sd.record(old))
+        for pair in ([new, new], [new, bytes(512)], [bytes(512), new]):
+            self.assertIsNone(sd.load_pair(pair.__getitem__, 0, 10))
+        pair = [new, metadata(b'LXFR', 11)]
+        self.assertEqual(sd.load_pair(pair.__getitem__, 0, 10)[1], 11)
+
+    def test_stop_at_first_zero_even_with_stale_second_list(self):
+        stale = journal([(64, 0)], version=1705)
+        for entries in ([], [(32, 0), (0, 0), (64, 0)], [(128, 1)] * 97):
+            with self.subTest(length=len(entries)):
+                first = journal(entries, version=1715)
+                expected = {32: 1715} if len(entries) == 3 else {}
+                self.assertEqual(sd.recover_journal([first, stale], 256), expected)
+
+    def test_full_fragment_uses_first_version_and_skips_data(self):
+        first = journal([(256, 1)] * 97 + [(32, 0)])
+        second = journal([(64, 0), (128, 2)], version=8)
+        self.assertEqual(sd.recover_journal([first, second], 512), {32: 10, 64: 10})
+        full = journal([(256, 1)] * 97 + [(130, 0)])
+        self.assertEqual(sd.recover_journal([first, full], 512), {32: 10, 130: 10})
+
+    def test_rotating_journal_uses_highest_sequence_and_first_tie(self):
+        blocks = [bytes(512)] * 32
+        blocks[0] = journal([(64, 0)], version=100, sequence=1)
+        blocks[1] = journal([(32, 0)], sequence=65535)
+        blocks[28] = journal([(128, 0)], sequence=65534)
+        blocks[30] = journal([(32, 0)], sequence=65534)
+        self.assertEqual(sd.recover_journal(blocks, 256), {128: 10})
+        blocks[30] = journal([(32, 0)], sequence=65535)
+        self.assertEqual(sd.recover_journal(blocks, 256), {32: 10})
+
+    def test_crc_failure_does_not_fall_back_or_apply_partial_list(self):
+        blocks = [bytes(512)] * 32
+        blocks[0] = journal([(32, 0)], sequence=1)
+        blocks[2] = bytearray(journal([(64, 0)], sequence=2))
+        blocks[2][-1] ^= 1
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(sd.recover_journal(blocks, 256), {})
+            self.assertIn('invalid LXFT sector 2', errors.getvalue())
+            first = journal([(32, 0)] * 98)
+            for bad in [bytes(512), metadata(b'LXFF'), blocks[2]]:
+                self.assertEqual(sd.recover_journal([first, bad], 256), {})
+            self.assertEqual(sd.recover_journal([journal([(32, 0)]), blocks[2]], 256), {32: 10})
+
+    def test_invalid_references_and_short_journal(self):
+        for sector in (2, 33, 128):
+            with self.assertRaisesRegex(ValueError, 'Invalid journal'):
+                sd.recover_journal([journal([(sector, 0)]), bytes(512)], 128)
+        with self.assertRaisesRegex(ValueError, 'Incomplete journal'):
+            sd.recover_journal([journal()], 128)
+
+    def test_recovery_precedes_traversal_and_does_not_modify_image(self):
+        image = bytearray(144 * 512)
+        image[512:1024] = info()
+        alloc = struct.pack('<II', 1, 7).ljust(492, bytes(1))
+        blocks = {0: journal([(64, 0)], sequence=1),
+                  2: journal([(32, 0), (96, 1)], sequence=2),
+                  32: metadata(b'LXFD', 9), 33: metadata(b'LXFD', 10, link=200),
+                  64: metadata(b'LXFA', 10, payload=alloc)}
+        for sector, block in blocks.items():
+            offset = (16 + sector) * 512
+            image[offset:offset + 512] = block
+        stream = io.BytesIO(image)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            sd.inspect_image(stream, len(image))
+        self.assertEqual(stream.getvalue(), image)
+        self.assertIn('LXFD sector 32 version 9', output.getvalue())
+        self.assertIn('LXFA sector 64 version 10', output.getvalue())
+        self.assertIn('Recovery: exclude version 10 at LXF pair 32/33', output.getvalue())
+        self.assertNotIn('pair 96/97', output.getvalue())
+        with self.assertRaisesRegex(ValueError, 'No valid metadata copy'):
+            list(sd.walk(lambda i: blocks.get(i, bytes(512)), 0, 128, {32: 10, 64: 10}))

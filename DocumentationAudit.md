@@ -58,4 +58,4 @@ The [thermal inventory](csv/OverheatingFirmware.csv) lists 15 distinct firmware 
 
 ## Other limitations
 
-The Modbus table describes firmware serialization. Captures would independently confirm the terminal output. The [Gen1 image parser](Code/parseLoxoneSD.py) now reads six-word headers and follows metadata links. Its [regression tests](Code/tests/test_sd_image.py) use synthetic sectors. The archived 2 GB disk independently yielded 160 reachable files, 25 directories and 2,362 allocated clusters.
+The Modbus table describes firmware serialization. Captures would independently confirm the terminal output. The [Gen1 image parser](Code/parseLoxoneSD.py) reads six-word headers and applies the [metadata recovery rules](csv/LXFRFlushGen1.csv) observed in **10.0.9.24–17.3.12.11** before following links. Its [regression tests](Code/tests/test_sd_image.py) use synthetic sectors. The archived 2 GB disk independently yielded 160 reachable files, 25 directories and 2,362 allocated clusters.

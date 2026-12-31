@@ -380,7 +380,16 @@ In **10.0.9.24 – 17.3.12.11**, `CLxFsHardware.Init` first reads LBA 1. It chec
 
 ### Reading a Gen1 archive
 
-Run [parseLoxoneSD.py](Code/parseLoxoneSD.py) from a directory containing `LOXONE_SD.cdr.zip` with member `LOXONE_SD.cdr`. The script prints metadata and absolute allocation ranges. Its journal listing gives sector numbers, versions and pair sequences for CRC-valid fragments, including stale ones. It follows directory and extension links, uses the highest CRC-valid version of each ordinary metadata pair and displays transaction sectors separately. It does not replay pending transactions, extract file contents or write to the image.
+Run [parseLoxoneSD.py](Code/parseLoxoneSD.py) from a directory containing `LOXONE_SD.cdr.zip` with member `LOXONE_SD.cdr`. It prints firmware headers, journal fragments, reachable metadata and absolute allocation ranges. It models metadata recovery in memory before following links. It never writes to the image or extracts file contents.
+
+The parser follows the [Gen1 recovery paths](csv/LXFRFlushGen1.csv) in all 21 sampled builds from **10.0.9.24 through 17.3.12.11**. The journal listing includes CRC-valid fragments from inactive pairs. Only the selected pair affects traversal.
+
+1. Mode 0 uses sectors 0–1. Mode 2 examines the first sector of each of 16 pairs. Among `LXFT` tags the largest 16-bit sequence wins, with the earliest pair winning a tie and pair 0 the default when no sequence exceeds zero. This comparison uses ordinary unsigned order, independently of metadata versions.
+2. Selection precedes CRC validation. Read up to 98 references per fragment and stop at the first zero. Only a full first list requires a second fragment. If a required fragment has the wrong type or CRC, the parser warns and discards all pending cleanup for this journal. It does not fall back to another pair.
+3. For each distinct zero-flag reference, `Recovery: exclude version …` identifies the pair and the transaction version to ignore. The version comes from the first fragment even for references in the second. Nonzero flags require no rollback of data sectors.
+4. Before following a link, reject CRC-invalid copies and copies matching the pending version for that pair. Compare any remaining copies using the [metadata read rule](#system-records). A committed size change remains visible once the pending list has been cleared.
+
+The reader stops on an invalid metadata reference or a reachable pair with no surviving copy. It does not attempt repair, journal clearing, formatting or restoration of overwritten file data. The [synthetic regression tests](Code/tests/test_sd_image.py) cover fixed and rotating lists, interrupted updates, checksum failures and version comparisons.
 
 For the archived disk, the reachable tree has **25 directories including the root**, **160 files**, 375 directory extension pairs and 2,400 file extension pairs. An independent scan of the full LXF area found 238 CRC-valid file pairs. The 78 additional pairs were outside the root traversal. A valid checksum establishes neither current membership nor recoverability.
 
@@ -469,7 +478,7 @@ Ordinary metadata uses pairs at even LXF sector `s` and `s + 1`. The version is 
 
 **Choosing a copy for a read.** Across the 21 Gen1 and 14 Config builds (**10.0.9.24–17.3.12.11**), two valid copies with equal nonzero versions selected the even sector. A nonzero version won over zero. For nonzero versions the comparison uses the sign of a 32-bit subtraction of the high words, then of the low words if the high words match. On Gen1 **17.3.12.11**, see `CompareSectorVersion` at `0x30E4D8` and the read branch at `0x30F334`.
 
-The [archive parser](Code/parseLoxoneSD.py) takes the largest unsigned 64-bit value. It agrees on ordinary adjacent versions, including high/low `1/0` versus `0/0xFFFFFFFF`. For an artificial pair with high words zero and low words 1 and `0xFFFFFFFE`, all 35 binaries selected 1 and the parser selects `0xFFFFFFFE`. Preserve both copies when investigating unusually large version gaps. Journal recovery can also discard a newer copy.
+The [archive parser](Code/parseLoxoneSD.py) matches the observed read choices in [Gen1](csv/LXFRFlushGen1.csv) and [Config](csv/LXFRFlushConfig.csv) from **10.0.9.24 through 17.3.12.11**. For high/low `1/0` versus `0/0xFFFFFFFF`, the first copy wins. With both high words zero and low words 1 and `0xFFFFFFFE`, the first copy also wins because the low-word subtraction wraps to 3. At a difference of exactly `0x80000000` the sign bit is set in either direction, so the second copy wins. Preserve the even/odd operand order.
 
 The CRC is the value returned by `binascii.crc32(sector[:508])`, stored little-endian. Raw file data has no corresponding per-sector LXF header or CRC.
 
