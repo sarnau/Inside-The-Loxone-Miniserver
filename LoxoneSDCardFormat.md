@@ -49,7 +49,7 @@ Pass the N bytes beginning at `0x32` to an LZMA-Alone reader. The next update re
 | --- | --- | --- |
 | `+0x00` | 4 | `0xFEEDFEED` |
 | `+0x04` | 4 | Decimal build number matching the filename in every sample |
-| `+0x08` | 4 | Consistent with Unix seconds. The UTC month and day match the build number in all 18 cases. The event that set this time is unknown. |
+| `+0x08` | 4 | Consistent with Unix seconds. The UTC month and day match the build number in the original 18 samples. The additional **17.3.11.11** build crosses midnight UTC. The event that set this time is unknown. |
 | `+0x0C` | 4 | Constant `0x00043201`. Its meaning is unconfirmed. |
 
 For **10.3.11.21**, the time converts to `2019-11-21T15:30:05Z`. For **17.3.12.11**, it converts to `2026-12-11T11:08:25Z`. Every expanded length is a multiple of 512 bytes. These observations identify the first four words only. Neither `+0x10` nor the next sector is a verified executable boundary.
@@ -70,7 +70,7 @@ On the archived **10.3.11.21** disk, partition `05.DOS_FAT` in the DMG listing c
 
 #### What the three copies contain
 
-The [version table](csv/Gen2Partition2.csv) covers 4,365 records across 19 packages, including the **17.4.12.22** Test package. Each contains one `/temp/update/NNNNNNNN_Miniserver2.bin`. Each expanded image has exactly one sector-aligned `0xFEEDFEED` marker, at offset zero. The known RK Flasher **1.51** record appears in the 17 packages through **17.1.7.27**. Neither **17.3.12.11** nor **17.4.12.22** contains that record. A package version alone cannot identify the installed RK Boot version.
+The [version table](csv/Gen2Partition2.csv) covers 4,365 records across 19 packages, including the **17.4.12.22** Test package. Each contains one `/temp/update/NNNNNNNN_Miniserver2.bin`. Each expanded image has exactly one sector-aligned `0xFEEDFEED` marker, at offset zero. The [extended bootloader inventory](csv/Gen2Bootloaders.csv) includes 14 additional intermediate packages and dates the removal to **17.3.11.11**. A package version alone cannot identify the installed RK Boot version.
 
 For copy `k` on the sampled card, the inclusive final LBA is `0x8800 + k × 0x40000 + ImageSectors − 1`. The table applies that geometry to every release. Only the **10.3.11.21** row is a disk observation. For example, **17.3.12.11** would occupy 122,243 sectors per copy and **17.4.12.22** would occupy 122,627. The unused count measures space beyond the image in each region, regardless of earlier contents.
 
@@ -80,17 +80,33 @@ To distinguish boot policies, a trace would need to associate the three build nu
 
 ### Gen2 bootloader and firmware selection
 
-The bootloader and the server application have independent versions. The flash dump establishes which boot code was installed on the sampled board. An update package establishes which boot code was distributed. The [per-release bootloader inventory](csv/Gen2Bootloaders.csv) covers the 18 builds in the [firmware layout index](csv/Gen2FirmwareLayout.csv) and the **17.4.12.22** Test package.
+The bootloader and the server application have independent versions. The flash dump establishes which boot code was installed on the sampled board. An update package establishes which boot code was distributed. The [per-release bootloader inventory](csv/Gen2Bootloaders.csv) covers 33 builds, including the 18 in the [firmware layout index](csv/Gen2FirmwareLayout.csv), [14 intermediate packages](csv/Gen2FlasherTransition.csv) and the **17.4.12.22** Test package.
 
 | Source | Boot components | Evidence |
 | --- | --- | --- |
 | 512 KiB board dump `miniserver_v2.BIN` | RK PreBoot **1.31** and RK Boot **1.32** | Both headers carry build **10.3.9.11**. Two resident copies of RK Boot match byte for byte. |
-| 17 releases from **10.3.11.21** through **17.1.7.27** | RK Flasher **1.51** carrying RK Boot **1.33** | All 17 expanded flasher files are identical. Both headers carry build **10.3.10.30**. |
-| **17.3.12.11** and **17.4.12.22** | No matching flasher record found | Neither package establishes which bootloader a previously updated board runs. |
+| 28 packages from **10.3.11.21** through **17.3.11.10** | RK Flasher **1.51** carrying RK Boot **1.33** | All 28 expanded flasher files are identical. Both headers carry build **10.3.10.30**. |
+| **17.3.11.11**, **17.3.11.12**, **17.3.11.23**, **17.3.12.11**, **17.4.12.22** | No matching flasher record found | These packages do not establish which bootloader a previously updated board runs. |
 
-#### RK Flasher distribution change in 17.3.12.11 and 17.4.12.22
+#### RK Flasher removal in 17.3.11.11
 
-**RK Flasher 1.51 disappears as a separate update record. No replacement bootloader delivery path was identified.** The last sampled package with the flasher is **17.1.7.27**. The first without it is **17.3.12.11**. The **17.4.12.22** Test package keeps the omission. Intermediate packages are unavailable, so the exact first release that dropped it is unknown.
+**[17.3.11.10](https://updatefiles.loxone.com/bin/17031110_8F6AB916DF16FC7733441B8EAE503565.upd) is the last verified Gen2 package with RK Flasher 1.51. The next build, [17.3.11.11](https://updatefiles.loxone.com/bin/17031111_8F6AB916DF16FC7733441B8EAE503565.upd), omits it.** This dates the package change by build number. It does not date deployment to a particular Miniserver.
+
+| Gen2 build | Total records | Under `/update/` | RK Flasher 1.51 | `/sys/firewall.json` |
+| --- | ---: | ---: | --- | --- |
+| 17.3.11.5 | 292 | 209 | Present | Absent |
+| 17.3.11.10 | 292 | 209 | Present | Absent |
+| 17.3.11.11 | 292 | 208 | Absent | Present |
+| 17.3.11.12 | 292 | 208 | Absent | Present |
+| 17.3.11.23 | 292 | 208 | Absent | Present |
+
+The [intermediate inventory](csv/Gen2FlasherTransition.csv) records the source URL, package SHA-256, record counts and expanded server header time for each of 14 downloads. Each record walk consumed the entire file. Each expanded `Miniserver2.bin` identified the same build as its filename and package path. Interpreted as Unix seconds, the **17.3.11.11** header time is **2026-11-12 00:26:44 UTC**. The build identifier is independent of the UTC day. The [Config changelog](https://www.loxone.com/enen/support/changelog-config/) lists **17.3.11.10** and **17.3.11.12**. The intervening Gen2 package is direct evidence even without a separate Config release note.
+
+**What changed between the consecutive builds.** After removing build prefixes, the only path removed was the flasher. The only path added was `/sys/firewall.json`, a 2,075-byte JSON document containing profiles and signal scores. The unchanged total of 292 therefore hides the removal. Of the 208 retained `/update/` records, 204 had identical expanded payloads. The four changed records contain Wallbox Air V2, Wallbox Tree V2 and two `allsvg.lxa` resources. No retained device file took the place of the old flasher.
+
+**Why it changed.** The **17.3.11.12** changelog describes an application firewall, consistent with the new JSON data. It gives no reason for removing RK Flasher. Co-occurrence in the same build does not establish a dependency. The later **17.3.11.23** Wall Display changes cannot date the removal. No replacement bootloader delivery path was identified. The internal behavior of the server image remains unresolved.
+
+##### Comparison with 17.3.12.11 and 17.4.12.22
 
 The [record changes](csv/Gen2FlasherChanges.csv) compare complete paths after removing only the eight-digit build prefix and underscore under `/update/` and `/temp/update/`. Counts retain duplicate paths. A retained path can carry different data. For removals the CSV gives the offset in the earlier package, and for additions the offset in the later one.
 
@@ -122,7 +138,7 @@ The named containers begin with `0xFEEDBEEF` at offset zero and identify their c
 
 The separate **Security** section mentions file transfers between Config and the Miniserver. Neither entry specifies a new Gen2 package format, a replacement flash writer or a change to PreBoot. The [archived update catalog](LoxoneMiniserverNetworking.md#wall-display-and-gen2-update-channels) lists separate products and package locations.
 
-The archive has no **17.3.11.23** Gen2 server package to place the omission at that release. The evidence dates the change only to the interval after **17.1.7.27** and through **17.3.12.11**, with the omission continuing in **17.4.12.22**. The reason remains unknown. The package comparison cannot establish whether installed boards still accept the old flasher or whether the unresolved server image contains another updater.
+The **17.3.11.23** Gen2 package retains the omission already observed in **17.3.11.11**. This distribution change alone cannot establish whether installed boards still accept the old flasher.
 
 #### Board flash and PreBoot 1.31
 
@@ -148,9 +164,9 @@ This trace establishes which flash copy runs. It does not establish which of the
 
 **The distributed files contain zero at both header words. The values written to board flash by the running Gen2 Miniserver remain unknown.** The available evidence covers package extraction and PreBoot's later read. The archive has no capture of the intervening write to `0x48000`.
 
-1. **Distribution.** All 17 sampled releases from **10.3.11.21 through 17.1.7.27** contain a separate record named `/update/NNNNNNNN_3FF18A1F48036E19301A257E2E3B6C3501032A383CB0660456D14F6B44670B84.upd`, where the prefix is the server build. The stored 35,801 bytes expand to the same 57,216-byte RK Flasher **1.51** carrying RK Boot **1.33**. Both components have build **10.3.10.30**. The [version inventory](csv/Gen2Bootloaders.csv) lists record offsets, hashes and both file values. Blank header fields for **17.3.12.11** and **17.4.12.22** indicate an absent record.
+1. **Distribution.** All 28 sampled packages from **10.3.11.21 through 17.3.11.10** contain a separate record named `/update/NNNNNNNN_3FF18A1F48036E19301A257E2E3B6C3501032A383CB0660456D14F6B44670B84.upd`, where the prefix is the server build. The stored 35,801 bytes expand to the same 57,216-byte RK Flasher **1.51** carrying RK Boot **1.33**. Both components have build **10.3.10.30**. The [version inventory](csv/Gen2Bootloaders.csv) lists record offsets, hashes and both file values. Blank header fields for the five sampled builds starting with **17.3.11.11** indicate an absent record.
 2. **Files on disk.** The **10.3.11.21** file extracted from `LXUSER/update` and the **14.4.9.25** file in Config's `SDcard/update` directory each match the expanded record byte for byte. The former is a filesystem copy on the archived card. The latter is a distribution file. Neither records a board flash transaction.
-3. **Staging writer.** No executable routine responsible for copying that file to board flash was identified. Exact byte searches across all 19 expanded server images found none of `/dev/mtd`, `/dev/spidev`, `RK Flasher`, the uppercase filename prefix `3FF18A1F48036E19` or the eight-byte flasher marker/build pair. These searches cannot exclude a writer inside the unresolved server image.
+3. **Staging writer.** No executable routine responsible for copying that file to board flash was identified. Exact byte searches across the original 19 expanded server images found none of `/dev/mtd`, `/dev/spidev`, `RK Flasher`, the uppercase filename prefix `3FF18A1F48036E19` or the eight-byte flasher marker/build pair. These searches cannot exclude a writer inside the unresolved server image.
 4. **Consumer.** PreBoot **1.31 (10.3.9.11)** reads the first 64 bytes at `0x48000` and selects the update by marker and build. A qualifying update causes a read of the entire 98,304-byte staging area, even though the file occupies only 57,216 bytes. In the sole board dump all 98,304 bytes are `0xFF`. The [flasher cleanup](#rk-flasher-151-callers-and-staging-cleanup) targets this entire range. An erased area cannot distinguish a completed update from one never staged.
 
 | Header word | Expanded file offset | Expected board flash offset for a direct copy | File value | Observed during staging |
@@ -184,7 +200,7 @@ The two flash offsets assume the file begins at `0x48000` with no extra prefix. 
 
 ##### RK Flasher 1.51 page programming
 
-**The page writer transmits header `+0x08` unchanged. Whether the installer changes that word before calling the writer remains unknown.** All 17 [matching releases](csv/Gen2Bootloaders.csv) from **10.3.11.21 through 17.1.7.27** contain the same RK Flasher **1.51** and embedded RK Boot **1.33**, both build **10.3.10.30**. The following offsets are relative to the expanded flasher file.
+**The page writer transmits header `+0x08` unchanged. Whether the installer changes that word before calling the writer remains unknown.** All 28 [matching packages](csv/Gen2Bootloaders.csv) from **10.3.11.21 through 17.3.11.10** contain the same RK Flasher **1.51** and embedded RK Boot **1.33**, both build **10.3.10.30**. The following offsets are relative to the expanded flasher file.
 
 | Offset | Observed operation |
 | --- | --- |
@@ -200,7 +216,7 @@ The writer sent 130 full pages and one 64-byte page. The 33,344 data bytes match
 
 ##### RK Flasher 1.51 callers and staging cleanup
 
-**No caller of `+0x2620` was identified in the stored flasher.** The 17 packages from **10.3.11.21 through 17.1.7.27** provide one distinct RK Flasher **1.51** (build **10.3.10.30**). The following table accounts for all eight direct calls to the SPI transfer routine at `+0x2720` in its declared `0x5B40` bytes. Offsets are relative to the flasher entry.
+**No caller of `+0x2620` was identified in the stored flasher.** The 28 packages from **10.3.11.21 through 17.3.11.10** provide one distinct RK Flasher **1.51** (build **10.3.10.30**). The following table accounts for all eight direct calls to the SPI transfer routine at `+0x2720` in its declared `0x5B40` bytes. Offsets are relative to the flasher entry.
 
 | SPI call sites | Operation | Caller evidence |
 | --- | --- | --- |
@@ -212,7 +228,7 @@ The writer sent 130 full pages and one 64-byte page. The 33,344 data bytes match
 
 The scan checked all 5,840 aligned words for direct branches into `[+0x2620, +0x2720)` from outside that range. The preceding instruction at `+0x261C` returns. No ordinary `BR` or `BLR` instruction was found in the stored extent. Neither `0x2620` nor its load address `0x1F002620` occurs as a little-endian 32-bit literal. No `ADR` or `ADRP` followed within eight instructions by a matching unshifted `ADD` identified a pointer into the writer. These checks cover common reference forms and cannot exclude an address computed at runtime.
 
-**Limit of the installation trace.** In RK Flasher **1.51 (10.3.10.30)**, the call at `+0xBD0` targets `+0x1C0`. The AArch64 disassembler did not recognize any of the first four aligned words at that entry in the stored image. All 17 matching packages contain the same bytes. This is a static observation. It establishes neither what executes at runtime nor whether the callee reaches `+0x2620`. In particular, there is no observed value for RK Boot **1.33** header `+0x08` at the point of programming.
+**Limit of the installation trace.** In RK Flasher **1.51 (10.3.10.30)**, the call at `+0xBD0` targets `+0x1C0`. The AArch64 disassembler did not recognize any of the first four aligned words at that entry in the stored image. All 28 matching packages contain the same bytes. This is a static observation. It establishes neither what executes at runtime nor whether the callee reaches `+0x2620`. In particular, there is no observed value for RK Boot **1.33** header `+0x08` at the point of programming.
 
 **If the call returns normally**, the visible code prints `***Success` without testing a return value. An offline replay from `+0xBE0` to the reset routine at `+0xC00`, with simulated ready status and SPI registers, captured `06`, `52 04 80 00`, `06`, `D8 05 00 00`. Under the AT25SF041 datasheet §7.2 these request a 32 KiB erase at `0x48000` and a 64 KiB erase at `0x50000`. Together they cover exactly the `0x18000` bytes PreBoot reads for a staged update. Neither erase overlaps the resident images. The caller proceeds to reset without checking either erase result.
 
@@ -357,7 +373,7 @@ The **17.3.12.11** sizing helper at `0xC600` returns 256 MiB for input sizes bel
 
 **Both readers take a sector number, a destination pointer and a sector count.** The reader does not rank the three firmware copies. The code that chooses the first sector and destination for the firmware load remains unidentified. PreBoot's highest-build rule above applies only to the bootloader in board flash.
 
-The offsets below are hexadecimal byte offsets from the **RK Boot entry**. For **1.32** (build **10.3.9.11**) add `0x18000` or `0x30000` to locate a routine in the board dump. For **1.33** (build **10.3.10.30**) add `0x5D40` to locate it in the expanded RK Flasher **1.51** file. The [release inventory](csv/Gen2Bootloaders.csv) identifies the 17 packages containing that flasher. Neither **17.3.12.11** nor **17.4.12.22** contains a matching flasher record.
+The offsets below are hexadecimal byte offsets from the **RK Boot entry**. For **1.32** (build **10.3.9.11**) add `0x18000` or `0x30000` to locate a routine in the board dump. For **1.33** (build **10.3.10.30**) add `0x5D40` to locate it in the expanded RK Flasher **1.51** file. The [release inventory](csv/Gen2Bootloaders.csv) identifies the 28 packages containing that flasher. Neither **17.3.12.11** nor **17.4.12.22** contains a matching flasher record.
 
 | Function or operation | RK Boot 1.32 | RK Boot 1.33 |
 | --- | --- | --- |
@@ -450,11 +466,11 @@ Both builders clear `0x180` bytes. The header at `P` has type 3, version 1, size
 
 **Root filesystem evidence for 10.3.11.21.** The archived card contains two literal `/dev/mmcblk` matches. These offsets refer to the unzipped DMG container. For GPT 2–6 add `0x010D7200` to obtain the logical SD byte address. At DMG byte `0x4EC5DAA0`, `root=/dev/mmcblk0p` ends with a NUL. The surrounding bytes match RK Boot 1.33 from `+0x7300` through `+0x823F`. The second match at `0x51843466` lies in the packed update record beginning at `0x5183AB04` (expanded length 57,216 bytes) alongside the same UART strings. Neither supplies a partition number. The raw scan found no flattened device tree magic, `bootargs`, `rootfstype=`, `/sbin/init` or `ExecStart=`. This scan cannot exclude content inside packed images.
 
-GPT entries 3–5 are empty in this archive. The `LXUSER` directory listing on GPT 6 contains no identifiable Linux startup tree. A runtime root mount and the Miniserver executable remain unverified. A booted unit's `/proc/self/mountinfo` entry for `/` would identify the mounted root, while `/proc/<pid>/exe` for the running Miniserver would identify its executable. The [bootloader inventory](csv/Gen2Bootloaders.csv) ties 1.33 to the flasher in **10.3.11.21–17.1.7.27**. **17.3.12.11** supplies no matching flasher from which to infer this handoff.
+GPT entries 3–5 are empty in this archive. The `LXUSER` directory listing on GPT 6 contains no identifiable Linux startup tree. A runtime root mount and the Miniserver executable remain unverified. A booted unit's `/proc/self/mountinfo` entry for `/` would identify the mounted root, while `/proc/<pid>/exe` for the running Miniserver would identify its executable. The [bootloader inventory](csv/Gen2Bootloaders.csv) ties 1.33 to the flasher in **10.3.11.21–17.3.11.10**. **17.3.12.11** supplies no matching flasher from which to infer this handoff.
 
 #### RK Boot startup and reset
 
-**RK Boot 1.32 (10.3.9.11)** comes from the board dump. **RK Boot 1.33 (10.3.10.30)** comes from RK Flasher **1.51** in 17 server releases from **10.3.11.21 through 17.1.7.27**. Neither **17.3.12.11** nor **17.4.12.22** supplies that flasher. These observations describe the stored instructions in two loader builds. There is no recorded boot of the archived SD card.
+**RK Boot 1.32 (10.3.9.11)** comes from the board dump. **RK Boot 1.33 (10.3.10.30)** comes from RK Flasher **1.51** in 28 server packages from **10.3.11.21 through 17.3.11.10**. Neither **17.3.12.11** nor **17.4.12.22** supplies that flasher. These observations describe the stored instructions in two loader builds. There is no recorded boot of the archived SD card.
 
 Both builds enter the startup routine, clear working RAM and run initialization calls. An early conditional path can request a reset before reaching `+0x840`. On the path that calls `+0x840`, the very next instruction calls the same reset routine unconditionally. The caller neither tests a return code nor tries another partition 2 address there.
 
