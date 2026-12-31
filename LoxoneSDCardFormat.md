@@ -380,7 +380,7 @@ In **10.0.9.24 – 17.3.12.11**, `CLxFsHardware.Init` first reads LBA 1. It chec
 
 ### Reading a Gen1 archive
 
-Run [parseLoxoneSD.py](Code/parseLoxoneSD.py) from a directory containing `LOXONE_SD.cdr.zip` with member `LOXONE_SD.cdr`. The script prints metadata and absolute allocation ranges. It follows directory and extension links, uses the highest CRC-valid version of each ordinary metadata pair and displays transaction sectors separately. It does not replay pending transactions, extract file contents or write to the image.
+Run [parseLoxoneSD.py](Code/parseLoxoneSD.py) from a directory containing `LOXONE_SD.cdr.zip` with member `LOXONE_SD.cdr`. The script prints metadata and absolute allocation ranges. Its journal listing gives sector numbers, versions and pair sequences for CRC-valid fragments, including stale ones. It follows directory and extension links, uses the highest CRC-valid version of each ordinary metadata pair and displays transaction sectors separately. It does not replay pending transactions, extract file contents or write to the image.
 
 For the archived disk, the reachable tree has **25 directories including the root**, **160 files**, 375 directory extension pairs and 2,400 file extension pairs. An independent scan of the full LXF area found 238 CRC-valid file pairs. The 78 additional pairs were outside the root traversal. A valid checksum establishes neither current membership nor recoverability.
 
@@ -465,7 +465,11 @@ A system record is one 512-byte sector. The header uses little-endian words. For
 | 0x010-0x1FB | Data, depending on the sector type |
 | 0x1FC-0x1FF | CRC32 over sector bytes `0x000–0x1FB` inclusive |
 
-Ordinary metadata uses pairs at even LXF sector `s` and `s + 1`. The version is `(high << 32) | low`, with the **high word first**. Each word individually uses little-endian byte order. Validate each copy independently, then compare versions. A zero link terminates a chain. Transaction sectors have different rules because a transaction can span both halves of a pair.
+Ordinary metadata uses pairs at even LXF sector `s` and `s + 1`. The version is `(high << 32) | low`, with the **high word first**. Each word individually uses little-endian byte order. Validate each copy independently, then compare versions as described below. A zero link terminates a chain. Transaction sectors have different rules because a transaction can span both halves of a pair.
+
+**Choosing a copy for a read.** Across the 21 Gen1 and 14 Config builds (**10.0.9.24–17.3.12.11**), two valid copies with equal nonzero versions selected the even sector. A nonzero version won over zero. For nonzero versions the comparison uses the sign of a 32-bit subtraction of the high words, then of the low words if the high words match. On Gen1 **17.3.12.11**, see `CompareSectorVersion` at `0x30E4D8` and the read branch at `0x30F334`.
+
+The [archive parser](Code/parseLoxoneSD.py) takes the largest unsigned 64-bit value. It agrees on ordinary adjacent versions, including high/low `1/0` versus `0/0xFFFFFFFF`. For an artificial pair with high words zero and low words 1 and `0xFFFFFFFE`, all 35 binaries selected 1 and the parser selects `0xFFFFFFFE`. Preserve both copies when investigating unusually large version gaps. Journal recovery can also discard a newer copy.
 
 The CRC is the value returned by `binascii.crc32(sector[:508])`, stored little-endian. Raw file data has no corresponding per-sector LXF header or CRC.
 
@@ -509,7 +513,7 @@ The extension records initialized here are `LXFE` for files and `LXFC` for direc
 
 On Gen1, `CFileHandle.Open` checks an existing descriptor with `IsDir`, which tests for `LXFD`. A missing file can be created with flag `0x1000`. For an existing file, `(flags & 0x3000) == 0x1000` sets the size to zero and `0x2000` selects a seek to the end. `CFileHandle.Write` requires a descriptor, a filesystem and a nonzero `flags & 3`. The `LoadInfo` flag above does not gate this write. On **17.3.12.11**, see `0x30AE84–0x30AF54` and `0x30B06C–0x30B0B4`.
 
-Each test starts with a 512-byte file, a single 16,384-byte cluster at relative sector 256 and metadata at sector 32. Write four bytes at the indicated zero-based position. Offsets in the last column are absolute within the metadata sector.
+The initial write-only emulation used a 512-byte file and one 16,384-byte cluster at relative sector 256. Its simulated cache used 32 as a placeholder descriptor. On a formatted card sector 32 belongs to the root directory. Write four bytes at the indicated zero-based position. Offsets in the last column are absolute within the metadata sector.
 
 | Position | Data transaction for LXFR | Cached file size (`+0x9C`) and capacity (`+0xA0`) |
 | ---: | --- | --- |
@@ -520,7 +524,37 @@ Each test starts with a 512-byte file, a single 16,384-byte cluster at relative 
 
 **An interior write can shorten the file.** The size passed to `SetFileSize` is the write position plus the requested length. On the failure path, Gen1 **17.3.12.11** saves the allocation result at `0x313F7C`, updates both cached fields and calls `AddTransaction` at `0x313FDC` before returning failure. A larger cached maximum therefore cannot establish that the corresponding data clusters exist.
 
-The offline emulation entered Gen1 at `CFileHandle.Write` with a prepared handle and Config at its filesystem write routine. It ran the size, allocation decision, cluster lookup and partial-sector write logic. The test supplied a cache miss for the data buffer, simulated sector reads, memory and runtime services, and captured transaction requests. In **17.3.12.11** the read, copy and queue calls are `0x313DF0`, `0x313E14`, `0x313E3C` on Gen1 and `0x156496`, `0x1564D0`, `0x1564E0` in Config. The tests establish the bytes submitted for writing. They do not establish persistence after a flush or which Config user actions expose these operations.
+The offline emulation entered Gen1 at `CFileHandle.Write` with a prepared handle and Config at its filesystem write routine. It ran the size, allocation decision, cluster lookup and partial-sector write logic. The test supplied a cache miss for the data buffer, simulated sector reads, memory and runtime services, and captured transaction requests. In **17.3.12.11** the read, copy and queue calls are `0x313DF0`, `0x313E14`, `0x313E3C` on Gen1 and `0x156496`, `0x1564D0`, `0x1564E0` in Config. The following tests continue from the write call through close, flush and a fresh metadata read.
+
+#### What survives a completed flush?
+
+**Both the overwrite and the erroneous size increase survive a successful flush and reload in the sector model.** The result was identical in [all 21 Gen1 builds](csv/LXFRFlushGen1.csv) and [all 14 Config executables](csv/LXFRFlushConfig.csv) from **10.0.9.24 through 17.3.12.11**. A failed allocation can leave a CRC-valid record whose size and stated capacity exceed the space described by its cluster list.
+
+The flush tests used a synthetic file metadata pair at sectors 128 and 129, outside the reserved root cluster. The initial copies had versions 9 and 8. The active transaction used version 10 and journal sector 0. Each run started with the same 512-byte file and one allocated cluster at sector 256. The table shows the order of sector writes requested by the compiled routines, using LXF-relative sector numbers. The two writes to sector 0 publish the pending list and then clear it.
+
+| Four-byte write position | Sector write order | Result after clearing the cache and reading the pair again |
+| ---: | --- | --- |
+| 508 | 0 → 256 → 129 → 0 | New final four bytes, size 512. The close timestamp causes a metadata write even though the length stayed constant. |
+| 20 | 0 → 129 → 256 → 0 | New bytes at 20–23, size 24. Bytes 24–511 remain in the sector beyond the logical end. |
+| 512 | 0 → 129 → 257 → 0 | New first four bytes in sector 257, size 516, capacity 16,384. |
+| 16,384 | 0 → 129 → 0 | Write returned zero. Size 16,388 and capacity 32,768 survived. The second cluster pointer was still zero. No data sector was written. |
+
+The tests executed the binaries against an in-memory sector store. They used the compiled cache lookup, version comparison, transaction, CRC and flush code with simulated device I/O, runtime services and containers. Each run checked the journal and metadata CRCs, discarded the cached pair and read both copies back through the binary's cache routine. It selected sector 129 at version 10. The data checks compared the emitted 512-byte sectors with the expected contents. No physical SD card, controller cache or power-loss behavior was tested.
+
+On Gen1 a write that reaches `WriteFile` sets the handle's dirty flag even when zero bytes are returned. Both `CFileHandle.Flush` and `CFileHandle.Close` can dispatch a dirty handle to the filesystem close routine. It updates the modification timestamp, queues the metadata and calls `Flush`. A repeated request for the same sector with the same buffer pointer, including a null metadata pointer, does not add a second entry. This explains why the unchanged-length case writes data first and the size-changing cases write metadata first. The Config tests invoked the corresponding filesystem close routine explicitly. The timing of that call in individual Config workflows was outside the test.
+
+| Path in 17.3.12.11 | Gen1 binary offset | Config executable offset |
+| --- | --- | --- |
+| Queue routine | `0x312478` | `0x152940` |
+| Close calls flush | `0x3154FC` | `0x153069` |
+| Flush starts | `0x311D70` | `0x154060` |
+| Write pending journal | `0x311ED8` | `0x1541B1` |
+| Write selected metadata copy | `0x312094` | `0x1542E6` |
+| Clear first journal sector | `0x3121E0` | `0x154404` |
+
+Across the sampled versions the Gen1 sector writer calls `CSD.WriteBlock`. The Windows writer uses `SetFilePointer` and `WriteFile`. In **17.3.12.11** the respective call sites are `0x315A54`, `0x156EC6` and `0x156F11`. These downstream calls were traced statically. The two CSVs list the offsets for each version, including alternative sector-write sites within flush.
+
+**A device write error is a separate failure.** In all 35 binaries, returning failure from the simulated sector writer and dropping either the data write at position 508 or the metadata write at position 20 or 16,384 still led to a journal-clear request. An empty journal alone cannot confirm successful storage. The failed-allocation result in the table assumes the subsequent metadata write succeeded.
 
 The [19 expanded Gen2 images](csv/SDGen2.csv) (**10.3.11.21–17.4.12.22**) and [13 available LoxoneFormat executables](csv/SDConfig.csv) (**11.0.4.29–17.3.12.11**) yielded no literal `RFXL`, `FFXL` or `LXFR` byte sequences. This scan cannot rule out computed tags or code inside packaged components. The Gen2 application write path remains unverified.
 
@@ -535,12 +569,12 @@ The following type-specific tables use **payload offsets** from sector byte `0x0
 | 0x084-0x087 | creation timestamp | Creation time in seconds since 2009-01-01. |
 | 0x088-0x08B | modification timestamp | Seconds since 2009-01-01. The close path calls `GetCurDateTimeForFS` and `Flush`. The filesystem also has an explicit `SetFileTime` operation. |
 | 0x08C-0x08F | file size     | Size of the file in bytes |
-| 0x090-0x093 | maximum file size | This is the maximum size, before additional clusters need to be allocated. It is typically – but not necessarily – the file size rounded up to the next 16KiB |
+| 0x090-0x093 | maximum file size | Capacity used for the allocation check, typically rounded up to 16 KiB. After a failed allocation, check actual cluster pointers before relying on this field. |
 | 0x094-0x1EB | cluster list  | 86 little-endian sector numbers pointing to the starts of data clusters. |
 
 ### File extension record
 
-The header link at sector offset `0x0C` points to the next metadata pair. The first 86 data references are in `LXFF`. For a zero-based cluster index `k ≥ 86`, use `divmod(k - 86, 123)` to obtain the extension index and slot. The 16 pairs in one metadata cluster can describe `86 + 15 × 123 = 1,931` clusters, or **30.171875 MiB**. This is a capacity per metadata cluster. Follow the links for longer chains. The 2 GB card has all 15 extension pairs linked even for small files, so use the file size for the logical end of data.
+The header link at sector offset `0x0C` points to the next metadata pair. The first 86 data references are in the primary `LXFF` or `LXFR` record. For a zero-based cluster index `k ≥ 86`, use `divmod(k - 86, 123)` to obtain the extension index and slot. The 16 pairs in one metadata cluster can describe `86 + 15 × 123 = 1,931` clusters, or **30.171875 MiB**. This is a capacity per metadata cluster. Follow the links for longer chains. The 2 GB card has all 15 extension pairs linked even for small files, so use the file size for the logical end of data.
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
@@ -597,7 +631,7 @@ The archived card’s 120,152 clusters reconcile exactly. There are 117,790 free
 
 ### Transaction record
 
-`CLxFsFileSystem.Mount` selects one transaction pair for the archived mode 0. Mode 2 selects 16 pairs. A pair holds up to **196 entries** in two sectors. `AddTransaction` checks the pending count against 195 before adding another entry. The second sector can still contain an older list after the first has been cleared.
+`CLxFsFileSystem.Mount` selects one transaction pair for the archived mode 0. Mode 2 selects 16 pairs. A pair holds up to **196 entries** in two sectors. A new distinct entry arriving with 196 already queued triggers a flush before insertion. The second sector can still contain an older list after the first has been cleared.
 
 | Payload offset | Size | Description |
 | --- | ---: | --- |
@@ -605,12 +639,36 @@ The archived card’s 120,152 clusters reconcile exactly. There are 117,790 free
 | `0x188–0x1E9` | 98 | One byte per reference. `AddTransaction` stores 1 for a non-null buffer and 0 otherwise. `InitTransaction` queues the zero-flag entries for cleanup. |
 | `0x1EA–0x1EB` | 2 | Pair sequence at sector offset `0x1FA`, distinct from the 64-bit version at sector offsets 4 and 8. |
 
+**The terminator can require a second sector.** The following boundaries were tested in all 21 Gen1 and 14 Config builds (**10.0.9.24–17.3.12.11**) by queueing distinct metadata references. Counts below describe the pending journal before any file-sector writes.
+
+| Entries | First sector | Second sector |
+| ---: | --- | --- |
+| 97 | 97 references and a zero | Untouched |
+| 98 | 98 references | Starts with zero |
+| 99 | 98 references | One reference and a zero |
+| 195 | 98 references | 97 references and a zero |
+| 196 | 98 references | 98 references, no room for a terminator |
+
+For an empty queue, `Flush` returns without publishing a journal. With pending entries, flag 1 directs flush to the buffered data sector. Flag 0 directs it to the metadata pair. The list stores references and flags, with no backup of the previous data bytes.
+
 ### Transaction sequence and recovery
 
 In all 21 Gen1 builds, `CreateNewVersion` increments the low word and carries into the high word on wrap. When the low 12 bits of the incremented value equal `0xFFF`, it calls `CreateNewRootOffset`. With only one pair this returns immediately. With multiple pairs it advances cyclically, copies 1,024 bytes, increments the 16-bit sequence and maps `0xFFFF` to 1. This rotates the transaction location. The filesystem’s root directory stays at sector 32.
 
-`CreateRootOffset` examines the first sector of each candidate pair and compares the sequence of records tagged `LXFT`. `InitTransaction` seeds the in-memory version from the selected first sector plus one **before** checking its CRC. It also checks the type, so arbitrary bytes do not necessarily supply a version. On successful initialization `Mount` calls `CreateNewVersion` again before `InitAllocation`. The older account’s prediction of inevitable data loss from a failed CRC was unverified.
+`CreateRootOffset` examines the first sector of each candidate pair and compares the sequence of records tagged `LXFT`. `InitTransaction` seeds the in-memory version from the selected first sector plus one **before** checking its CRC. It also checks the type, so arbitrary bytes do not necessarily supply a version. On successful initialization `Mount` calls `CreateNewVersion` again before `InitAllocation`. A failed CRC alone does not determine which file data survived.
 
-When the journal contains pending entries, the recovery path can call `EraseSector`. This routine checks both metadata copies, their CRCs and the transaction version. `Mount` also has a format-and-retry branch controlled by its arguments. Preserve the original image before attempting recovery. The journal and duplicated metadata do not establish atomic replacement of every file’s data.
+#### Interrupted transactions on Gen1
+
+Across **10.0.9.24–17.3.12.11**, `InitTransaction` collects each zero-flag reference together with the high and low version words from the **first** journal sector. In a synthetic two-sector journal, 97 references followed by zero prevented a stale second list from being read. With 98 references in the first sector, a CRC-valid second sector tagged `LXFT` was processed even when its version was 8 and the first sector's was 10. Cleanup still compared against version 10.
+
+`EraseSector` checks both copies independently. It requests a one-sector erase for **each copy with a bad CRC or a version equal to the pending transaction**. A CRC-valid copy with a different version survives. Both copies can qualify. On **17.3.12.11** the recovery call is at `0x311A34` and the two erase calls are at `0x30E964` and `0x30E9AC`. `CLxFsHardware.EraseSectors` converts the range to inclusive card LBAs and calls `CSD.EraseBlock`, which uses `CSD.WriteBlock`. The [Gen1 trace](csv/LXFRFlushGen1.csv) lists the call sites by build.
+
+Replaying the complete-sector prefixes of the four flush sequences above through Gen1 `InitTransaction` produced the following results in all 21 builds.
+
+* Before sector 129 was written, neither valid metadata copy matched the pending version. Both survived.
+* After sector 129 was written and before the journal was cleared, recovery requested erasure of sector 129. Sector 128 retained the old size. Recovery issued no request to restore overwritten file data.
+* After the final clear, recovery left the new copy alone. This included the enlarged record following allocation failure.
+
+These tests model interruption between complete sector writes and capture erase requests. They do not model torn sectors. `Mount` also has a format-and-retry branch controlled by its arguments. Preserve the original image before attempting recovery.
 
 On the **10.0.9.24 / 10.2.3.26** card, transaction sector 0 has version 1,715 and an empty list. Sector 1 has version 1,705 and still contains references. Concatenating the two lists without stopping at the first zero would revive stale entries.
