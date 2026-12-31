@@ -108,6 +108,8 @@ The [Touch Pure Display Tree](TreeDevices/LoxoneLinkNATTreeTouchPureDisplay.md#s
 
 Both devices acknowledge a duplicate stage without incrementing the completed count again. On execution they write and read back the offered version before sending the success response and requesting reboot. A later version report is needed to confirm activation.
 
+After an interruption, [Touch Pure Display Tree](TreeDevices/LoxoneLinkNATTreeTouchPureDisplay.md#interrupted-updates-and-power-loss) can finish staged files at startup. [Wallbox V2](TreeDevices/LoxoneLinkNATTreeWallboxV2.md#interrupted-updates-and-power-loss) clears its transfer state and checks component versions on a fresh offer.
+
 ### Replies and repairs
 
 The normal 16-byte response (`02`, `04`, `06`, `0C`, `0E`, `10`) carries status at +12 and three zero bytes. Status 1 denotes success and 2 rejection. Image information uses the additional values 3 and 4 above. A zero in the server's pending state means no response yet.

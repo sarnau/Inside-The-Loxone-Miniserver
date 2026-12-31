@@ -76,7 +76,41 @@ The file contains 68-byte records. The stage helper builds one record, while exe
 - **OS 17.1.7.19** adds retry loops with 500 ms waits to the sampled ESP stage and execute paths. **OS 17.1.8.4** adds explicit fallback paths for toggling ESP `CHIP_PU` and requesting a PMIC reset if the system remains running. The CSV's `PowerFallback` marks this code. The last sampled package **17.4.12.17** combines Tree module **17.3.12.2** with OS **17.4.12.14**.
 - Recovery diagnostics are present throughout the OS sample. In **OS 17.3.11.23**, the branch at `0x5FE90` checks the OS record. Status 2 enters staged completion. Status 1 requires the expected version to match the running OS. A pending mismatch, missing OS entry or other status returns to normal boot. Successful recovery can request another reboot. This is a separate startup path from receipt of `0F`.
 
-The offline checks ran 30 handler cases and 12 receiver cases per package. They modeled file operations, status persistence, ESP calls, version storage and the reboot handoff. The OS paths were traced statically. The tests did not power-cycle a display or establish persistence after power loss.
+The offline checks ran 30 handler cases and 12 receiver cases per package. They modeled file operations, status persistence, ESP calls, version storage and the reboot handoff. The staging and reboot paths in the OS were traced statically. The tests did not power-cycle a display or establish persistence after power loss.
+
+### Interrupted updates and power loss
+
+The display has two ways to recover. The OS can finish staged work during startup, before another Tree offer. If the Miniserver offers the package again, the Tree module checks individual files. Neither path restores a partially received `07` stream at its last byte. The [recovery traces](../../csv/TreeEERecoveryDisplay.csv) cover all 16 packages, **17.1.6.26–17.4.12.17**, with 15 distinct OS images and 15 distinct Tree modules.
+
+#### What startup can finish
+
+In **OS 17.1.6.26–17.4.12.14**, startup reads `/OtauStatus.bin` as a nonempty sequence of whole 68-byte records. A missing file, invalid length, failed read or missing `/TouchPureDisplayOS.bin` record leaves startup on the normal boot path. The OS entry controls whether the other staged entries run.
+
+| OS record | Result |
+| --- | --- |
+| 1, pending, running OS version differs | Continue normal boot without executing staged entries |
+| 1, pending, running OS version matches | Process other status-2 entries. With none, leave the OS pending and continue boot |
+| 2, staged | Process staged entries without the pending-version test. The OS itself counts as work even if it is the only entry |
+| 3, completed, or other value | Continue normal boot |
+
+The loop skips pending and completed entries. For a staged module or resource it checks the expanded data against the length and CRC at +8 and +12. If `path.new` opens, the CRC must match and the rename must succeed. If it cannot open `path.new`, it checks the final file instead. This handles a cut **after rename but before recording completion**. A bad CRC in an available `.new` file takes the error path without trying the final file.
+
+Each successful non-OS entry gets a status-3 write attempt immediately. A failure allows later entries to run but prevents the final OS completion and recovery reboot. With work counted and no recorded error, startup requests status 3 for the OS last and calls `DoReboot`. In **OS 17.3.11.23**, `0x5F2A0` finds a record by path, seeks back, writes 68 bytes and checks the flush. The callers at `0x600F0` and `0x5FEE4` do not test a return value. A reboot alone cannot confirm that those writes survived.
+
+**Wi-Fi has a separate recovery path.** A matching ESP version advances the record without a transfer or rename. A different version requires a valid Wi-Fi `.new` file, `StageEspUpdate` and `ExecEspUpdate`. After both succeed the OS calls rename but ignores its result and advances the record even on rename failure. A failed version query, CRC check or ESP operation counts as an error. **OS 17.1.6.26** makes one query in the staged Wi-Fi branch. **17.1.7.19–17.4.12.14** reuse a known version and try up to three queries there if it is unknown. These counts exclude earlier startup queries.
+
+#### What a fresh Tree offer can reuse
+
+With an empty receiver state, replaying `0D` or `0F` gave status 2 in **Tree 17.1.6.18–17.1.8.3** and no response in **17.2.8.10–17.3.12.2**. Offer the package and image information again. In every sampled module the image check made these decisions with matching image metadata.
+
+| State at the next offer | Decision |
+| --- | --- |
+| Final module file matches expanded size and CRC, status still 2 | Update the record to 3 and return 4, skipping transfer |
+| Final module file has the wrong length, valid `.new` and status 2 | Return 4 and preserve the staged file for execution |
+| Same case with short or corrupt `.new`, or status 1 | Open the temporary file with `wb` and return 3 for a fresh transfer |
+| Staged Wi-Fi file passes size and CRC | Return 4 if the ESP version also matches, otherwise restart transfer with 3 |
+
+The CSV records 19 startup cases, seven image checks and two empty-state requests per package. Startup columns list calls in order. `C` checks CRC, `R` renames, `Q` queries the ESP, `S` stages it, `E` executes it, digits identify record write attempts (OS is 0), and `B` requests reboot. Blank means none of those calls. `mixed` uses a bad file followed by a good one. `Offer_` columns start with the decision, followed by `C` for CRC, `W` for opening for overwrite or `U` for a status update. The offline runs used synthetic records and modeled file, CRC and ESP services. They start at the OS status test or Tree handler. They cannot establish which OS boots after an interrupted flash write or guarantee power-loss durability.
 
 ## Firmware 17.3.11.18
 

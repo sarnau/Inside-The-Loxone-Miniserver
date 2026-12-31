@@ -61,6 +61,30 @@ In **17.3.12.3**, the notification at `0x11B80` includes ISO 15118 and IEC 61851
 
 Offline receiver tests covered 14 cases per build and four additional deferred-write cases in **17.3.12.3**. The application stage ran directly. QCA finalization, flash programming, version storage, outgoing replies and reboot were modeled or intercepted. No physical charging session, flash persistence or post-reset activation was tested.
 
+### Interrupted updates and power loss
+
+In all [six application images](../../csv/TreeEERecoveryWallbox.csv), startup clears the EE receiver and active image context. The zero-fill loop at `0x434` covers both addresses in each build. Replaying `0D` and `0F` with an empty context produced `0E 02` and `10 02` respectively. Duplicate-stage success therefore depends on a live session. After restart the sender needs a fresh offer and image decisions. No saved chunk position was found in these paths.
+
+| Firmware | Handling of a repeated package offer |
+| --- | --- |
+| **17.1.9.2, 17.3.9.14** | Clear the image context. The offer callback has no older-package test |
+| **17.3.9.30, 17.3.11.6, 17.3.11.23** | Clear the context and reject a package version below the version read from branding. Equality passes this check |
+| **17.3.12.3** | Same version check. A new offer also clears the pending application header flag before checking the version |
+
+#### Which images need retransmission
+
+All six builds decide independently for each valid image offer. The application check reads the running image header at `+0x300`, version word `+0x30C`. QCA firmware and PIB use separate metadata queries (selectors 0 and 1). If the available version is at least the offered image version, the handler returns 4 and the receiver counts that image without retransmission. A newer image or unavailable QCA metadata leads to transfer initialization, returning 3 on success or 2 on failure. A previous QCA stage acknowledgement alone cannot predict the next decision.
+
+The package version is separate. In every build the branding callbacks use key `0x4210`. The write wrapper calls the storage routine and returns zero. The receiver then checks readback before acknowledging execute. The read wrapper supplies the branding version as a default. In **17.3.12.3** these wrappers are at `0x1FB08` and `0x1FB22`. A cut after programming but before readback or the reply can leave the sender uncertain. Check the reported version and the new image decisions after reconnecting.
+
+For example, the **17.3.12.3** application header already says **17.3.12.3** while the [first offer](../LoxoneLinkNATTreeLargeUpdate.md#wallbox-prerequisite-stage) targets **17.3.12.1**. If that application starts and the device reports **17.3.12.1**, Gen1 **17.3.12.11** selects the full offer. The application can then return 4 while the two QCA images are checked separately.
+
+#### Power loss around the application write
+
+**17.1.9.2–17.3.11.23** have no deferred header step in execute. **17.3.12.3** retains 32 bytes at RAM `0x2400BD48` with a pending flag at `0x2400BD68`. The offset calculation at `0x1F468` subtracts the base read at `0x08000204` from `0x08020300`. With base `0x08020000` this selects image offset `+0x300`, including the `0xFEEDBEEF` marker and application version. Startup clears both the buffer and flag. A cut before execute loses the retained bytes even if other blocks reached flash. An old `0F` cannot reconstruct them. A cut after the deferred write can precede the package version update.
+
+The CSV gives image-relative code offsets and absolute RAM addresses. Startup ranges and version decisions were traced statically. The empty-state replies were emulated. These application images do not establish bootloader selection, rollback, QCA persistence or the outcome of a power cut during erase or programming. No hardware power cuts were performed.
+
 ## Firmware 17.3.12.3
 
 Config 17.3.12.11 record 168 contains a separate application. Its callback table is at `0x57AF8`. The receive callback at `0xF516` delegates to `0x1E5F8`, which selects digital event `0x80`, analog event `0x82` and event `0xD0` among others. Like [WallboxTree](LoxoneLinkNATTreeWallbox.md) it tests the analog index against zero.
