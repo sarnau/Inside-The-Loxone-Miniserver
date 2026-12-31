@@ -1,5 +1,7 @@
 # Tree Devices
 
+[Large firmware update support](LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) is confirmed for Touch Pure Display Tree and Wallbox V2. The individual pages list the sampled firmware versions and callback results.
+
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
 
 [Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](../csv/TreeMiniserverEvidence.csv)

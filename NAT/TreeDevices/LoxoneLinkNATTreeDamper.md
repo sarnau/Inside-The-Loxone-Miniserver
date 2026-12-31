@@ -47,3 +47,13 @@ In **17.3.12.11** the analog output options (`0x624E64`, resources 15315–15318
 Config **10.0.9.24** is the earliest sampled executable containing `CControlObjectTreeDamper`.
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+**17.4.12.16** (SHA-256 `bbb4c800…`) checks `0xEE` at `0x33a4`. The check returns a Boolean. No large-update receiver was identified.
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.7.25, 10.3.11.11, 10.5.3.10, 12.0.3.6, 16.1.9.4
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

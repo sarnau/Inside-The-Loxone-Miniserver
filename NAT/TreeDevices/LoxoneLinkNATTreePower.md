@@ -40,3 +40,11 @@ Config **11.0.4.29** is the earliest sampled executable containing `CControlObje
 | 11.0.4.29 | 1841 | 33553 | Maximum charging current in A |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.2.1.9, 10.3.11.11, 10.3.11.25
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

@@ -21,7 +21,7 @@ Versions in this chapter are observations from the available builds. An arrow gi
 | TreeBase 11.1.7.28, Nano Motor Controller 11.1.7.29 → 12.2.11.22, Touch 11.1.7.6 → 12.4.3.10 | The gateway already handles EF and F3 in 11.1.7.28. Both endpoint comparisons add an EF dispatch alongside F3 and a separate A2 case. | Decode the inner command before choosing a payload layout. |
 | Ceiling Spot WW 10.3.11.11 → 13.3.1.15, TreeBase 11.1.7.28 → 13.3.1.24 | A device checks the master and the gateway answers locally. | Look on the physical Tree branch for 110FF021 and 112FF022. |
 | WDLight 14.4.8.24 → 17.3.9.29 | The receive path changes how it records broadcast activity while waiting for the master. | A frame can affect local state even when its command and payload are unchanged. |
-| PowerUnit 13.1.10.18 → 17.2.8.27, Wallbox 14.3.8.3 → 17.3.10.8, WDLight 14.4.8.24 → 17.3.9.29, TouchFlex index 233 13.3.1.16 → 17.3.11.4 | Both fragmented receive paths gain EE alongside EF and F3. | Preserve EE as a distinct inner command. The first matching image here predates 17.3. |
+| PowerUnit 13.1.10.18 → 17.2.8.27, Wallbox 14.3.8.3 → 17.3.10.8, WDLight 14.4.8.24 → 17.3.9.29, TouchFlex index 233 13.3.1.16 → 17.3.11.4 | Both fragmented receive paths gain EE alongside EF and F3. | All four standalone receivers leave the [EE callback](LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) zero. Wallbox V2 has a separate implementation. |
 | Touch Pure Display Tree module 17.3.11.18 | The module names the EE handler and its operations. Its two dispatchers include EE and F3 with no EF case. | Select the large-update layout below only for the corresponding message family. |
 
 ## Earlier changes in the local archive

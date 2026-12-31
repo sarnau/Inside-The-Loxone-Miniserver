@@ -2,6 +2,33 @@
 
 **Both directions use fragmented `0xEE`.** The Miniserver offers a package, asks which images each target needs, transfers those images in chunks, verifies and stages each image, then requests execution. A device can request individual missing 64-byte fragments. The [EF/F3 page updater](LoxoneLinkNATTreeFirmwareUpdate.md) uses different framing, CRCs and replies.
 
+## Which devices implement 0xEE?
+
+Two Tree families have a confirmed receiver in the archive. Both have code for all nine requests, including verification, staging and execution. This finding concerns firmware support. No physical update was attempted.
+
+| Family | Firmware tested | How the request reaches the receiver |
+| --- | --- | --- |
+| [Touch Pure Display Tree](TreeDevices/LoxoneLinkNATTreeTouchPureDisplay.md#large-firmware-updates) | **17.1.6.18–17.3.12.2**, 15 distinct modules in 16 packages | Both receive paths load the relocated entry for `LargeUpdateDevice_OnReceiveUpdatePacket`. |
+| [Wallbox V2](TreeDevices/LoxoneLinkNATTreeWallboxV2.md#large-firmware-updates) | **17.1.9.2–17.3.12.3**, six images | Startup copies an initialized function pointer from flash into RAM. The wrapper follows that pointer. |
+
+For every [package](../csv/TreeEEPackages.csv), `EECompare` gives the two command checks. `ReceiverLoad` gives the display's relocation loads or the Wallbox calls into the wrapper. Offline ARM tests modeled the display's local identity and entered the relocated receiver. Thumb tests ran the Wallbox startup data copy and initializer before entering the wrapper. All **198 dispatch checks** reached the expected operation case and stopped there. Repeated packages count separately. The [Gen1 sender](../csv/TreeEEServers.csv) independently selects these two products.
+
+### Standalone images
+
+The [per-image survey](../csv/TreeEEDevices.csv) distinguishes three outcomes among 317 standalone Tree endpoints. The 14 additional product `0x13` candidates all lack a matched dispatcher and are excluded from these counts.
+
+| Result | Images | Interpretation |
+| --- | ---: | --- |
+| Null callback | 45 | Both dispatch paths reach a wrapper, but the initialized callback is zero. |
+| Command check | 7 | A Boolean check recognizes `0xEE`. No matching receive wrapper or nine-operation handler was found. |
+| No matched dispatcher | 265 | No matching command dispatch was identified. This alone cannot exclude another implementation. |
+
+For each of the 45 wrappers, the startup routine at file offset `0x26A` clears the range `[ZeroStart, ZeroEnd)`. The initializer calls a getter for a RAM table and saves its address in `TablePointer`. The wrapper reads that pointer and tests the first word of the table (`Slot`). `Callback` in the CSV is the indirect branch instruction's file offset. It does **not** give a target address.
+
+The tests started with nonzero bytes in the pointer and slot, ran the zeroing routine and initializer, and verified the stored table address and zero first word. Both receive paths reached the wrapper and returned before the indirect branch in all 45 images. A separate control with a simulated nonzero slot reached the branch with the original payload pointer. The table address has a single literal reference in each image, in the getter. No later registration was identified. These tests cover the observed initialization sequence, without assuming the slot can never change at runtime.
+
+For example, [PowerUnit **17.2.8.27**](TreeDevices/LoxoneLinkNATTreePowerUnit.md#large-firmware-updates) calls `0x7A60` from `0x68F4`. The getter at `0x7A58` returns `0x20002F50`, inside the cleared range `0x2000030C–0x200034BF`. The wrapper at `0x7A7C` therefore skips `BLX` at `0x7A88`. Likewise, [Wallbox **17.3.10.8**](TreeDevices/LoxoneLinkNATTreeWallbox.md#large-firmware-updates) leaves `0x20008FC4` zero. The V2 firmware for the same product ID uses an initialized callback instead.
+
 ## Version history
 
 | Firmware in the archive | Evidence |
@@ -124,5 +151,5 @@ These are selected messages. The first page CRC is `64E60BB2`, the first chunk C
 
 - [Gen1 application offsets and checks](../csv/TreeEEServers.csv) cover 21 distinct applications. Each of the four positive builds passed nine offline ARM builder checks and twelve reply-handler checks, including both zero-mask CRC cases. The tests modeled memory copies, source data and logging and stopped before transport. They do not measure physical timing.
 - [Package and module evidence](../csv/TreeEEPackages.csv) covers 22 distinct Tree packages from 19 builds, with 21 distinct receiver binaries. All 608 stored CRCs and 608 expanded CRCs matched. Offsets are relative to the extracted module, including the display module prefix. `Selectors` maps each request to its case. Display **17.3.11.18** builds ordinary replies at `0x22A10` and chunk replies at `0x22B60`. For Wallbox **17.3.12.3**, initialization at `0x4AE38` obtains the table at `0x24000384`. Startup copies its first pointer from file offset `0x65678`. The callback at `0x4AE88` therefore reaches `0x5324C`, with the matching dispatch table at `0x532A0`.
-- [Standalone device survey](../csv/TreeEEDevices.csv) covers 317 endpoint images and 14 product `0x13` candidates. In 45 images across 17 product IDs the paired EE comparisons lead to indirect callbacks. This alone establishes dispatch, not installation support. Blank offsets mean the signature did not match.
+- [Standalone device survey](../csv/TreeEEDevices.csv) covers 317 endpoint images and 14 product `0x13` candidates. The 45 null callbacks span 17 product IDs. See [the callback traces](#which-devices-implement-0xee) for the distinction between command recognition and an installed receiver.
 - [Gen2 image survey](../csv/TreeEEGen2.csv) covers 33 builds from **10.3.11.21** through **17.4.12.22**. No plaintext match for the four named routines was found. The Gen2 application remains unlocated. Gen2 sender policy, physical installation and live bus timing remain unverified.

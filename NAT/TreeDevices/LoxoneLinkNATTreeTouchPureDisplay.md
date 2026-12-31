@@ -4,6 +4,27 @@
 
 The nine request cases appear in **17.1.6.18** through **17.3.12.2**. In **17.3.11.18** the receive handler is at ELF offset `0x22C78`, with ordinary and chunk reply builders at `0x229CC` and `0x22B1C`. Add 68 bytes for the file offsets in the [package table](../../csv/TreeEEPackages.csv). The display can skip current images and request individual missing fragments. See [0xEE transaction and payloads](../LoxoneLinkNATTreeLargeUpdate.md).
 
+Both fragmented paths resolve through the ELF relocation for `LargeUpdateDevice_OnReceiveUpdatePacket`. All nine operations reached their expected cases in simulation. These offsets include the 68-byte prefix. The same **17.3.11.11** module occurs in two packages. See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee).
+
+| Package | Module firmware | EE comparisons | Receiver |
+| --- | --- | --- | --- |
+| 17.1.6.26 | 17.1.6.18 | `0x1ea94 0x1f338` | `0x20318` |
+| 17.1.7.19 | 17.1.7.19 | `0x1dbdc 0x1e480` | `0x1f3d8` |
+| 17.1.7.27 | 17.1.7.27 | `0x1f4ac 0x1fd50` | `0x20d30` |
+| 17.1.8.4 | 17.1.8.3 | `0x1f6ec 0x1ff90` | `0x20f70` |
+| 17.2.8.10 | 17.2.8.10 | `0x1e570 0x1ee14` | `0x1fd6c` |
+| 17.2.8.21 | 17.2.8.21 | `0x1f204 0x1faa8` | `0x20a00` |
+| 17.2.8.26 | 17.2.8.26 | `0x1e6b8 0x1ef5c` | `0x1feb4` |
+| 17.3.9.3 | 17.3.9.3 | `0x1e8d8 0x1f17c` | `0x200d4` |
+| 17.3.9.28 | 17.3.9.24 | `0x1ec70 0x1f514` | `0x2046c` |
+| 17.3.10.16 | 17.3.10.13 | `0x1f448 0x1fcec` | `0x20c44` |
+| 17.3.11.5 | 17.3.10.28 | `0x1f900 0x201a4` | `0x210fc` |
+| 17.3.11.9 | 17.3.11.6 | `0x1faf0 0x20394` | `0x212ec` |
+| 17.3.11.11 | 17.3.11.11 | `0x214c8 0x21d6c` | `0x22cc4` |
+| 17.3.11.12 | 17.3.11.11 | `0x214c8 0x21d6c` | `0x22cc4` |
+| 17.3.11.23 | 17.3.11.18 | `0x214c0 0x21d64` | `0x22cbc` |
+| 17.4.12.17 | 17.3.12.2 | `0x1ff50 0x2079c` | `0x21548` |
+
 ## Firmware 17.3.11.18
 
 Config 17.3.12.11 record 193 bundles this module as `TouchPureDisplayTree.mo` in package 17.3.11.23. Addresses below are ELF symbol values. The extracted member has a 68-byte prefix.

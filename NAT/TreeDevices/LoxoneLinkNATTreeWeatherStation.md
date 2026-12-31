@@ -147,3 +147,11 @@ All five sampled Tree builds configure a timer reload of 1000 and load 500 for t
 | 16.2.12.18 | `0x17E6` | `0x183C` | `0x1872` | `0x188C` |
 
 Offsets locate the immediate loads in each device image. Each 500 is written to `0x4000003C`. The nominal duty is inferred from firmware, without an electrical measurement. See the [paired Air and Tree inventory](../../csv/WeatherStationFirmware.csv) for the image hashes and package versions.
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.7.25, 10.3.11.11, 11.1.7.8, 11.2.12.2, 16.2.12.18, 17.4.12.15
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

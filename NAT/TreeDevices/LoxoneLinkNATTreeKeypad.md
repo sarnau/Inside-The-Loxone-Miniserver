@@ -91,3 +91,11 @@ The table gives device code offsets for the low-nibble dispatch, each pattern an
 | 16.1.8.5 | `0x96EC` | `0xA8C0` | `0xA918` | `0xAD18` | `0xA994` | `0xB018` |
 | 16.3.3.23 | `0x9B08` | `0xAE40` | `0xAE98` | `0xB298` | `0xAF14` | `0xB598` |
 | 17.3.9.16 | `0x9DCC` | `0xB104` | `0xB15C` | `0xB55C` | `0xB1D8` | `0xB85C` |
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.7.25, 10.2.2.28, 10.3.9.17, 10.3.11.11, 10.5.3.18, 11.1.7.15, 11.2.10.27, 12.4.1.21, 14.3.8.7, 15.6.5.9, 16.1.8.5, 16.3.3.23, 17.1.8.6, 17.2.8.26, 17.3.9.16, 17.4.12.14
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

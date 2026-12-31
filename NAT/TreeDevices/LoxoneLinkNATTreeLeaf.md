@@ -65,3 +65,13 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 10.0.9.24 | 1360 | 28898 | Offset Duration |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+**17.4.12.16** (SHA-256 `8d11ef92…`) checks `0xEE` at `0x4724`. The check returns a Boolean. No large-update receiver was identified.
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.7.25, 10.0.9.12, 10.3.11.11, 15.5.3.13
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

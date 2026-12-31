@@ -75,3 +75,11 @@ The first guard matches the fragment CRC failure checks in [Touch Pure Display 1
 | Device firmware | Reassembler | Return 4 | Skip callback | Nonzero guard path |
 |---|---|---|---|---|
 | 17.1.8.20 | `0x6D10` | `0x6DCA` | `0x7AF4` | +3 → `0xE4A` |
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 17.1.8.20
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

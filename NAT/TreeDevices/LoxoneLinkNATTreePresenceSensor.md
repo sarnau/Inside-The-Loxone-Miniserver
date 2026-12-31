@@ -63,3 +63,13 @@ Config **11.0.4.29** is the earliest sampled executable containing `CControlObje
 | 12.0.2.24 | 1969 | 62494 | Presence duration without motion |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.3.7.30, 10.5.2.19, 10.5.4.21, 11.1.9.1, 11.2.12.11, 12.4.1.31, 14.4.8.9, 15.0.5.21, 15.6.4.9, 16.1.7.8, 17.1.5.12, 17.4.12.14
+
+The `0xEE` comparison at `0x24D6` in **17.4.12.14** checks a buffer index, independently of the fragmented command.
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

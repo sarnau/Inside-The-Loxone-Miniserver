@@ -70,3 +70,13 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 17.1.6.30 | 1483 | 11833 | Automatic start position detection |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+**17.4.12.14** (SHA-256 `cfdf7532…`) checks `0xEE` at `0xacd6`. The check returns a Boolean. No large-update receiver was identified.
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.9.19, 10.2.2.12, 10.3.11.8, 10.3.11.18, 12.2.9.10, 13.3.3.14, 14.4.8.18, 15.0.3.25, 15.1.7.4, 15.5.3.11, 15.5.3.12, 16.1.7.8, 16.3.2.10, 17.1.6.9, 17.4.12.14 (`372fd824…`)
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

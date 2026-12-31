@@ -40,3 +40,11 @@ Config **13.0.7.26** is the earliest sampled executable containing `CControlObje
 | 17.1.6.30 | 3233 | 18054 | Transmission cycle |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 12.4.4.19, 13.1.10.27, 15.0.4.17, 16.1.8.28, 16.3.3.2, 17.4.12.14
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

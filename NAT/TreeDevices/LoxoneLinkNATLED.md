@@ -153,3 +153,17 @@ The seven fixed-layout writers use 24-byte revision 1 records in **17.3.12.11**.
 In **17.3.12.11** the analog-output property menu (`0x624E64`) distinguishes retain, on, off and an explicit value. In the fixed percentage fields, 101 means retain. The `0x8B` group selector is a separate identifier. Status LED suppression and brightness values should be decoded independently.
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- `0x8007` · 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15
+- `0x8008` · 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 17.4.12.15
+- `0x800e` · 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 13.3.1.15, 17.4.12.15
+- `0x800f` · 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 17.4.12.15
+- `0x8011` · 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15, 17.4.12.15
+- `0x8016` · 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15, 17.1.5.27, 17.4.12.15
+- `0x8017` · 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 13.3.1.15
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

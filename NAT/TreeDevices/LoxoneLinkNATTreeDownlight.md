@@ -53,3 +53,19 @@ The first guard matches the fragment CRC failure checks in [Touch Pure Display 1
 |---|---|---|---|---|
 | 16.3.2.25 | `0x1718` | `0x17D2` | `0x2274` | +3 → `0xBF76` |
 | 17.3.9.29 | `0x6D2C` | `0x6DE6` | `0x78B0` | +3 → `0x432C` |
+
+## Large firmware updates
+
+**No active `0xEE` receiver found.** Startup clears the callback slot. The initializer stores its address and leaves the function pointer zero. Both fragmented receive paths returned at the null check in offline tests.
+
+| Firmware | SHA-256 prefix | Initializer | Receive wrapper | Empty RAM slot |
+| --- | --- | --- | --- | --- |
+| 17.2.9.7 | `7ad9f3cb` | `0x8708` | `0x8724` | `0x20005d10` |
+| 17.3.9.29 | `724d9ac4` | `0x88c0` | `0x88dc` | `0x20005d28` |
+| 17.4.12.22 | `c45fd3dc` | `0x65d4` | `0x65f0` | `0x20005cf0` |
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 16.3.2.25
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

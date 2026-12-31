@@ -453,7 +453,7 @@ There is a second way for an extension to detect that the bus is not working, by
 
 ### Firmware update
 
-The table describes fragmented `0xF3` as used by Touch **11.1.7.6**. Gen1 **10.2.3.26–17.3.12.11** selects `0xEF` for hardware revisions above 1 in the ordinary page updater. Insert the revision and three zero bytes at +8 and increase the request length by four. Verification replies retain the F3 layout. See [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). PowerUnit **17.2.8.27** recognizes all three commands. In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeLargeUpdate.md) `0xEE` carries the subcommand before the length.
+The table describes fragmented `0xF3` as used by Touch **11.1.7.6**. Gen1 **10.2.3.26–17.3.12.11** selects `0xEF` for hardware revisions above 1 in the ordinary page updater. Insert the revision and three zero bytes at +8 and increase the request length by four. Verification replies retain the F3 layout. See [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md). PowerUnit **17.2.8.27** recognizes all three commands but its [EE callback remains zero](TreeDevices/LoxoneLinkNATTreePowerUnit.md#large-firmware-updates). In Touch Pure Display Tree **17.3.11.18**, the [large update command](LoxoneLinkNATTreeLargeUpdate.md) `0xEE` carries the subcommand before the length.
 
 | Offset  | Size    | Description |
 | ------- | ------- | ----------- |

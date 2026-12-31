@@ -144,3 +144,13 @@ These offsets identify internal tuning paths. The selector in byte 17 remains 0�
 | 12.4.2.24 | `0x179A` | `0x179E` | `0x17DA` | `0x17F6` |
 
 **17.1.4.9** checks the material against 3 at `0xAF8E`. The table at `0xAF98` sends 0, 2 and 3 to `0xAFAC`. Only 1 (wood) goes to `0xB0B0`, where thickness selects the 1–10, 11–20 or 21–30 mm path. Larger selector values leave this routine at `0xB0AA`. Config **17.3.12.11** contains both this variant and **12.4.2.24**, so the Config version alone cannot identify the tuning behaviour.
+
+## Large firmware updates
+
+**17.4.12.16** (SHA-256 `debe0993…`) checks `0xEE` at `0xd688`. The check returns a Boolean. No large-update receiver was identified.
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.7.25, 10.3.11.14, 10.5.3.24, 10.5.4.20, 11.3.1.19, 12.4.2.24, 17.1.4.9, 17.4.12.14
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

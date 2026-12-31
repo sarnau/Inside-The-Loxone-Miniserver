@@ -99,3 +99,13 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 11.0.4.29 | 1073 | 11810 | Switch off status LEDs |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+**17.4.12.17** (SHA-256 `59511b9e…`) checks `0xEE` at `0x4bfe` and `0x4ce6`. The check returns a Boolean. No large-update receiver was identified.
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.7.25, 10.2.2.20, 10.3.11.8, 10.3.11.11, 12.4.6.24, 13.3.3.15, 15.0.4.22, 15.2.9.11
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

@@ -69,3 +69,11 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 11.0.4.29 | 1431 | 62198 | Overrun time motion |
 
 [Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 10.0.8.20, 10.2.1.25, 10.3.11.8, 10.3.11.11, 10.5.3.25, 10.5.4.6, 12.3.12.17, 13.3.1.15, 15.1.6.18, 17.4.12.14
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

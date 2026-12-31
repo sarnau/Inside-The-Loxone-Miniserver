@@ -4,6 +4,17 @@
 
 Gen1 **17.3.12.11** selects this path for product `0x8023` at hardware revision 2. All six sampled V2 applications from **17.1.9.2** through **17.3.12.3** initialize a large-update callback. In **17.3.12.3** the wrapper at `0x4AE68` reaches `0x5324C`. The package carries a [prerequisite stage](../LoxoneLinkNATTreeLargeUpdate.md#wallbox-prerequisite-stage) at **17.3.12.1** after the first image. See [0xEE transaction and payloads](../LoxoneLinkNATTreeLargeUpdate.md).
 
+The startup copy and initializer installed a nonzero callback in each image. The wrapper reached the receiver for all nine `0xEE` operations in simulation. The [original Wallbox](LoxoneLinkNATTreeWallbox.md#large-firmware-updates) leaves the slot empty. See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee).
+
+| Firmware | RAM slot | Wrapper | Receiver |
+| --- | --- | --- | --- |
+| 17.1.9.2 | `0x240001e0` | `0x61b60` | `0x6b3e0` |
+| 17.3.9.14 | `0x240001d4` | `0x73fa8` | `0x7dc48` |
+| 17.3.9.30 | `0x240001c0` | `0x47480` | `0x4fb08` |
+| 17.3.11.6 | `0x24000460` | `0x496a8` | `0x51a2c` |
+| 17.3.11.23 | `0x24000384` | `0x4a9c8` | `0x52dc4` |
+| 17.3.12.3 | `0x24000384` | `0x4ae68` | `0x5324c` |
+
 ## Firmware 17.3.12.3
 
 Config 17.3.12.11 record 168 contains a separate application. Its callback table is at `0x57AF8`. The receive callback at `0xF516` delegates to `0x1E5F8`, which selects digital event `0x80`, analog event `0x82` and event `0xD0` among others. Like [WallboxTree](LoxoneLinkNATTreeWallbox.md) it tests the analog index against zero.

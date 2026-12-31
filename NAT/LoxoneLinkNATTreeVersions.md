@@ -15,7 +15,7 @@ Config **17.3.12.11** contains multiple firmware generations. Each cell gives th
 | M | Device constructs a master request and tests for a reply near discovery dispatch. |
 | A2 | A comparison with `0xA2` near `0x94` in the receive path. |
 | EF | Comparisons with `0xEF` and `0xF3` in the same dispatch sequence. |
-| EE | Two matching fragmented dispatch sequences for `0xEE`, `0xEF` and `0xF3`. |
+| EE | Two matching fragmented dispatch sequences for `0xEE`, `0xEF` and `0xF3`. The [callback trace](LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) determines whether a receiver is installed. |
 | · | None of these instruction patterns matched. Different compilers can produce different code. |
 | — | No direct comparison image. |
 

@@ -96,3 +96,11 @@ The first guard matches the fragment CRC failure checks in [Touch Pure Display 1
 | 16.1.10.17 | `0xCB7C` | `0xCC36` | `0xD964` | +3 → `0x1C88` |
 | 17.1.6.19 | `0xEC98` | `0xED52` | `0xFA80` | +3 → `0x216E` |
 | 17.3.10.14 | `0xDD80` | `0xDE3A` | `0xEB68` | +3 → `0x17D8` |
+
+## Large firmware updates
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 16.1.8.22, 16.1.10.17, 17.1.6.19, 17.1.7.6, 17.1.8.18, 17.3.10.9, 17.3.10.14
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).

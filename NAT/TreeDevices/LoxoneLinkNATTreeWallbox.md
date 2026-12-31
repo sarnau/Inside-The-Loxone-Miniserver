@@ -83,3 +83,20 @@ The first guard matches the fragment CRC failure checks in [Touch Pure Display 1
 | 17.1.6.19 | `0x11E88` | `0x11F42` | `0x12C6C` | +3 → `0x7A66` |
 | 17.1.7.20 | `0x11ED0` | `0x11F8A` | `0x12CB4` | +3 → `0x7AC6` |
 | 17.3.10.8 | `0x12028` | `0x120E2` | `0x12E38` | +3 → `0x7C1E` |
+
+## Large firmware updates
+
+**No active `0xEE` receiver found.** Startup clears the callback slot. The initializer stores its address and leaves the function pointer zero. Both fragmented receive paths returned at the null check in offline tests.
+
+The [Wallbox V2](LoxoneLinkNATTreeWallboxV2.md#large-firmware-updates) shares product ID `0x8023`. Gen1 **17.3.12.11** selects the large updater for hardware revision 2.
+
+| Firmware | SHA-256 prefix | Initializer | Receive wrapper | Empty RAM slot |
+| --- | --- | --- | --- | --- |
+| 17.3.10.8 | `ddf555ab` | `0x18744` | `0x18774` | `0x20008fc4` |
+| 17.4.12.15 | `d1672b3d` | `0x18cd8` | `0x18d08` | `0x200092ec` |
+
+No matching `0xEE` dispatcher was found in the following firmware.
+
+- 13.3.3.14, 14.3.8.3, 14.5.11.29, 15.3.10.14, 16.1.8.4, 17.1.6.19, 17.1.7.20
+
+See [0xEE receiver evidence](../LoxoneLinkNATTreeLargeUpdate.md#which-devices-implement-0xee) and the [per-image survey](../../csv/TreeEEDevices.csv).
