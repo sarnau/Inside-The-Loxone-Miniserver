@@ -351,15 +351,49 @@ Both builds enter the startup routine, clear working RAM and run initialization 
 | Control flow, offsets from RK Boot entry | 1.32 | 1.33 |
 | --- | --- | --- |
 | Early check of the unsigned word at header `+8` against `0x2705` | `+0x18E8–0x18F4` | `+0x1C38–0x1C44` |
-| Further check when the word is at most `0x2705` | `+0x18F8 → +0x4308` | `+0x1C58 → +0x465C` |
-| Reset call if the further check returns zero | `+0x1918 → +0x1C20` | `+0x1C78 → +0x1F80` |
+| Peripheral identification when the word is at most `0x2705` | `+0x18F8 → +0x4308` | `+0x1C58 → +0x465C` |
+| Reset call if identification returns zero | `+0x1918 → +0x1C20` | `+0x1C78 → +0x1F80` |
 | Startup continues if the word is larger or the check returns nonzero | `+0x191C` | `+0x1C7C` |
 | Reset call on return from `+0x840` | `+0x1AE0 → +0x1C20` | `+0x1E40 → +0x1F80` |
 | Global reset register write, then branch to self | `+0x1C64`, `+0x1C68` | `+0x1FC4`, `+0x1FC8` |
 
-Here the header belongs to **RK Boot** at RAM address `0x1F000020`. Its word at `+8` is zero in both stored samples. The runtime value and the purpose of the further check are unconfirmed. This comparison provides no evidence of a version threshold for the three SD images.
+##### Header word and startup threshold
 
-Both routines write `0xFDB9` to `0xFF44009C`. The Rockchip *RK3328 Technical Reference Manual*, Part 1, revision 1.1, §2.8.4 and the CRU register table identify this as `CRU_GLB_SRST_FST_VALUE` at CRU offset `0x9C`. The write requests the first global software reset. The following self-branch waits there if execution continues.
+**Header `+0x08` selects a startup path that includes a peripheral identification read.** The word is an unsigned 32-bit value at RK Boot image offset `+0x28` (RAM `0x1F000028`). The loader build occupies header `+0x04` and the image length occupies `+0x0C`. The similarly positioned word in a partition 2 server image belongs to a different header.
+
+Both resident copies of **1.32** and the packaged **1.33** contain zero here. On the resident path, PreBoot **1.31** clears header `+0x10` during its integrity check and leaves `+0x08` intact in the visible handoff sequence. No write assigning a different value to `+0x08` was identified before the early comparison.
+
+The unsigned comparison includes `0x2705` (9,989) in the group that performs the check. The first value in the other group is 9,990. The threshold itself never requests reset. **1.33** also moves two setup calls inside this condition, whereas **1.32** makes the corresponding calls before the comparison.
+
+| Instruction, relative to each component entry | RK Boot 1.32 (10.3.9.11) | RK Boot 1.33 (10.3.10.30) | RK Flasher 1.51 (10.3.10.30) |
+| --- | --- | --- | --- |
+| First unsigned comparison | `+0x18F0` | `+0x1C40` | `+0x0AB8` |
+| Second unsigned comparison | `+0x1934` | `+0x1C94` | `+0x0B90` |
+| Comparison in a separate helper | `+0x40D0` | `+0x4430` | `+0x31D0` |
+
+The flasher also stores zero in its own header. Reuse of the same cutoff in both components supports a shared startup convention. The archive contains no named field or contrasting nonzero sample that identifies its units, explains the choice of 9,989 or establishes a hardware revision, production range or counter. The comparisons do not rank SD firmware copies.
+
+##### Peripheral identification and early resets
+
+The peripheral exchange matches Microchip's CryptoAuthentication command format. First the loader requests [revision information](https://onlinedocs.microchip.com/oxy/GUID-E8090678-FB6F-4FDB-B2FD-C019408533ED-en-US-2/GUID-4FC46CBF-F416-4833-8821-BE9C98F0D739.html) (opcode `0x30`, mode zero). The outer helper issues the next read without testing the returned revision. It requests 32 bytes from configuration address zero (opcode `0x02`) and joins bytes 0–3 and 8–12. Those nine bytes match the [documented device serial number layout](https://onlinedocs.microchip.com/oxy/GUID-0D9D3905-C601-42C6-96F8-E8127F9AD3FA-en-US-1/GUID-DB0AF53C-95E3-4461-93ED-538A6D0F7717.html). The layout alone cannot identify the precise chip model.
+
+| Operation, RK Boot offsets | 1.32 | 1.33 |
+| --- | --- | --- |
+| Revision request helper | `+0x42EC` | `+0x4640` |
+| Configuration read call | `+0x4298 → +0x7A58` | `+0x45EC → +0x7B74` |
+| Collect four bytes then five bytes on success | `+0x42B4–0x42E0` | `+0x4608–0x4634` |
+| Shared transaction calls wake routine | `+0x74A4 → +0x6F94` | `+0x76FC → +0x71EC` |
+| First and second wake attempts | `+0x6F9C`, `+0x6FB8` | `+0x71F4`, `+0x720C` |
+| Reset after two wake mismatches | `+0x6FD8 → +0x1C20` | `+0x7230 → +0x1F80` |
+
+There are two distinct early failure paths in both versions.
+
+1. **Wake response failure.** The wake routine compares four received bytes with `04 11 33 43`. A mismatch returns status `0xD0` from the attempt. The caller delays and tries once more. Two consecutive mismatches cause it to print `!!` and call the reset routine directly. This can happen during either transaction.
+2. **Configuration read failure.** A nonzero status from the 32-byte read becomes a Boolean zero in the identification helper. Startup then calls the delay helper with 500,000 and requests reset. A zero read status leads to the nine-byte copy and a Boolean one. The early caller tests success of the read and performs no comparison against an expected serial number.
+
+##### Global software reset
+
+Both loader versions write `0xFDB9` to `0xFF44009C`. The Rockchip *RK3328 Technical Reference Manual*, Part 1, revision 1.1, §2.8.4 and the CRU register table identify this as `CRU_GLB_SRST_FST_VALUE` at CRU offset `0x9C`. The write requests the first global software reset. The following self-branch waits there if execution continues.
 
 Six AArch64 simulations started at the instruction following the call to `+0x840`, with X0 set to zero, one or `0xFFFFFFFF` in each build. With the delay helper stubbed and register writes captured in memory, all six reached the self-branch after writing the reset value. These tests cover the return path only. They neither execute the callee nor model a physical reset.
 
