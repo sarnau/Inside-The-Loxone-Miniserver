@@ -146,7 +146,23 @@ This trace establishes which flash copy runs. It does not establish which of the
 
 The writer sent 130 full pages and one 64-byte page. The 33,344 data bytes matched the packaged RK Boot image byte for byte, and the source buffer remained unchanged. The first page placed four zero bytes at simulated flash `0x30028–0x3002B` (image `+0x20` plus header `+0x08`). The last page started at `0x38200`. The concatenated data had SHA-256 `7d8bee4e5c42a1403884a4fd07acfe478a50ddfb552be4f337ab7227e364af4c`.
 
-**Remaining gap.** An aligned instruction scan of the stored flasher found no direct branch from outside the transfer routine into `[+0x2620, +0x2720)`. The replay verifies the writer in isolation. It cannot establish the buffer contents at the actual call, the outcome of physical programming or the installed value. The only resident flash dump contains **1.32**. A post-installation **1.33** dump would allow a direct comparison with the packaged header.
+##### RK Flasher 1.51 callers and staging cleanup
+
+**No caller of `+0x2620` was identified in the stored flasher.** The 17 packages from **10.3.11.21 through 17.1.7.27** provide one distinct RK Flasher **1.51** (build **10.3.10.30**). The following table accounts for all eight direct calls to the SPI transfer routine at `+0x2720` in its declared `0x5B40` bytes. Offsets are relative to the flasher entry.
+
+| SPI call sites | Operation | Caller evidence |
+| --- | --- | --- |
+| `+0x2318`, `+0x2330` | Read status (`0x05`) | Status polling |
+| `+0x240C`, `+0x2420` | Fast read (`0x0B`) | Read branch at `+0x266C` |
+| `+0x24C8`, `+0x24DC` | Page program (`0x02`) and payload | Only direct call to the page helper at `+0x246C` comes from `+0x26B0` inside the writer |
+| `+0x2534` | Write enable (`0x06`) | Both program and erase paths |
+| `+0x2608` | Block erase | Calls at `+0xBEC` and `+0xBF8` enter `+0x2544` |
+
+The scan checked all 5,840 aligned words for direct branches into `[+0x2620, +0x2720)` from outside that range. The preceding instruction at `+0x261C` returns. No ordinary `BR` or `BLR` instruction was found in the stored extent. Neither `0x2620` nor its load address `0x1F002620` occurs as a little-endian 32-bit literal. No `ADR` or `ADRP` followed within eight instructions by a matching unshifted `ADD` identified a pointer into the writer. These checks cover common reference forms and cannot exclude an address computed at runtime.
+
+**What happens after the installation call returns.** Following the call at `+0xBD0 → +0x1C0`, the visible code prints `***Success` without testing a return value. An offline replay from `+0xBE0` to the reset routine at `+0xC00`, with simulated ready status and SPI registers, captured `06`, `52 04 80 00`, `06`, `D8 05 00 00`. Under the AT25SF041 datasheet §7.2 these request a 32 KiB erase at `0x48000` and a 64 KiB erase at `0x50000`. Together they cover exactly the `0x18000` bytes PreBoot reads for a staged update. Neither erase overlaps the resident images. The caller proceeds to reset without checking either erase result.
+
+**Implication for RK Boot 1.33 (10.3.10.30).** The package contains zero at header `+0x08` and the isolated writer preserves that input. The cleanup trace supplies no evidence about the buffer before programming. The connection from `+0x1C0` to the writer remains unverified, so neither the success message nor the replay establishes the installed value. The only resident flash dump contains **1.32 (10.3.9.11)**.
 
 #### Update file and Linux handoff
 
