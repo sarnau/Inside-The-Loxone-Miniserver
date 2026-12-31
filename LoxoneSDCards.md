@@ -6,7 +6,7 @@ Loxone states the following on their website:
 
 Wow, this is exciting! What mystery low level functions are they using? Time to find out.
 
-The server ships with a 4GB Micro SD Card, which is of the SDHC type.
+The unit examined here shipped with a 4 GB SDHC card. The [filesystem example](LoxoneSDCardFormat.md) uses a separate 2 GB layout.
 
 SD cards exists in many different varieties, but have to follow the specifications from the SD Group. This includes the communication on the bit level, as well as how commands are executed. However, there are options to have custom commands or at least non-mandatory commands. It is also possible to only support a subset of commands for a manufacturer, if they supply specific SD cards. Loxone could do that, but it is not probable, just because it makes it really hard for them to switch vendors for their SD cards, if prices and or availability changes. You don’t want to release an update to the Miniserver for different types of SD cards.
 

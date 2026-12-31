@@ -55,7 +55,7 @@ The switch selects the same six events in 13.3.1.16 (0x28A0), 16.3.3.26 (0x32C4)
 
 Server 17.3.12.11 · `CControlObjectTreeTouchFlex.LoadDeviceConfiguration` at `0xbc5184`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -73,13 +73,13 @@ Config **13.0.7.26** is the earliest sampled executable containing `CControlObje
 | 15.1.8.5 | 1361 | 15840 | Audible acknowledgement |
 | 17.1.6.30 | 3233 | 18054 | Transmission cycle |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive callback metadata
 
 In **17.3.11.4** the dispatcher sets byte +2 from the local CAN receive queue. The callback accepts class 0 (addressed) and class 1 (broadcast) when +3 is zero. The two **17.3.11.4** images have different code offsets. In record 233 the outgoing descriptor at `0xAB34` and `0xAC48` carries a length of 7, a value of 3 at +4 and packed flags at +5. Its layout cannot be assumed for the receive argument.
 
-See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
+See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../../csv/TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
 
 The guard column locates the first byte check in the receive handler or its delegate. With five bytes cleared, the copy length occupies +0 and the handler checks +2 then +1. The zero at +3 is outside this pair. With six bytes cleared, the copy length occupies +0–1 and the handler checks +3 before +2. A nonzero +3 skips the normal command switch in this handler. No nonzero source was found on the ordinary or reassembled Tree path. The length column gives the ordinary translator’s fallback length read.
 

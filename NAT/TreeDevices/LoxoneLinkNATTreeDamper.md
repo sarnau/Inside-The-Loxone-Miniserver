@@ -38,7 +38,7 @@ Every archived build from 10.0.7.25 registers revision 3. Byte 8 initializes to 
 
 Server 17.3.12.11 · `CControlObjectTreeDamper.SetConfigData` at `0x995724`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -46,4 +46,4 @@ In **17.3.12.11** the analog output options (`0x624E64`, resources 15315–15318
 
 Config **10.0.9.24** is the earliest sampled executable containing `CControlObjectTreeDamper`.
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

@@ -86,7 +86,7 @@ In 15.0.4.22 and 15.2.9.11 the reassembled body contains an eight-byte `0x88` da
 
 Server 17.3.12.11 · `CControlObjectTreeRgbwDimmer.SetConfigData` at `0x949dec`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -98,4 +98,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | --- | ---: | ---: | --- |
 | 11.0.4.29 | 1073 | 11810 | Switch off status LEDs |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

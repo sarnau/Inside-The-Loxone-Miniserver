@@ -1,6 +1,6 @@
 # Inside the Loxone Miniserver
  
-I'd like to explain some technical details of the Loxone Miniserver and the Loxone Miniserver Go. The Miniserver (as well as all extensions) are ARM based, just like all modern mobile phones. It is clocked at just 8MHz.
+This chapter covers the original ARM-based Miniserver. The processor rating below and the CAN controller clock describe separate components.
 
 The Miniserver is ARM based. The CPU is booting from a 512KiB flash memory. This code then loads the actual operating system from the SD Card into the additional 64MiB of memory and executes it from there.
 
@@ -67,9 +67,9 @@ The digital inputs are read by a [HVS882][10] from Texas Instruments. It is an 8
 
 ## Loxone Link
 
-The Loxone Link bus is standard [CAN bus][11] connected via a CAN controller ([MCP2515][12], also Microchip) to the CPU. It is using a standard CAN Transceiver ([SN65HVD232D][13] from Texas Instruments) to protected the Miniserver from defects on the bus. The Miniserver also has a 120Ω resistor built-in, so it has to be on the end of the CAN bus. The CAN bus is clocked at 125kHz (which allows up to 500m of cable length for the Loxone Link bus).
+The Loxone Link bus is standard [CAN bus][11] connected via a CAN controller ([MCP2515][12], also Microchip) to the CPU. It is using a standard CAN Transceiver ([SN65HVD232D][13] from Texas Instruments) for the physical CAN interface. The Miniserver also has a 120Ω resistor built-in, so it has to be on the end of the CAN bus. The CAN bus is operated at 125 kbit/s (which allows up to 500m of cable length for the Loxone Link bus).
 
-All packages are using the extended frame format. The identifier is therefore always 29-bit (0…0x1FFFFFFF) and the data package is always 8 bytes long. Any CAN bus monitor hardware will work just fine with the Loxone Link bus.
+All packages are using the extended frame format. The identifier is therefore always 29-bit (0…0x1FFFFFFF) and the data package is always 8 bytes long. A compatible monitor must support the Link bit rate and extended identifiers.
 
 The Loxone Link bus is a strict Master-Slave bus. The Miniserver as the master talks to the extensions, the extensions send data to the Miniserver. Extensions never talk to each other. The Miniserver can either multicast to all extensions or to specific extensions via direct commands. In the update case, it can send the update to all extensions of a certain type at the same time.
 

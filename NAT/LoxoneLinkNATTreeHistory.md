@@ -2,7 +2,7 @@
 
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
 
-[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](TreeMiniserverEvidence.csv)
+[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](../csv/TreeMiniserverEvidence.csv)
 
 The samples show a gradual rollout. A device can keep its old CAN framing while adding a master check or a new firmware transfer command. Use the **embedded device version** and hardware variant when interpreting a trace. For example, Config 17.3.12.11 still ships Downlight Spot RGBW **10.3.11.11**, Touch **16.3.3.2** and Wallbox **17.3.10.8**.
 

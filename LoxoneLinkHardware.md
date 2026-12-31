@@ -5,11 +5,11 @@ I will talk about four different device types in this document:
   1. Miniserver: It supports one Loxone Link bus and is the only device talking to the extensions on the bus.
   - Extensions: Connected to the Miniserver via the Loxone Link bus.
   - Tree Devices: Connected to one of the two Tree Busses behind a Tree Extension. Because of this, devices have their own NAT plus the Tree Base Extension NAT to be addressed by the Miniserver.
-  - Air Devices: Connected using IPv6 868MHz via an Air Base Extension. Because of this, devices have their own NAT plus the Air Base Extension NAT to be addressed by the Miniserver.
+  - Air devices use a radio interface. The legacy Air Base transports device messages in containers on Link.
 
 ## Loxone Extensions and Devices CPUs
 
-There are four known CPUs used in Loxone Link devices. They are technically very similar, but because TI no longer recommends their Stellaris CPUs for new designs, Loxone switched to the ST32 architecture for newer designs. The only exception is the Miniserver, which uses an Atmel ARM CPU.
+There are four known CPUs used in Loxone Link devices. They are technically very similar, but because TI no longer recommends their Stellaris CPUs for new designs, Loxone switched to the STM32 family for newer designs. The only exception is the Miniserver, which uses an Atmel ARM CPU.
 
 They all support reprogramming of their flash, which allows easy software updates without additional hardware. All extensions have a 2KiB-8KiB boot loader. The boot loader launches the code and also validates and installs a software update, if available.
 
@@ -37,7 +37,7 @@ This is a 32-bit ARM Cortex M3 CPU with 128KiB Flash and 32KiB SRAM. It has a bu
     - `0x00000000-0x00001FFF` : FLASH 8KiB boot loader
     - `0x00002000-0x0000FFFF` : FLASH 56KiB firmware area (contained in the `*.upd` files)
     - `0x00010000-0x00011FFF` : FLASH configuration variables
-    - `0x00012000-0x0003FFFF` : FLASH firmware update area
+    - `0x00012000-0x0001FFFF` covers the remaining 56 KiB available for staging on the [128 KiB LM3S2678](https://www.ti.com/product/LM3S2678). This is a capacity bound.
     - `0x01000000-0x01002BFF` : TI Stellaris Factory ROM
     - `0x20000000-0x20007FFF` : 32KiB SRAM
     - `0x40000000-0x43FFFFFF` : Peripherals
@@ -66,7 +66,7 @@ This is a 32-bit ARM Cortex M4 CPU with 256KiB Flash and 40KiB SRAM. It also has
     - `0x0803B000-0x0803B7FF` : FLASH configuration variables (page 1)
     - `0x0803B800-0x0803BFFF` : FLASH configuration variables (page 2)
     - `0x0803C000-0x0803FFFF` : FLASH unused
-    - `0x1FFFF800-0x1FFFD7FF` : Option bytes and System memory
+    - System memory and option bytes are separate regions. The previous descending range was invalid. Consult the part-specific memory map.
     - `0x20000000-0x20009FFF` : 40KiB SRAM
     - `0x40000000-0x500007FF` : Peripherals
     - `0xE0000000-0xFFFFFFFF` : ARM special area
@@ -88,7 +88,7 @@ The module is a secure low-power wireless IPv6 communication module supporting t
     - `0x0803B800-0x0803BFFF` : FLASH configuration variables (page 2)
     - `0x0803C000-0x0803F7FF` : FLASH unused
     - `0x0803F800-0x0803FFFF` : FLASH factory configuration
-    - `0x1FFFF800-0x1FFFD7FF` : Option bytes and System memory
+    - System memory and option bytes are separate regions. The previous descending range was invalid. Consult the part-specific memory map.
     - `0x20000000-0x2000BFFF` : 48KiB SRAM
     - `0x40000000-0x500007FF` : Peripherals
     - `0xE0000000-0xFFFFFFFF` : ARM special area

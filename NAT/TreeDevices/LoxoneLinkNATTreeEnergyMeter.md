@@ -28,7 +28,7 @@ The new `0x9A` branch is a [date/time handler](../LoxoneLinkNATTreeServer.md#dat
 
 Server 17.3.12.11 · `CControlObjectTreeEnergyMeter.LoadDeviceConfiguration` at `0xc47190`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -66,13 +66,13 @@ Config **15.1.8.5** is the earliest sampled executable containing `CControlObjec
 | 16.1.11.6 | 3198 | 32697 | Transmission cycle energy [s] |
 | 17.3.12.11 | 3284 | 62688 | Monitor voltage loss |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive callback metadata
 
 In **17.3.10.23** the dispatcher sets byte +2 from the local CAN receive queue. The callback accepts class 0 (addressed) and class 1 (broadcast) when +3 is zero.
 
-See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
+See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../../csv/TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
 
 The guard column locates the first byte check in the receive handler or its delegate. With six bytes cleared, the copy length occupies +0–1 and the handler checks +3 before +2. A nonzero +3 skips the normal command switch in this handler. No nonzero source was found on the ordinary or reassembled Tree path. The length column gives the ordinary translator’s fallback length read.
 

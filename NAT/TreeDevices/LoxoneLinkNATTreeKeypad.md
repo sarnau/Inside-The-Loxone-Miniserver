@@ -26,7 +26,7 @@ The keypad registers a 16-byte revision 1 record. Defaults cover bytes 8–11 (0
 
 Server 17.3.12.11 · `CControlObjectTreeKeypad.SetConfigData` at `0x945584`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -40,11 +40,11 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 10.0.9.24 | 1362 | 18006 | NFC App ID |
 | 10.0.9.24 | 1363 | 18008 | NFC App Key |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Keypad feedback word
 
-The [20 Gen1 Miniserver builds](../TreeKeypadWeatherEvidence.csv) use the same `0x89` packing pattern from **10.0.9.24** (`0x11EB38`) through **17.3.12.11** (`0x4CD354`). The table identifies the writers in **17.3.12.11**. Offsets are relative to `CKeypadCommon`, embedded at `+0x254` in the Tree keypad object (`0x945630`).
+The [20 Gen1 Miniserver builds](../../csv/TreeKeypadWeatherEvidence.csv) use the same `0x89` packing pattern from **10.0.9.24** (`0x11EB38`) through **17.3.12.11** (`0x4CD354`). The table identifies the writers in **17.3.12.11**. Offsets are relative to `CKeypadCommon`, embedded at `+0x254` in the Tree keypad object (`0x945630`).
 
 | Value bits | Source | Interpretation and evidence |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
 
-[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](TreeMiniserverEvidence.csv)
+[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](../csv/TreeMiniserverEvidence.csv)
 
 See the [Tree protocol changes](LoxoneLinkNATTreeHistory.md) and the [firmware comparison by device](LoxoneLinkNATTreeVersions.md) for the versions distributed through Config 17.3.12.11.
 

@@ -15,17 +15,312 @@ Because everything is stored on the SD card itself, you always switch to a fresh
 
 The Miniserver loads the firmware from the SD card via a little boot loader, which exists in the flash memory on the board. The SD card also contains the file system, which is used for the configuration, the web server and all additional files, like statistics. This filesystem is only accessed by the Miniserver firmware.
 
+## Miniserver 2 firmware images
+
+The [18-image index](csv/Gen2FirmwareLayout.csv) covers **10.3.11.21–17.3.12.11**. It records update lengths, image sizes, timestamps and hashes. The FAT32 and `LOXONE1.FS` layout below describes Gen1. On the archived Gen2 disk, the firmware copies occupy a separate partition.
+
+### Locating the Gen2 image
+
+Offsets in this table start at the first record of the Miniserver 2 update, even when it is embedded inside a Config installer. All multibyte integers are little-endian.
+
+| Offset | Size | Meaning across all 18 packages |
+| --- | --- | --- |
+| `0x00` | 4 | File record marker `0x9181A2B3` |
+| `0x04` | 4 | Stored length N of the complete LZMA file, including its 13-byte header |
+| `0x08` | 4 | Zero, indicating no additional record-level compression |
+| `0x0C` | 38 | NUL-terminated path `/temp/update/NNNNNNNN_Miniserver2.bin` with the eight-digit build number |
+| `0x32` | 1 | LZMA-Alone properties byte `0x5D` |
+| `0x33` | 4 | Dictionary size `0x01000000` (16 MiB) |
+| `0x37` | 8 | Expanded image size S |
+| `0x3F` | variable | Compressed stream |
+
+Pass the N bytes beginning at `0x32` to an LZMA-Alone reader. The next update record starts at `align4(0x32 + N)`. In **17.3.12.11**, N is 60,271,441, S is 62,588,416 and the next record begins at `0x0397AB84`. The remainder of the update includes independent extension and resource files. The [Air Base inventory](csv/Gen2AirBaseEvidence.csv) identifies the receiver in each package.
+
+### Inside the expanded image
+
+| Image offset | Size | Observation |
+| --- | --- | --- |
+| `+0x00` | 4 | `0xFEEDFEED` |
+| `+0x04` | 4 | Decimal build number matching the filename in every sample |
+| `+0x08` | 4 | Consistent with Unix seconds. The UTC month and day match the build number in all 18 cases. The event that set this time is unknown. |
+| `+0x0C` | 4 | Constant `0x00043201`. Its meaning is unconfirmed. |
+
+For **10.3.11.21**, the time converts to `2019-11-21T15:30:05Z`. For **17.3.12.11**, it converts to `2026-12-11T11:08:25Z`. Every expanded length is a multiple of 512 bytes. These observations identify the first four words only. Neither `+0x10` nor the next sector is a verified executable boundary.
+
+On the archived **10.3.11.21** disk, partition `05.DOS_FAT` in the DMG listing contains three matching 36,065,792-byte copies at partition-relative offsets `0`, `0x08000000` and `0x10000000`. The 128 MiB spacing is verified for this disk alone. The Gen2 update from the separate `LXUSER` volume expands to the same SHA-256 digest as each copy.
+
+### Gen2 bootloader and firmware selection
+
+The bootloader and the server application have independent versions. The flash dump establishes which boot code was installed on the sampled board. An update package establishes which boot code was distributed. The [per-release bootloader inventory](csv/Gen2Bootloaders.csv) uses the same 18 builds as the [firmware layout index](csv/Gen2FirmwareLayout.csv).
+
+| Source | Boot components | Evidence |
+| --- | --- | --- |
+| 512 KiB board dump `miniserver_v2.BIN` | RK PreBoot **1.31** and RK Boot **1.32** | Both headers carry build **10.3.9.11**. Two resident copies of RK Boot match byte for byte. |
+| 17 releases from **10.3.11.21** through **17.1.7.27** | RK Flasher **1.51** carrying RK Boot **1.33** | All 17 expanded flasher files are identical. Both headers carry build **10.3.10.30**. |
+| **17.3.12.11** | No matching flasher record found | The package does not establish which bootloader a previously updated board runs. |
+
+#### Board flash and PreBoot 1.31
+
+Offsets in this table are **board flash byte offsets**. The SD-card images occupy a different address space.
+
+| Flash offset | Contents |
+| --- | --- |
+| `0x00000` | `LOADER` marker |
+| `0x0F000` | PreBoot entry. Header at `0x0F020`, banner at `0x10018`. |
+| `0x18000` | Resident RK Boot copy 0, length `0x8100` |
+| `0x30000` | Resident RK Boot copy 1, length `0x8100` |
+| `0x48000` | Optional update area. The header region at `0x48020` is erased in this dump. |
+
+PreBoot compares **bootloader builds**. The following instruction offsets are relative to `0x0F000`.
+
+1. At `+0x09C–0x11C` PreBoot reads the update header. At `+0x128–0x204` it reads 64 bytes from each resident slot into `0x1F020000`. The resident header has the little-endian marker `0xFEEDBEEF` at +32, build at +36 and image length at +44. The resident length limit is `0x18000` bytes.
+2. At `+0x224–0x2B4` the comparison skips zero and all-ones build values. The largest unsigned build wins. Equal builds retain the first copy, so the two **1.32** images tie in favor of copy 0.
+3. At `+0x2B8–0x300` a strictly newer update takes priority. Otherwise `+0x304–0x340` reads the selected resident length into RAM at `0x1F000000`. A read or integrity-check failure removes that resident candidate from the retry. On success `+0x3F4–0x3F8` transfers control to `0x1F000000`.
+
+This trace establishes which flash copy runs. It does not establish which of the three SD firmware copies RK Boot selects.
+
+#### Update file and Linux handoff
+
+The expanded **RK Flasher 1.51** file is 57,216 bytes. Its own length word at +44 is `0x5B40`. The embedded **RK Boot 1.33** starts at file offset `0x5D40`, with a second `0xFEEDBEEF` marker at `0x5D60`. Its length is `0x8240` bytes, ending exactly at the end of the file. The 512-byte difference between the flasher length word and the embedded image offset is observed in this file. It is not a general rule for server images.
+
+**RK Boot 1.32** and **1.33** share the following compiled environment. Offsets here are relative to each RK Boot entry.
+
+| Offset | Value | Interpretation |
+| --- | --- | --- |
+| `+0x185` | `booti ${kernel_addr_r} - ${fdt_addr_r}` | Linux kernel handoff with a device tree and no separately named initial RAM disk |
+| `+0x1CA` | `fdt_addr_r=0x3df07000` | Device tree RAM address |
+| `+0x1E0` | `kernel_addr_r=0x02080000` | Kernel RAM address |
+| `+0x7E38` in 1.32, `+0x7F60` in 1.33 | `root=/dev/mmcblk0p` | Root-device prefix. The partition number is absent from the literal. |
+
+These are compiled defaults. No boot log confirmed the final kernel command line. In particular, `0x02080000` is not a verified offset into `Miniserver2.bin` or an application entry point.
+
+#### SD layout in the 10.3.11.21 disk archive
+
+The GPT uses 512-byte sectors. Partition numbers below count GPT entries from one. The DMG listing also includes metadata entries, so its numeric prefixes differ.
+
+| GPT | Start LBA | Length | Contents verified in this disk |
+| --- | --- | --- | --- |
+| 1 | `0x800` | 16 MiB | FAT volume `LOXONE-SD2` |
+| 2 | `0x8800` | 384 MiB | Three matching server images, spaced 128 MiB apart |
+| 3 | `0xC8800` | 256 MiB | Zero-filled |
+| 4 | `0x148800` | 256 MiB | Zero-filled |
+| 5 | `0x1C8800` | 256 MiB | Zero-filled |
+| 6 | `0x248800` | 6,721,372,160 bytes | ext3 volume `LXUSER` with update files, projects and resources |
+
+The three image starts are absolute LBAs `0x8800`, `0x48800` and `0x88800`. Compare only the expanded image length at each start. The first 128 MiB region also contains LXF sector records beginning at partition-relative `0x031EE600`, beyond the server image. A whole-region comparison would incorrectly report different firmware. The archived `LXUSER` copy of the flasher has the same SHA-256 digest as the packaged **1.51** file.
+
+The board dump and archived disk are separate samples. The available evidence does not pair them to a particular running unit, identify a live root partition or establish the path of a Linux userspace executable.
+
+#### Gen2 firmware downloads and root image selection
+
+**The Gen2 update path skips separate root image extraction.** In all 13 Gen2-capable Config builds examined, the device selector maps `Miniserver2` to mode 1. The staging code reads the boot image from the update and then branches past the second reader call. The [companion file check](#how-config-finds-the-root-image) still runs later. Its presence does not establish a separate Gen2 download.
+
+The [download trace by Config version](csv/Gen2DownloadPaths.csv) lists file offsets in `LoxoneConfig.exe`. String references identify the address operand on x86 and the RIP-relative instruction on x64. Branch and call offsets identify the instruction start. Blank cells mean no corresponding site was identified. Mode numbers below are local to the Config staging code.
+
+| Config builds | Modes enabling the separate root image step | Gen2 result |
+| --- | --- | --- |
+| 10.0.9.24 | No matching Gen2 path | Catalog reference only |
+| 11.0.4.29, 11.0.5.5 | 2, 4 | Mode 1 skips |
+| 12.0.2.24, 13.0.7.26, 14.0.3.28, 14.4.9.25 | 2, 3 | Mode 1 skips |
+| 15.1.8.5, 16.0.6.3, 16.1.11.6 | 2, 3, 5 | Mode 1 skips |
+| 17.1.6.30, 17.1.7.19, 17.1.7.27 | 2, 3, 5, 6, 7 | Mode 1 skips |
+| 17.3.12.11 | 2, 3, 5, 6, 7, 8 | Mode 1 skips |
+
+**17.3.12.11 download and staging trace**
+
+1. Config references the [firmware catalog](https://update.loxone.com/updatecheck.xml) at `0x3E01EF`. Its package manager references `updatecheck.xml` at `0x5C78D1` and the [Config resources catalog](https://update.loxone.com/updatecheck_config.xml) at `0x5C782E`. The latter snapshot contains planning and other Config resources. The Gen2 record is in the firmware catalog under `type="ms2"`. Its `Path` attribute supplies the package URL. No separate `.rfc` or `.rfs` URL appears in either snapshot.
+2. The package manager uses `Updates\data.xml` and the cache template `%sUpdates\%08d_%s.upd` at `0x5C829B` and `0x5C6525`. The Gen2 lookup constructs a path under `SDcard\update\` at `0x15F7A0`. The successful existence check branches at `0x15F916` over the `Updates\` fallback at `0x15F9C0`. Both candidates use the `Miniserver2` identifier, build number and `.upd` extension.
+3. Jump table entry 1 selects `Miniserver2` at `0x3DB824`. The comparison at `0x3DA9AD` leaves the separate root extraction flag clear for this mode. The call at `0x3DAE84` requests `.bin`. The branch at `0x3DAE8C` goes to `0x3DB422`, skipping the `.rfc` request at `0x3DAED1`. The later filesystem check can still accept an existing companion file.
+4. The catalog identifier `4346bd49f3482f` maps to `MiniserverCompactFull` at `0x5C69D3–0x5C69E6`. Its 1,903,662,703-byte **17.3.12.11** package belongs to Compact. The identifier first appears in the sampled builds at **13.0.7.26**.
+
+**Public package verification.** The catalog is mutable. These rows describe the retrieved snapshot, without assuming the historical catalogs were identical. Both downloads used HTTPS on the listed host and path. Each matched its catalog size and CRC32. The record walk consumed the entire file in each case.
+
+| Catalog channel | Gen2 version | Bytes | CRC32 | Records | Root image result |
+| --- | --- | ---: | --- | ---: | --- |
+| LatestRelease and Beta | [17.3.12.11](https://updatefiles.loxone.com/bin/17031211_8F6AB916DF16FC7733441B8EAE503565.upd) | 97,454,496 | `071709EC` | 292 | Byte-for-byte identical to the Config installer package. No root image record. |
+| Test | [17.4.12.22](https://updatefiles.loxone.com/bin/17041222_8F6AB916DF16FC7733441B8EAE503565.upd) | 100,370,388 | `26B54CC3` | 301 | No root image record. This additional download is outside the 18 local builds. |
+
+Both packages contain only one `/temp/update/` record, the build-specific `Miniserver2.bin`. The expanded **17.4.12.22** image is 62,785,024 bytes and yielded no literal ELF signature, `/sbin/init`, `root=` or `/dev/mmcblk`. The download trace establishes no separately retrievable Gen2 filesystem, live root partition or Miniserver executable path. It leaves the on-device installation process unresolved.
+
+#### How Config finds the root image
+
+**The shared formatter checks for a companion file beside the staged boot image.** The [Gen2 download path](#gen2-firmware-downloads-and-root-image-selection) skips the optional extraction step that could create one. For a staged `name.bin` it tests `name.rfc` first. Beginning with **12.0.2.24** in this collection it also tests `name.rfs` when the first lookup fails. If neither exists, Config clears the root path. The [Config call-site index](csv/Gen2RootImageSources.csv) gives instruction RVAs in `LoxoneConfig.exe` relative to the PE image base.
+
+| Config samples | Root image selection |
+| --- | --- |
+| 10.0.9.24 | No matching Gen2 selector or formatter launch found. |
+| 11.0.4.29, 11.0.5.5 | Compressed `.rfc` candidate only. A failed existence check clears the path. |
+| 12.0.2.24, 13.0.7.26, 14.0.3.28, 14.4.9.25, 15.1.8.5, 16.0.6.3, 16.1.11.6 | The archive reader recognizes `.rfc` and `.rfs`. The path check prefers `.rfc`. |
+| 17.1.6.30, 17.1.7.19, 17.1.7.27, 17.3.12.11 | The x64 Config builds retain the same priority and pass a separate optional root path to the formatter. |
+
+**17.3.12.11 source and request trace.** The following Config addresses are file offsets in the extracted executable. Add `0xC00` for the corresponding RVAs in the index.
+
+1. The staging routine at `0x3DA900` constructs temporary paths using `LoxoneConfig_temp_%d`. Its update-record reader at `0x1399C0` accepts markers `0x9181A2B3` and `0x9181A2B4`, advances on four-byte boundaries and selects `.bin` or `.rfc` by a flag. The archive loop separately checks member names for `.bin`, `.rfc` and `.rfs` at `0x3DB2D7`, `0x3DB336` and `0x3DB3A9`. Extraction depends on the selected input mode. These are input capabilities, not a list of files present in every update.
+2. The caller at `0x3D9F6B` receives the staged boot path. It replaces the final three characters with `rfc` at `0x3D9FAB` and, if necessary, `rfs` at `0x3DA035`. Both successful checks branch to `0x3DA0A2`. Failure clears the root string at `0x3DA09D`.
+3. At `0x3DA357` the boot and root paths travel in RDX and R8. The next call at `0x13A155` passes them to the request builder at `0x135110`. Starting at request offset `+0x18`, five consecutive NUL-terminated strings carry the temporary image path (`temp.img`), boot image, root image, optional extra filesystem and file list. An empty third string preserves the positions of the following fields.
+4. In **LoxoneFormat.exe 17.3.12.11** (RVAs), `0x3C59–0x3C63` converts the empty root field to a null pointer. The test at `0x67F0` then skips the root copy. This differs from supplying a filename that cannot be opened, which reports a missing root image.
+
+**File contents.** In **11.0.4.29** and **17.3.12.11** the compressed path reads the low 32 bits of the expanded byte count at `+5`. It passes five properties bytes to an LZMA-style decoder and tries payload offset `+0x0D`, retrying at `+0x11` on failure. In **17.3.12.11** the decoder calls are at formatter RVAs `0x57AA` and `0x57EF`. The `.rfs` fallback uses the file bytes directly. No matching sample was available to identify the filesystem format or explain the four extra bytes in the retry case.
+
+**Available images.** None of the 4,064 record paths in the 18 Gen2 packages (**10.3.11.21–17.3.12.11**) contains `.rfc` or `.rfs`. A separate search of the source tree, unpacked installer streams and standalone updates found no identifiable companion file. The uppercase `.RFS` sequence in the **14.4.9.25** Compact update lies inside the compressed `MiniserverCompact.bin` data. It is not a record name. These checks cover visible names and cannot exclude an image inside another container. The empty root field explains how a card can be formatted with three empty slots. The **10.3.11.21** archive provides no record of the formatter inputs used for that card. Neither a live root mount nor the Miniserver executable path can be assigned from these samples.
+
+#### How Config populates partitions 3–5
+
+**GPT 3, 4 and 5 are three destinations for the same optional root filesystem image.** The Windows SD-card formatter establishes their intended role. The active Linux root on a running Miniserver depends on a separate boot decision. The [release inventory](csv/Gen2UpdatePartitions.csv) records the package counts and formatter call sites for each build. Addresses in this section are PE relative virtual addresses in `LoxoneFormat.exe`.
+
+| Config versions examined | Evidence |
+| --- | --- |
+| 11.0.4.29, 11.0.5.5, 12.0.2.24 | The copy routine opens partitions 3, 4 and 5. All three writes use the same source buffer and sector count. In 11.0.4.29 the test at `0x5E41` skips the copy at `0x5EAA` when the source pointer is null. |
+| 13.0.7.26, 14.0.3.28, 14.4.9.25, 15.1.8.5, 16.0.6.3, 16.1.11.6 | The three root destinations remain. A second call and a seven-partition GPT template appear for an optional extra data image. The 14.4.9.25 sample comes from the unpacked Config directory. |
+| 17.1.6.30, 17.1.7.19, 17.1.7.27, 17.3.12.11 | The formatter distinguishes boot, rootFS, dataFS and file list inputs. It supports direct ext3 formatting of partition 6 as `LXUSER`. The root image and optional partition 7 data image have separate copy calls. |
+
+**17.3.12.11 trace.** After the boot image step, the null test at `0x67F0` skips to `0x68B4` if no root image was supplied. Otherwise `0x6887` calls `0x54E0` with one source and three partition starts in 512-byte sectors. The routine opens destinations 3, 4 and 5 at `0x556F`, `0x5593` and `0x55AA`. The loop submits each buffer to the same writer at `0x58AC`, `0x58D0` and `0x58E8` before advancing. Equal destination starts select a single write, as used for the optional partition 7 call at `0x6915`. A missing file at a supplied root path triggers a separate error.
+
+The **17.3.12.11** sizing helper at `0xC600` returns 256 MiB for input sizes below 256 MiB, 512 MiB for 256 to under 512 MiB, 1,536 MiB for 512 to under 704 MiB and 2,176 MiB from 704 MiB upward. The no-source path passes zero. A 256 MiB allocation alone therefore cannot establish that an image was installed.
+
+**What an update contains.** The 18 Gen2 packages from **10.3.11.21 through 17.3.12.11** contain 4,064 records in total. Each has one `/temp/update/` record for `Miniserver2.bin`. The remaining records are under `/update`, `/sys`, `/prog`, `/web` or `/versions`. No separate root filesystem image or partition writer is identified by those paths. The adjacent Compact package in **17.3.12.11** starts a different record sequence. For **10.3.11.21, 10.3.11.25, 10.3.11.27, 10.5.3.31 and 11.1.9.3** only the Gen2 package was available for this comparison. The formatter evidence begins at **11.0.4.29**.
+
+**What was actually written.** In the **10.3.11.21** archive each of GPT 3–5 contains exactly 268,435,456 zero bytes. Each is a full copy extent in the DMG block map, so this observation does not depend on filling omitted sectors with zeros. Partition 6 records `/lx` in the ext3 last-mounted field at superblock offset `0x88`. That historical field gives no live mount information. The archive is consistent with the optional root copy being skipped, but does not establish how this particular card was created. It contains no populated root slot from which to read an init service or Miniserver executable. The formatter trace leaves open when a running unit might populate or switch slots during an update.
+
+#### SD reads in RK Boot 1.32 and 1.33
+
+**Both readers take a sector number, a destination pointer and a sector count.** The reader does not rank the three firmware copies. The code that chooses the first sector and destination for the firmware load remains unidentified. PreBoot's highest-build rule above applies only to the bootloader in board flash.
+
+The offsets below are hexadecimal byte offsets from the **RK Boot entry**. For **1.32** (build **10.3.9.11**) add `0x18000` or `0x30000` to locate a routine in the board dump. For **1.33** (build **10.3.10.30**) add `0x5D40` to locate it in the expanded RK Flasher **1.51** file. The [release inventory](csv/Gen2Bootloaders.csv) identifies the 17 packages containing that flasher. There is no matching flasher in the **17.3.12.11** package.
+
+| Function or operation | RK Boot 1.32 | RK Boot 1.33 |
+| --- | --- | --- |
+| SD initialization entry | `0x5B0C` | `0x5D54` |
+| Card operating-condition negotiation | `0x5938` | `0x5B84` |
+| ACMD41 polling loop | `0x644C` | `0x66A4` |
+| Card identification, CMD2 / CMD3 / CMD9 | `0x5FAC` | `0x6204` |
+| CSD format check | `0x60F8` | `0x6350` |
+| Set block length to 512, CMD16 | `0x5C90` | `0x5EE8` |
+| Read by sector count | `0x662C` | `0x6884` |
+| Read by byte count | `0x651C` | `0x6774` |
+| Submit controller command | `0x52C8` | `0x5514` |
+| Read a word from the SDMMC FIFO | `0x587C` | `0x5AC8` |
+
+**Initialization changes.** At `0x5940`, **1.32** starts with an operating-conditions mask of `0x00300000`. At `0x5B8C`, **1.33** uses `0x003C0000`, adding bits 18 and 19. Both intersect the mask with the card response. For a nonzero request the ACMD41 loop tests response bit 31 for readiness and allows up to 100 attempts. The **1.32** caller at `0x5C64` proceeds directly to identification. The **1.33** caller at `0x5EAC` checks the return value and exits initialization on failure before issuing CMD2.
+
+**Read sequence.** The following behavior is shared by both versions.
+
+1. The sector wrapper passes W0 (first sector) and X1 (destination) through and shifts W2 (sector count) left nine places. The inner routine uses a block size of 512 bytes and selects CMD17 for one block or CMD18 for more than 512 bytes.
+2. The CSD parser sets flag `0x02` for structure value 1. With that flag set, the read command uses the sector number unchanged. Otherwise it shifts the sector number left nine places to obtain the byte address.
+3. The transfer loop takes the FIFO occupancy from bits 17–29 of the SDMMC status register at `0xFF500048`. It reads 32-bit words from `0xFF500200` and advances the destination four bytes per word. The controller base agrees with the SDMMC entry in the local RK3328 TRM Part 1 memory map.
+4. After the data transfer, CMD13 uses the card's relative address shifted left 16 bits. The reader repeats the status query until response bit 8 is set. Command errors return zero and success returns one.
+
+**What the archived disk can establish.** For **10.3.11.21**, a one-sector read at any of the following locations yields the same header. All 70,441 sectors of each expanded image match. The byte addresses are relative to the beginning of the SD card.
+
+| Copy | First sector (block addressing) | Byte address | Expanded build |
+| --- | --- | --- | --- |
+| 0 | `0x08800` | `0x01100000` | 10.3.11.21 |
+| 1 | `0x48800` | `0x09100000` | 10.3.11.21 |
+| 2 | `0x88800` | `0x11100000` | 10.3.11.21 |
+
+These are calculated addresses, not a recorded sequence of reads. In the static images the sector wrappers call the byte readers at `0x6654` and `0x68AC` respectively. No direct AArch64 branch to either sector wrapper was identified. The identical copies cannot distinguish a fixed order, a newest-build choice or a fallback policy. No verified trace connects an SD read to the kernel RAM address or to a Linux executable path.
+
+#### Indirect calls in RK Boot 1.32 and 1.33
+
+**No verified caller supplies the starting firmware sector in either build.** The one ordinary register-indirect call in each static image takes its target from the enclosing routine's first argument. Its parameter block matches the [BL31 interface](#bl31-handoff-in-rk-boot-132-and-133). It does not show a call to the sector reader.
+
+All offsets below are relative to the RK Boot entry, using the same bases as the [SD read routines](#sd-reads-in-rk-boot-132-and-133).
+
+| Evidence | RK Boot 1.32, build 10.3.9.11 | RK Boot 1.33, build 10.3.10.30 |
+| --- | --- | --- |
+| Sector wrapper | `0x662C` | `0x6884` |
+| Direct call from wrapper to byte reader | `0x6654 → 0x651C` | `0x68AC → 0x6774` |
+| Routine containing the indirect call | `0x6F3C` | `0x7194` |
+| Parameter builder | `0x6C5C` | `0x6EB4` |
+| Save incoming X0, then copy to local slot | `0x6F44`, `0x6F50–0x6F54` | `0x719C`, `0x71A8–0x71AC` |
+| Reload target into X2 and call `BLR X2` | `0x6F78`, `0x6F84` | `0x71D0`, `0x71DC` |
+
+The enclosing routine saves the original X0 at frame offset `+0x28` and copies it to `+0x38`. It passes the original X1 and X2 to the parameter builder. The builder writes the original X1 into a descriptor at +8 and writes `0x3C9` at +16. At the indirect call, X0 points to the parameter block, X1 holds the original X2 and X2 holds the target address. The sector wrapper instead expects a sector number in W0, a buffer in X1 and a sector count in W2. There is no recovered target assignment connecting these paths.
+
+A four-byte-aligned scan of the **33,024-byte 1.32** image and **33,344-byte 1.33** image checked direct branches, including conditional branches into the reader bodies, and ordinary `BR` and `BLR` instructions. It also checked literal pointers at the known load base `0x1F000000`, image-relative words, `ADR` and `ADRP` followed by an immediate `ADD` within eight instructions. No reference to either sector wrapper was found. This check cannot rule out addresses computed at runtime or instructions absent from the static view.
+
+The two `BR X9` sites in **PreBoot 1.31** at `+0x2F0` and `+0x3F8` both use the literal `0x1F000000` at `+0xC10`. They enter RK Boot at its start. Neither selects an SD sector. The three identical **10.3.11.21** copies give no evidence for the order of reads, selection on a version mismatch or fallback after an SD read error.
+
+For a running system, an SD read trace identifying the first sector and subsequent reads of each copy would test the order. Identifying the Linux application separately requires evidence such as a matching root filesystem and startup service definition, or the running process's executable path. The compiled Linux kernel address alone gives neither the process path nor a firmware file offset.
+
+#### BL31 handoff in RK Boot 1.32 and 1.33
+
+**The two indirect calls pass a boot-stage entry point supplied at runtime.** The layout matches the version 1 `bl31_params_t` interface in the [Trusted Firmware-A v1.2 definitions](https://chromium.googlesource.com/chromiumos/third_party/arm-trusted-firmware/%2B/v1.2/include/common/bl_common.h). In this interface BL31 runs the secure monitor and BL33 is the non-secure image. The [U-Boot SPL implementation](https://android.googlesource.com/platform/external/u-boot/%2B/d58779cb6425416074fce00f36066d76dc6d850b/common/spl/spl_atf.c) illustrates the same parameter layout and CPU identifier convention. The comparison identifies the interface. It does not identify the exact upstream release or the contents of BL33.
+
+Let `A`, `B` and `C` be X0, X1 and X2 on entry to the enclosing routine. Both builds call `A(P, C)` via `BLR X2`, where `P` is the BL31 parameter block. The builder stores `B` as the BL33 program counter. No caller supplying concrete values for these three inputs was recovered. In particular, the trace does not establish that `C` points to a device tree or that `B` equals the compiled kernel address.
+
+| Trace point | RK Boot 1.32 (10.3.9.11) | RK Boot 1.33 (10.3.10.30) |
+| --- | --- | --- |
+| Entry → indirect call, RK Boot offsets | `0x6F3C → 0x6F84` | `0x7194 → 0x71DC` |
+| Parameter block `P` in RAM at load base `0x1F000000` | `0x1F008238` | `0x1F008388` |
+| BL33 entry descriptor in RAM (`P+0x78`) | `0x1F0082B0` | `0x1F008400` |
+| Store first BL33 argument, `MPIDR_EL1 & 0xFFFF` (offset) | `0x6E98` | `0x70F0` |
+| Store `B` at `P+0x80` (offset) | `0x6EA4` | `0x70FC` |
+| Store saved processor state `0x3C9` (EL2h, offset) | `0x6EB0` | `0x7108` |
+
+Both builders clear `0x180` bytes. The header at `P` has type 3, version 1, size `0x30` and attributes 0. Pointers at `P+0x10` and `P+0x18` reference BL32 entry and image information at `P+0xD0` and `P+0x48`. Pointers at `P+0x20` and `P+0x28` reference BL33 entry and image information at `P+0x78` and `P+0x60`. The BL33 entry header has type 1, version 1, size `0x58` and non-secure attribute 1. Its PC, saved processor state and first argument occupy descriptor offsets `+8`, `+0x10` and `+0x18`. The PC slots are at `0x1F0082B8` and `0x1F008408` respectively. Their contents depend on the caller.
+
+**Root filesystem evidence for 10.3.11.21.** The archived card contains two literal `/dev/mmcblk` matches. These offsets refer to the unzipped DMG container. For GPT 2–6 add `0x010D7200` to obtain the logical SD byte address. At DMG byte `0x4EC5DAA0`, `root=/dev/mmcblk0p` ends with a NUL. The surrounding bytes match RK Boot 1.33 from `+0x7300` through `+0x823F`. The second match at `0x51843466` lies in the packed update record beginning at `0x5183AB04` (expanded length 57,216 bytes) alongside the same UART strings. Neither supplies a partition number. The raw scan found no flattened device tree magic, `bootargs`, `rootfstype=`, `/sbin/init` or `ExecStart=`. This scan cannot exclude content inside packed images.
+
+GPT entries 3–5 are empty in this archive. The `LXUSER` directory listing on GPT 6 contains no identifiable Linux startup tree. A runtime root mount and the Miniserver executable remain unverified. A booted unit's `/proc/self/mountinfo` entry for `/` would identify the mounted root, while `/proc/<pid>/exe` for the running Miniserver would identify its executable. The [bootloader inventory](csv/Gen2Bootloaders.csv) ties 1.33 to the flasher in **10.3.11.21–17.1.7.27**. **17.3.12.11** supplies no matching flasher from which to infer this handoff.
+
+#### Startup paths to the BL31 wrappers
+
+**Both startup paths reach a call to RK Boot `+0x840`.** The stored first instruction there does not decode as AArch64 in either build. This is the point where the forward trace stops. No verified edge connects `+0x840` to either [BL31 wrapper](#bl31-handoff-in-rk-boot-132-and-133).
+
+| RK Boot offset or range | 1.32 (10.3.9.11) | 1.33 (10.3.10.30) |
+| --- | --- | --- |
+| Entry branch and startup branch | `+0 → +0x64`, `+0x80 → +0x1850` | `+0 → +0x64`, `+0x80 → +0x1BB0` |
+| Pointer to the header at RAM address `0x1F000020` | `+0x7D90` | `+0x7EB0` |
+| Region described by header fields `+0x28` and `+0x2C`, end excluded | `[0x570, 0x1610)` | `[0x570, 0x1970)` |
+| Direct call into that region | `+0x1ADC → +0x840` | `+0x1E3C → +0x840` |
+| Path if the call returns | `+0x1AE0 → +0x1C20`, loops at `+0x1C68` | `+0x1E40 → +0x1F80`, loops at `+0x1FC8` |
+| Wrapper searched for incoming branches, inclusive | `+0x6F3C–0x6F90` | `+0x7194–0x71E8` |
+
+At load base `0x1F000000`, the common call destination is `0x1F000840`. The header fields are absolute RAM bounds, shown above after subtracting the base. Neither field supplies the BL31 or BL33 entry address.
+
+**Register state on entry to `+0x0840`.** The startup loop clears a separate RAM area in eight-byte stores. It includes the later BL31 parameter block and BL33 PC slot in both builds. The loop cannot account for changes at `0x1F000840`, which lies outside both cleared ranges.
+
+| Observation | RK Boot 1.32 (10.3.9.11) | RK Boot 1.33 (10.3.10.30) |
+| --- | --- | --- |
+| Clear loop including setup, RK Boot offsets | `+0x1858–0x1890` | `+0x1BB8–0x1BF0` |
+| Cleared RAM, end excluded | `[0x1F0080F0, 0x1F008490)` | `[0x1F008240, 0x1F0085E0)` |
+| Header pointer loads and final header write | `+0x1AB8–0x1AD8` | `+0x1E18–0x1E38` |
+| Link register after the call at the usual load base | `0x1F001AE0` | `0x1F001E40` |
+
+Immediately before the call, both sequences load the header pointer `H` (initially `0x1F000020`) into X0 and X1. They read the 32-bit word at `H+0x30`, clear its upper four bits and store the result back. At the call, X0 still holds `H` and X1 holds the zero-extended result. The stored instructions do not establish which values the callee consumes. Assigning these values to BL31 and BL33 would apply the later wrapper's calling convention at the wrong call site.
+
+The forward walk followed direct calls, their possible return paths and both outcomes of conditional branches from offset zero. Treating the header-defined region as opaque left only one unresolved destination, `+0x840`, in each walk. A separate scan of every aligned instruction in each stored image found no direct branch into the wrapper ranges. Neither wrapper entry appears as a little-endian 32-bit offset or load address anywhere in its image. The sole ordinary register-indirect call in each image is inside the wrapper itself.
+
+Consequently, the source of incoming X0 (BL31) and X1 (BL33) remains unknown. The trace cannot establish whether the wrapper runs, which root partition Linux mounts or where the Miniserver executable resides. A runtime trace showing the caller and incoming registers at wrapper entry would resolve the address question. The mount and process evidence described above would still be needed to identify the filesystem and executable independently.
+
+### Application search
+
+The package license lists name Linux **4.19.76** in **11.0.4.29–12.0.2.24** and **4.19.241** in **13.0.7.26–17.3.12.11**. These entries identify listed software versions only. No corresponding entry was found in the four older packages. The shared boot dump identifies `MiniserverV2` and a Linux kernel boot command. A kernel load address does not give a file offset for the Miniserver process.
+
+No expanded image contains an ELF signature or a validated standard Linux filesystem or kernel header in the formats checked. Three short matches illustrate why a magic value alone is insufficient.
+
+| Firmware | File offset of match | Reason for excluding it |
+| --- | --- | --- |
+| 11.1.9.3 | `0x349072` | The apparent ARM64 Image header declares a size greater than the remaining image. |
+| 16.1.11.6 | `0x2B02BAE` | The apparent big-endian SquashFS header gives an invalid block size and version. |
+| 17.1.7.19 | `0x10DB005` | The apparent cramfs header declares 1,560,682,761 bytes, exceeding the image, and lacks the expected signature string. |
+
+**Cross-check across 18 builds (10.3.11.21–17.3.12.11).** Every expanded image matched its SHA-256 entry in the [firmware index](csv/Gen2FirmwareLayout.csv). Exact ASCII and UTF-16LE searches found none of `root=`, `/dev/mmcblk`, `/sbin/init`, `ExecStart=`, `/bin/miniserver`, `/usr/bin/loxone`, `Kernel command line:` or `VFS: Mounted root`. These checks cover literal strings in the expanded images only. The separately extracted **10.3.11.27** and **11.1.9.3** flasher files match the same RK Flasher **1.51** byte for byte. Both contain the incomplete `root=/dev/mmcblk0p` prefix already attributed to RK Boot **1.33**.
+
+The application location and internal packaging remain unresolved. No Gen2 instruction addresses can be assigned to the [Air Base senders](Legacy/LoxoneLinkLegacyExtensionAirBase.md#gen2-evidence-for-0x57-and-0x3a) from these headers.
+
 ## FAT32 container
 
-The Micro-SD card is a standard 2GB memory card with a FAT32 filesystem on it. It contains a single file 'LOXONE_SD', which occupies the whole medium. It is addressed directly, the FAT32 filesystem is ignored. You can not just copy this file onto a different disk, because the *FS Information Sector* needs to point to it and it can't be fragmented in any way.
+In this 2 GB FAT32 example, `LOXONE_SD` is the volume label. The contiguous file `LOXONE1.FS` holds the firmware area and the Loxone filesystem. Copying that file alone omits the private sector pointers in FAT32 FSInfo.
 
 The FAT32 system on a 2GB memory card is pretty standard:
 - 512 bytes sector size
 - 3911551 sectors (a bit more than 1.9GB)
-- 32 hidden sectors
+- 32 reserved sectors
 - a copy of the boot sector #0 in sector #6
-- a copy of the FS Information sector #1 in sector #7 (ignore by the Miniserver)
-- a FAT32 with 955 sectors, starting at sector #32 (directly after the hidden sectors)
+- a copy of the FS Information sector #1 in sector #7 (ignored by the Miniserver)
+- a FAT32 with 955 sectors, starting at sector #32 (directly after the reserved sectors)
 - a one cluster directory with two entries: `LOXONE_SD` as the volume label and a `LOXONE1.FS` file.
 - The content of the `LOXONE1.FS` file with 2002157568 bytes (3910464/0x3BAB40 sectors).
 - 68 unused sectors behind that file. Probably a safety margin or rounding error.
@@ -38,14 +333,14 @@ The wrapping file system on the SD card is ignored by the Miniserver, it only lo
 
 | Offset | Description |
 | -----: | :---------- |
-| 0x1CC  | base sector pointing to the begining of the `LOXONE_SD` file. |
-| 0x1D0  | number of reserved sectors, they are ignored, typically a value like 5. |
-| 0x1D4  | number of sectors reserved for the firmware image. Typically `0x10005` (ca. 64MiB), which feels like a bug, because the additional 5 is not needed and already part of the reserved sectors, but it also doesn't harm. |
-| 0x1D8  | offset behind the filesystem relative to the filesystem start. This value *minus* the one in `0x1D4` is the size of the filesystem in sectors. |
+| 0x1CC | Start of `LOXONE1.FS` relative to the FAT volume. Add the partition start to obtain the absolute file base. |
+| 0x1D0 | Image area offset from the file base, 5 sectors in this example. |
+| 0x1D4 | LXF start relative to the image area in the [image parser](Code/parseLoxoneSD.py). `0x10005` sectors are 32 MiB plus 2560 bytes. |
+| 0x1D8 | Exclusive LXF end relative to the same image area. Subtract the value at `0x1D4` to get the LXF sector count. |
 | 0x1DC  | unknown, the value seems to be `0x20`. Might be the number of sectors per cluster, but this is hardcoded in the filesystem and this value is not used. |
 | 0x1E0  | mode for the transaction cache, typically 0. More to that below at the transaction record. |
 
-The size of the filesystem in sectors seems to be a bit less than the actual size of the `LOXONE1.FS` file. 54 empty sectors are at the end. Again: either a bug or a safety margin.
+The example reconciles exactly. Subtract the 5 initial sectors, `0x10005` image-area sectors and `0x3AAB00` LXF sectors from `0x3BAB40` file sectors. This leaves 54 sectors inside the file, separate from the 68 outside it.
 
 Because of these data structures, it is not enough to copy the file from the SD card, you should always make an image copy of the whole SD card, never just a copy of the `LOXONE1.FS`! That said: you could write a new *FS Information Sector* sector with the info from above to get it to work with the Miniserver, but this is not really a clean solution.
 
@@ -59,14 +354,14 @@ The 3 areas in the image are as follows:
 
 ## Firmware image area
 
-This area contains three full copies of the firmware at sector `0x0000`, `0x4000` and `0x8000` within this area. The allows up to 8MiB for the firmware data. And while the firmware is about 11MiB large, it is compressed only about 1/3 of that, so the current firmware versions do fit comfortably.
+The documented copy starts are `0x0000`, `0x4000` and `0x8000` sectors relative to the image area. The 8 MiB spacing includes a 512-byte header. Gen1 **17.3.12.11** update record 465 has 15,395 payload sectors, 7,881,918 compressed bytes and 18,030,228 decompressed bytes. Expanding the stream at byte 512 reproduced the archived Gen1 binary byte for byte. These sizes describe the firmware stream inside the update.
 
 The firmware data starts with one header sector, which only uses a few words:
 
 | Offset | Description |
 | -----: | :---------- |
 | 0x000  | Magic value, always `0xC2C101AC`. Used to validate the header. |
-| 0x004  | Number of sectors occupied for the firmware, used to load the necessary sectors. |
+| 0x004  | Payload sectors, rounded up to 512 bytes, excluding the header in 17.3.12.11. |
 | 0x008  | Firmware version number, used to detect the latest firmware. |
 | 0x00C  | 32-bit XOR checksum over all sectors of the compressed firmware, used to verify after loading all sectors. |
 | 0x010  | Size of the compressed firmware in bytes. Used for decompressing the data. |
@@ -77,21 +372,21 @@ The first firmware at `0x0000` only acts as an emergency version, it never seems
 
 ### Compression of the firmware
 
-The firmware is using a simple decompression, which I'll show as Python code:
+The firmware is using a following decompression for valid input (Python 3 bytes):
 
     def FDecompress(compressedData):
       destBuffer = bytearray()
       index = 0
       while index < len(compressedData):
-        packageHeaderByte = ord(compressedData[index])
+        packageHeaderByte = compressedData[index]
         index += 1
         if packageHeaderByte > 0x1F:
           byteCount = packageHeaderByte >> 5
           if byteCount == 7:
-            byteCount += ord(compressedData[index])
+            byteCount += compressedData[index]
             index += 1
           byteCount += 2
-          byteOffset = ((packageHeaderByte & 0x1F) << 8) + ord(compressedData[index])
+          byteOffset = ((packageHeaderByte & 0x1F) << 8) + compressedData[index]
           index += 1
           backindex = len(destBuffer) - byteOffset - 1
           while byteCount > 0:
@@ -110,11 +405,11 @@ The firmware is using a simple decompression, which I'll show as Python code:
 
 The Loxone file system is a transaction-based file system. It is not optimized for mediums which have slow seek times – which makes sense, because the only supported medium is a SD card. It also validates consistency via checksums, but only over the data structures of the file system, not the actual files.
 
-It only supports files and directories. Links, file attributes, access rights, etc. are not needed by the Miniserver and therefore supported.
+It only supports files and directories. Links, file attributes, access rights, etc. are outside the documented format.
 
 ### Clusters
 
-Note: The system combines 32 sectors into one cluster. This means the smallest size of a non-zero file is 16KiB. Addressing of data however is always done via sector numbers, relative to the beginning of the file system. Clusters are only used for managing which sectors are used and which ones are empty.
+Note: The system combines 32 sectors into one cluster. This means the smallest data allocation for a non-empty file is 16KiB. Addressing of data however is always done via sector numbers, relative to the beginning of the file system. Clusters are only used for managing which sectors are used and which ones are empty.
 
 A cluster can contain either system records or raw file data.
 
@@ -135,11 +430,11 @@ The system records contain the management information about files, directories, 
 |   Offset    | Description |
 | ----------- | :---------- |
 | 0x000-0x003 | 32-bit type, which defines what the sector contains. 7 types are defined. |
-| 0x004-0x007 | Upper-Word of the version for this sector |
-| 0x008-0x00B | Lower-Word of the version for this sector |
+| 0x004-0x007 | Upper 32 bits of the version for this sector |
+| 0x008-0x00B | Lower 32 bits of the version for this sector |
 | 0x00C-0x00F | Link to the next sector, following this sector |
 | 0x010-0x1FB | Data, depending on the sector type |
-| 0x1FC-0x1FF | CRC32 over the content of this sector |
+| 0x1FC-0x1FF | CRC32 over sector bytes `0x000–0x1FB` inclusive |
 
 Each system record exists twice on disk. At `sector` and at `sector+1`, which means that for practical reasons only even sector numbers are used. The server reads both, validates the CRC and returns the sector with the higher version number to the higher levels of code. This ties in with the transaction management, which allows to undo changes in case of a crash during writing. During write the version number is incremented by one and the older version of the record overwritten.
 
@@ -155,6 +450,8 @@ Regular file data is written as raw data to disk. No duplication, no checksums, 
 | LXFA | Allocation | Large bitmaps used to track if a cluster is used or free |
 | LXFR | Empty File? | Behaves similar to a regular file, does not have any data? I've never seen this one in the wild. |
 
+The following type-specific tables use **payload offsets** from sector byte `0x010`. The 492-byte payload ends at relative `0x1EB`. See [Gen1 filesystem evidence](csv/FilesystemServer.csv) and [the parser](Code/parseLoxoneSD.py).
+
 ### File record
 
 |      Offset |          Name | Description |
@@ -165,15 +462,15 @@ Regular file data is written as raw data to disk. No duplication, no checksums, 
 | 0x088-0x08B | modification timestamp | Loxone timestamp of the last modification date/time of this file. Set on close. |
 | 0x08C-0x08F | file size     | Size of the file in bytes |
 | 0x090-0x093 | maximum file size | This is the maximum size, before additional clusters need to be allocated. It is typically – but not necessarily – the file size rounded up to the next 16KiB |
-| 0x094-0x1EC | cluster list  | List of up to 86 sectors pointing to the start of clusters containing the actual file data |
+| 0x094-0x1EB | cluster list  | List of up to 86 sectors pointing to the start of clusters containing the actual file data |
 
 ### File extension record
 
-If a file is too large, extension records are added. They are linked via the link sector at offset `0x0C` to the file record. Because a file record is stored in a cluster, a file typically has 16KiB/2 (duplication sectors) minus 1 (the file record) == 15 file extension records, which is enough for almost 30MiB large files. But it can be extended by allocating additional clusters for file extension records and linking them to the file record.
+If a file is too large, extension records are added. They are linked via the link sector at offset `0x0C` to the file record. Because a file record is stored in a cluster, a file typically has 32 sectors / 2 copies − 1 file record = 15 file extension records, which is enough for about 30.17 MiB large files. But it can be extended by allocating additional clusters for file extension records and linking them to the file record.
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
-| 0x000-0x1EC | cluster list  | List of up to 123 sectors pointing to the start of clusters containing the actual file data |
+| 0x000-0x1EB | cluster list  | List of up to 123 sectors pointing to the start of clusters containing the actual file data |
 
 ### Directory record
 
@@ -218,12 +515,12 @@ One record can store the state of 32 * 122 = 3904 clusters or 61MiB. The number 
 
 The available clusters field is an optimization, which counts the zero bits in the bitfield. It allows to quickly find allocation records with available space.
 
-The number of allocation records is depended on the size of the volume, because it needs to store the status for all possible clusters. In the above example the number of sectors is 0x3AAB00. To calculate the cluster number we have to do this:
+In **17.3.12.11**, `CLxFsFileSystem.Mount` at `0x311BE0 + 0x90` divides the sector count by 124,928 (32 × 3,904) and adds one even for exact multiples. It then rounds the duplicate sectors up to whole clusters.
 
-    sectorcount * 512 (bytes per sector) / 16KiB (size of a cluster) / (122*32) (number of bits in the allocation record) + 1 (rounding up)
-    clustercount = (2 * sectorcount + 31) / 32
+    record_count = sector_count // (32 * 3904) + 1
+    allocation_clusters = (2 * record_count + 31) // 32
 
-For 0x3AAB00 sectors we need 31 allocation records and 2 clusters. Twice the sectors because every sector in the allocation table is stored twice on disc and `+31)/32` to round up, not down. 32 sectors are in a cluster. So, in this example 2 clusters after the root directory are reserved for the allocation table. Unnecessary sectors (because of rounding) in this clusters are simple empty (all zeros).
+For `0x3AAB00` sectors this gives 31 records, 62 sectors with duplication and two allocated clusters with two sectors left over.
 
 
 ### Transaction record
@@ -234,9 +531,11 @@ To avoid a corrupt filesystem in case of a crash or unexpected power-down, a tra
 | ----------- | ------------- | :---------- |
 | 0x000-0x187 | sector list   | 98 sectors |
 | 0x188-0x1E9 | 1-byte flags  | 98 flags (0=record was updated, 1=new sector was written) |
-| 0x1FA-0x1FB | version       | Version number of the transaction record, used when multiple transaction records are used (off by default) to determine the latest one |
+| 0x1EA-0x1EB | version       | Version number of the transaction record, used when multiple transaction records are used (off by default) to determine the latest one |
 
-Whenever a record is changed, it's version is bumped up and the older one is to be overwritten. There is a writing cache in between to minimize the number of reads and writes. The cache is written periodically or during certain events, like closing a file.
+Gen1 **17.3.12.11** `InitTransaction` stores the halfword at object offset `0x342` relative to a sector starting at `0x148`. This is sector offset `0x1FA`, payload offset `0x1EA`.
+
+Whenever a record is changed, its version is bumped up and the older one is to be overwritten. There is a writing cache in between to minimize the number of reads and writes. The cache is written periodically or during certain events, like closing a file.
 
 You might notice, that file data doesn't have version numbers. It still maintains stability against crashes, by never overwriting existing data, but rather writing into an empty space and then releasing the old data. If the system crashes in the middle of writing, all allocation table changes will be undone and the previous state is maintained. Once all data was written to the card, the transaction record is cleared.
 

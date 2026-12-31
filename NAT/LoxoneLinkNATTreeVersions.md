@@ -2,7 +2,7 @@
 
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
 
-[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](TreeMiniserverEvidence.csv)
+[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](../csv/TreeMiniserverEvidence.csv)
 
 Config **17.3.12.11** contains multiple firmware generations. Each cell gives the embedded firmware version followed by the command patterns found in that image. See the [protocol history](LoxoneLinkNATTreeHistory.md) for field layouts, evidence and limits.
 
@@ -77,7 +77,7 @@ The 11.1.9.3 column is a product-level reference. It can repeat across hardware 
 “Added” compares detected patterns in matched binaries. It does not date the original release or establish that a feature was enabled. “Binary changed” means that the bytes differ but these patterns did not change. The two container-based modules below use different code layouts.
 
 | Module | Index | Component version | Observations |
-|---|---:|---|
+|---|---:|---|---|
 | WallboxTree_V2.upd | 168 | 17.3.12.3 | Master request at 0x544F2. Both fragmented dispatchers test EE, EF and F3 at 0x223A and 0x22E8. |
 | TouchPureDisplayTree.mo | 193 | 17.3.11.18 | Bundled in 17.3.11.23. Named master, A2 and EE handlers. The two inspected fragmented handlers test F3 and EE without an EF case. |
 

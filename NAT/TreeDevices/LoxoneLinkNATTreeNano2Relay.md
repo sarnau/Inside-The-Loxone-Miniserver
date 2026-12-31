@@ -30,7 +30,7 @@ This image also registers 20 bytes, but accesses individual bytes 8–10 at 0x57
 
 Server 17.3.12.11 · `CControlObjectTreeNano2Relay.SetConfigData` at `0xa6e804`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -45,4 +45,4 @@ Config **11.0.4.29** is the earliest sampled executable containing `CControlObje
 | 11.0.4.29 | 1428 | 33389 | Inverted Direction |
 | 11.0.4.29 | 1847 | 18325 | Threshold for current detection [mA] |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

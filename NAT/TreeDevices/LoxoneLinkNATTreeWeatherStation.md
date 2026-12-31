@@ -47,7 +47,7 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 Server 17.3.12.11 · `CControlObjectTreeWeatherStation.SetConfigData` at `0x93196c`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -61,11 +61,11 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 10.0.9.24 | 1355 | 19195 | Storm Warning Threshold |
 | 17.1.6.30 | 3233 | 18054 | Transmission cycle |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Fixed defaults at bytes 12 and 13
 
-Preserve `14 50` (hex) at offsets 12–13 when building a default record. Both endpoints initialize these bytes independently. The [20 Miniserver builds](../TreeKeypadWeatherEvidence.csv) from **10.0.9.24** to **17.3.12.11** write decimal 20 and 80 in `Init`. The last build uses `0x931BA4` and `0x931BAC`. The device stores below persist across the change in record length.
+Preserve `14 50` (hex) at offsets 12–13 when building a default record. Both endpoints initialize these bytes independently. The [20 Miniserver builds](../../csv/TreeKeypadWeatherEvidence.csv) from **10.0.9.24** to **17.3.12.11** write decimal 20 and 80 in `Init`. The last build uses `0x931BA4` and `0x931BAC`. The device stores below persist across the change in record length.
 
 | Device firmware | Record bytes | Store 20 at +12 | Store 80 at +13 |
 |---|---:|---|---|
@@ -118,7 +118,7 @@ The archived Config **10.0.9.24** Weather Station IDA database labels the pair `
 
 ### Weather Station image coverage
 
-The installer sweep and loose update folders yield five distinct [Tree firmware images](../TreeDeviceFirmware.csv). All use revision 2 and initialize the pair to decimal 20 and 80. The earliest image already has both values.
+The installer sweep and loose update folders yield five distinct [Tree firmware images](../../csv/TreeDeviceFirmware.csv). All use revision 2 and initialize the pair to decimal 20 and 80. The earliest image already has both values.
 
 | Firmware | Config or update versions carrying the image |
 |---|---|
@@ -146,4 +146,4 @@ All five sampled Tree builds configure a timer reload of 1000 and load 500 for t
 | 11.2.12.2 | `0x586E` | `0x58C4` | `0x58FA` | `0x5914` |
 | 16.2.12.18 | `0x17E6` | `0x183C` | `0x1872` | `0x188C` |
 
-Offsets locate the immediate loads in each device image. Each 500 is written to `0x4000003C`. The nominal duty is inferred from firmware, without an electrical measurement. See the [paired Air and Tree inventory](../WeatherStationFirmware.csv) for the image hashes and package versions.
+Offsets locate the immediate loads in each device image. Each 500 is written to `0x4000003C`. The nominal duty is inferred from firmware, without an electrical measurement. See the [paired Air and Tree inventory](../../csv/WeatherStationFirmware.csv) for the image hashes and package versions.

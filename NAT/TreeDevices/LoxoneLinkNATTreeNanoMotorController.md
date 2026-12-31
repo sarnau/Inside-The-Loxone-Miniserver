@@ -37,7 +37,7 @@ The remaining motor fields are not assigned physical units here.
 
 Server 17.3.12.11 · `CControlObjectTreeNanoMotorController.SetConfigData` at `0xb182fc`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -57,4 +57,4 @@ Config **12.0.2.24** is the earliest sampled executable containing `CControlObje
 | 12.0.2.24 | 1979 | 35154 | Slow down channel B |
 | 12.0.2.24 | 1977 | 35151 | Default speed B |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

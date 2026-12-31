@@ -8,7 +8,7 @@ The following extensions are using the NAT protocol:
 - Loxone Tree Extension
 - Loxone Internorm Extension
 - Loxone DI/AI/AO Extensions
-- all Tree devices behind a Tree extensions
+- Tree devices behind a Tree Extension
 
 The CAN object identifier is 29 bits long and follows a simply scheme for the NAT extensions:
 
@@ -19,7 +19,7 @@ The CAN object identifier is 29 bits long and follows a simply scheme for the NA
 - `dd` (bits 22–21) identifies the direction or message class. `00` is from an extension/device, `10` reports a shortcut and `11` is from the Miniserver. TreeBase **13.3.1.24** and **15.0.6.20** also use `01` for the [local master reply](LoxoneLinkNATTreeHistory.md#master-identity-on-a-tree-branch).
 - `l` package type: `0` = regular package, `1` = fragmented package
 
-This frees up the first byte in the 8 byte data package. This byte is now used for a device ID. This allows to run many devices behind the an extension. This is e.g. used by the Tree Extension. `0xFF` is again used to broadcast to all devices behind an extension. The DI Extension doesn't have devices behind it, in this case the device ID is `0x00`.
+This frees up the first byte in the 8 byte data package. This byte is now used for a device ID. This allows to run many devices behind an extension. This is e.g. used by the Tree Extension. `0xFF` is again used to broadcast to all devices behind an extension. The DI Extension doesn't have devices behind it, in this case the device ID is `0x00`.
 
 Fragmented packages share the same commands with simple packages. This is different to the legacy protocol, where fragmented packages have their own unique commands and actually makes it a bit simpler.
 
@@ -44,7 +44,7 @@ The Loxone Tree Extension uses two additional independent CAN 2.0B busses (drive
 
 The Tree Base Extension sends the `CAN Error reply` whenever a the error count on one of the Tree branches changes, but only once per second. If the Tree extension is in the offline state, e.g. after a reboot or on power-on, it sends a `NAT offer request` at a random interval between 1-1.5s. As a special case after a `NAT offer confirm` command, after sending the `Start` command to the Miniserver, it also sends the current CAN Error status for both branches.
 
-The Tree Base Extensions listens to 3 additional commands, besides the device detection commands:
+Three additional management requests are described below.
 
 The `CAN Diagnostics` and `CAN Errors` commands contain a field in `val16` to allow defining one of the 3 CAN busses of the Tree Bus Extension:
 
@@ -77,6 +77,8 @@ Possible Device NATs:
 
 ### Loxone Link to Tree Bus
 
+The forwarding rules below assume both branches are enabled. [TreeBase revision 3](Extensions/LoxoneLinkNATTreeExtension.md#branch-configuration) checks separate flags from firmware **10.3.10.22** onward in this sample.
+
 For normal forwarding, the Tree Base Extension sends broadcasts to both branches and directs addressed messages to the appropriate branch. The identifier family changes from Link `0x10` to Tree `0x11`.
 
 A special case are parked devices (bit 7 in the device NAT set), in this case the message are sent to both branches. This also includes the special case of broadcasting (device NAT == 0xFF). The exception is a `NAT offer confirm`, which is always sent to the correct branch.
@@ -103,9 +105,9 @@ Several commands contain a reason value telling why the command was send. Bit 5 
 |  `0x00` | Undefined | Sent sometimes, if there is no reason. Probably a bug in some devices. |
 |  `0x01` | Miniserver start |  |
 |  `0x02` | Pairing | Sent by an extension in 'Start Info' in the startup phase, after the Miniserver was rebooted |
-|  `0x03` | Alive requested | Sent by the Miniserver every 15 minutes to check the connection of extensions/devices |
+|  `0x03` | Alive requested | Historical label. The sampled Gen1 Alive senders use reason `0x05`. |
 |  `0x04` | Reconnect |  |
-|  `0x05` | Alive package | Send by the extension/device in response to the `Alive` command or when sending an `Alive` packet at a regular interval. |
+|  `0x05` | Alive package | Used for Alive requests and device status. See [Alive timing](#alive-timing). |
 |  `0x06` | Reconnect (broadcast) |  |
 |  `0x20` | Power on reset | Sent by extensions after a power failure. |
 |  `0x21` | Standby reset | Device was in standby mode |
@@ -190,7 +192,7 @@ Some common values I have given a name:
 `val16` = `B1-B2` is a 16 bit value in the little endian format: `(B1 + (B2 << 8))`
 `val32` = `B3-B6` is a 32 bit value in the little endian format: `(B3 + (B4 << 8) + (B5 << 16) + (B6 << 24))`
 
-Every numbers larger than 8 bit are always in the little endian format. Often a 32 bit value is used, even if only a few bits are important. In this case the other bits can be ignored and should be 0.
+The standard multibyte integer fields are little-endian. Often a 32 bit value is used, even if only a few bits are important. In this case the other bits can be ignored and should be 0.
 
 Commands fall into 3 groups:
 
@@ -209,7 +211,7 @@ Commands fall into 3 groups:
 |  `0x05`   | Ping | S→E | Requests a "Pong" reply |
 |  `0x06`   | Pong | S←E | Reply to a "Ping" message |
 |  `0x07`   | Set Offline | ? | Set extension/device offline |
-|  `0x08`   | Alive | S→E | Every 15 minutes from the Miniserver to check if the extension/device is still active. `val16` contains the version of the configuration, val32 the STM32 CRC. `B0` the [reason][reason] for the request. |
+|  `0x08`   | Alive | S↔E | Sampled Gen1 requests use `B0 = 0x05` ([reason][reason]), `val16 = 0` and `val32` containing the configuration CRC or zero. See [Alive timing](#alive-timing). |
 |  `0x0C`   | Timesync | S→E | Heartbeat sync package with time. `(B0/B1 & 0x7fff)` is the current year. `(((B2 & 7)<<1) + (B1 >> 7))` is the current month. `(B2 >> 3)` the current day. val32 the ms since midnight. Devices use it to synchronize their LED blinking. |
 |  `0x10`   | Identify | S→E | Broadcast by Miniserver, if inside the Loxone Config software an extension/device is selected. The LED will flicker very quickly to help identify it. The serial number is in val32 (deselected the device if the serial number doesn't match). `val16` is a timeout in seconds, I don't think it is actually used. |
 |  `0x11`   | Send Config | S→E | Fragmented package, specific configuration for an extension/device |
@@ -272,7 +274,7 @@ Bit 0…3 in the flags are a scaling factor:
   - 1 = `* 1000.0`
   - 2 = `* 1000000.0`
   - 3 = `* 1000000000.0`
-  - 4 = unused
+  - 4 = unchanged on receive
   - 5 = `/ 1000.0`
   - 6 = `/ 1000000.0`
   - 7 = `/ 1000000000.0`
@@ -285,8 +287,8 @@ Bit 0…3 in the flags are a scaling factor:
   - 14 = unused
   - 15 = unused
 Bit 4: if set, the value is a signed value, otherwise it is unsigned.
-Bit 6: unused
-Bit 7: unused
+
+Bits 5–7 and the high byte do not affect the numeric conversion in the sampled [Gen1 receive routines](../csv/ExtensionFields.csv) **10.0.9.24–17.3.12.11**. Scale 4 falls through unchanged. Scale 8 divides by 10 on receive. In **17.3.12.11** the transmit conversion at `0x4D6F38` only switches over scales 1–7.
 
 
 | Command | Phase    | Dir | B0 | val16 | val32 | Description |
@@ -416,9 +418,35 @@ The "Extensions offline" or "Park unused extension" from the Miniserver will sto
 
 ### Running/Idle
 
-About once per minute the Miniserver sends "Timesync" with the current date and time in ms since midnight. All NAT extensions and devices are using it to detect a working bus and to synchronize their LED blinking.
+Time synchronization and Alive use separate messages. A device can answer a matching configuration CRC with Config Equal (`0x04`) or report its current CRC in Alive (`0x08`). A mismatch can trigger a configuration update.
 
-Every 10 minutes the Miniserver sends an "Alive" message to the extension/device. It will verify the CRC and either send a "Config Equal" or an "Alive" message with the current config CRC. Because the CRC from the server is typically `0x00000000`, the response will allmost never be "Config Equal". The Miniserver expects the response within 3s – otherwise the Miniserver will assume the device is offline. If the extension/device responds with a different CRC, the Miniserver will send updated configuration.
+### Alive timing
+
+There are two clocks. The Miniserver tracks contact with each peer. Each device also runs its own countdown to detect loss of the server. An Alive packet can originate at either end.
+
+#### Miniserver
+
+| Gen1 builds | Probe rule | Contact check |
+| --- | --- | --- |
+| **10.0.9.24 and 10.2.3.26** | Link reloads a 630000 ms timer. Tree checks once a second for more than 630 s since the last send. | Tree checks every 10 s for more than 900 s since last contact. |
+| **10.3.11.11 through 17.3.12.11** (18 builds) | After more than 840 s without contact, request a packet on each 30 s scan while the retry count is 0–3. | The fifth overdue scan marks the peer offline if contact has not resumed. |
+
+In the first two builds `HandleAliveSending` checks send age separately from contact age (Tree **10.0.9.24** offsets +0x2B4 and +0x2B0 respectively). `SendExtensionAlive` sends zero in `val32` while `SendDeviceAlive` uses the stored configuration word. From **10.3.11.11** both paths use the stored CRC.
+
+In the later builds `CheckDeviceOnlineTimeout` and `CheckExtensionOnlineTimeout` use the same retry rule. The helper is at `0x6447A0` in **10.3.11.11** and `0x3CD8A8` in **17.3.12.11**. `RequestDevicePacket` reaches `SendAlive` for an ordinary primary Tree device and `SendExtensionAlive` for Link. `SetOnlineState(true)` refreshes contact time and clears the retry count. With no further contact and regular scans, the first probe falls just after 840 s to 870 s and the fourth follows 90 s later. Offline detection therefore falls roughly **960–990 s after last contact**, depending on scan alignment.
+
+The 900000 ms timer in **17.3.12.11** (`BusDeviceMainLoop` +0x798) dispatches `SendDateTimeToAllDevices` (`0xA6`). Counting it as an Alive timer would give a misleading 15-minute period. See [Gen1 offsets for every build](../csv/TimingServer.csv).
+
+#### Device countdown
+
+The [device table](../csv/AliveDeviceTiming.csv) records the divide-by-ten and status-call pattern in 249 Tree and 21 Link extension images. The one-second tick compares the remaining count **before decrement** with `floor(T / 10)`, where `T` is the configured timeout in seconds. At equality the status call uses arguments `(2, 5)` for Alive, reason `0x05`. A tick starting at 1 expires the countdown.
+
+| Example initial timeout | Remaining at Alive check | Tick counting from 1 | Expiry tick |
+| --- | --- | --- | --- |
+| 900 s | 90 s | 811 | 900 |
+| 720 s | 72 s | 649 | 720 |
+
+These examples assume a full countdown without a reset. The Touch and AO Gen1 initializers change from 900 s in **10.0.9.24** and **10.2.3.26** to 720 s by **10.3.11.11**. Other models can override the timeout. On AO **15.0.4.17**, `0x0E70–0x0EA6` handles countdown and expiry. The receive path at `0x0F56–0x0F62` tests identifier bit 21 before reloading the countdown. Qualifying traffic can suppress the device probe entirely.
 
 There is a second way for an extension to detect that the bus is not working, by simply counting the communication errors of the CAN bus. If there are too many, the extension will also switch to an error state.
 
@@ -457,7 +485,7 @@ To avoid further updates, an extension/device could just take the new version fr
 
 ## Configurations in devices
 
-A fixed configuration for a device is stored in flash memory after uploaded by the Miniserver. The Miniserver checks the STM32 CRC and the version number of the configuration and re-uploads them, if necessary. For the calculation the size of the configuration is rounded up to the next 4 bytes and then the last 4 bytes are ignored from the calculation and are always 0x00000000.
+The Miniserver uploads fixed configuration records with `0x11`. For the aligned AI, AI V2, AO and DI records in **17.3.12.11**, the CRC covers the record except its last four bytes. Do not generalize this rule to variable records.
 
 The eight-byte header below applies to fixed records. A zero size byte selects a [tagged Tree configuration](LoxoneLinkNATTreeConfiguration.md#tagged-records) with a four-byte header.
 
@@ -467,7 +495,7 @@ The eight-byte header below applies to fixed records. A zero size byte selects a
 | 1       | Version of the configuration. Can be changed by a firmware update. |
 | 2       | Blink synchronization offset of the LED, can be 0xFF, if the device doesn't have a normally visible LED, e.g. the Touch devices |
 | 3 | Usually zero. [Valve revision 3](TreeDevices/LoxoneLinkNATTreeValveActuator.md#miniserver-evidence) uses bit 0 for start-position detection by Miniserver 17.1.6.30. |
-| 4..7    | Time in seconds after the last message from the Miniserver, the Miniserver is considered offline. 10% before reaching this limit, an Alive packet is sent out, which should trigger a reply. That said: the time sync messages every minute will extent the timeout, so every value above 60s seems overkill. The Touch server initializer uses 900 s in 10.0.9.24 and 720 s by 10.3.11.11. |
+| 4..7    | Device timeout in seconds. See [Alive timing](#alive-timing) for countdown, reload and server retry behavior. |
 
 
 ## Device specific commands

@@ -1,12 +1,12 @@
 # Inside the Loxone Miniserver Go
 
-The Loxone Miniserver Go is build around the same hardware, as the regular Miniserver:
+The Loxone Miniserver Go shares the following components with the original Miniserver:
 
 - [Atmel SAM9G20 ARM CPU][1]
 - serial interface Flash memory ([AT25SF041][1b] from Adesto Technologies)
 - Two [256MBit SDRAM][3] chips, providing 64MiB of RAM to the Miniserver
 - [4-megabit FLASH memory][2]
-- [Ethernet][4]
+- [Ethernet](LoxoneMiniserverHardware.md#ethernet)
 - [Real-Time Clock][5]
 - Micro-SD Card Slot
 - [CAN Bus][11] with a [CAN controller][12] and a [CAN transceiver][13], used for the Loxone Link bus and the only way besides Loxone Air to connect extensions to the Miniserver Go.
@@ -32,7 +32,7 @@ The Miniserver Go does not support an external antenna. That said, it should be 
 - Add an SMA connector to the board and connect it to the spot at the right of the board. The bottom connectors should be ground, the center should be connected to the upper pin, which is connected via the resistor the pin 31 of the chipset.
 - Modify the plastic housing to have the connector accessible outside.
 
-The antenna needs to be a 50Ω 868Mhz antenna – just like the one Loxone ships for the Air Base Extension.
+The antenna needs to be a 50Ω 868 MHz antenna – just like the one Loxone ships for the Air Base Extension.
 
 The build-in Air Base extension in the Miniserver Go is connected to the Loxone Link CAN bus like any other extension, which means the [ZWIR4502][14] (a wireless chipset based on the STM32 ARM CPU) is connected via an additional [CAN transceiver][13] to the bus.
 
@@ -49,7 +49,6 @@ The Air Base Extension has a fixed serial number of 0C000001. Because there can 
  [1b]: https://www.adestotech.com/wp-content/uploads/DS-AT25SF041_044.pdf
  [2]: https://www.adestotech.com/wp-content/uploads/doc3668.pdf
  [3]: https://www.skhynix.com/eolproducts.view.do?pronm=SDR+SDRAM&srnm=H57V2562GTR&rk=01&rc=consumer
- [4]: https://www.nxp.com/docs/en/data-sheet/PCF2123.pdf
  [5]: https://www.nxp.com/products/analog/signal-chain/real-time-clocks/rtcs-with-spi/spi-real-time-clock-calendar:PCF2123
  [6]: http://www.hongfa.com/pro/pdf/HF33F_en.pdf
  [7]: http://www.analog.com/media/en/technical-documentation/data-sheets/ADUM3400_3401_3402.pdf

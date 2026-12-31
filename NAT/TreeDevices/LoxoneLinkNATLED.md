@@ -146,10 +146,10 @@ The seven fixed-layout writers use 24-byte revision 1 records in **17.3.12.11**.
 | RdsSpotWW | `0x96b76c` |
 
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
 In **17.3.12.11** the analog-output property menu (`0x624E64`) distinguishes retain, on, off and an explicit value. In the fixed percentage fields, 101 means retain. The `0x8B` group selector is a separate identifier. Status LED suppression and brightness values should be decoded independently.
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

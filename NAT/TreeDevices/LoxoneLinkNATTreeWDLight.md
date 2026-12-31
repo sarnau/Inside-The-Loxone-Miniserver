@@ -20,19 +20,19 @@ Wire command → receive event via the translator at `0x88E0`. `0x84 → 0x83`, 
 
 **10.0.9.24** already builds grouped `0x8B`. **17.3.12.11** confirms the [broadcast layout](../LoxoneLinkNATTreeServer.md#lighting). Bytes 2–3 are fade, byte 7 is white and 8–11 hold the group ID. These correspond to event-body offsets 5–6, 10 and 0–3. The server’s byte 0 is absent from that normalized body. The device compares the group with a narrowed 16-bit identifier. A separate named server writer for this product was not established, so the Gen 3 pair layout cannot be assumed.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
 **14.0.3.28** already lists W & D Light Tree (10848). By **15.1.8.5** this reads Wever & Ducré Light Tree. **17.3.12.11** retains that identity. The name change supplies no evidence for a new `0x8B` layout. Use the receiver’s translated offsets above.
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive callback metadata
 
 In **17.3.9.29** the dispatcher sets byte +2 from the local CAN receive queue. The callback accepts class 0 (addressed) and class 1 (broadcast) when +3 is zero.
 
-See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
+See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../../csv/TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
 
 The guard column locates the first byte check in the receive handler or its delegate. With five bytes cleared, the copy length occupies +0 and the handler checks +2 then +1. The zero at +3 is outside this pair. With six bytes cleared, the copy length occupies +0–1 and the handler checks +3 before +2. A nonzero +3 skips the normal command switch in this handler. No nonzero source was found on the ordinary or reassembled Tree path. The length column gives the ordinary translator’s fallback length read.
 

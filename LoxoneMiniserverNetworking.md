@@ -1,6 +1,6 @@
 # Loxone Miniserver Networking
  
-The Miniserver allows connections from other computers and can talk to other systems. This document will try to document all ways the Miniserver communicates.
+The Miniserver allows connections from other computers and can talk to other systems. These historical captures describe particular installations. Host providers, ports and service availability may have changed.
 
 Whenever I need to mention the 6-byte serial number of the Miniserver, I will use `504F11223344` as the serial number. You obviously need to use your own serial number.
 
@@ -9,24 +9,24 @@ Whenever I need to mention the 6-byte serial number of the Miniserver, I will us
 | Server name | Description | Loxone Documentation Link |
 | ----------- | ----------- | :------------------------- |
 | <https://www.loxone.com> | Their main website, also hosts the News Feed. | <https://www.loxone.com> |
-| [clouddns.loxone.com]() | Loxone DNS Service | <https://www.loxone.com/enen/kb/dns-service/> |
-| [mail.loxonecloud.com]() | Loxone Mailer Service to send emails | <https://www.loxone.com/enen/kb/mailer-service/> |
-| [push.loxonecloud.com]() | Push Notifications Service | <https://www.loxone.com/enen/kb/push-notifications/> |
-| [weather.loxone.com]() | The subscription-based Loxone Weather Service | <https://www.loxone.com/enen/kb/weather-service/> |
-| [caller.loxone.com]() | The subscription-based Caller Service for text-to-speech callbacks for notifications | <https://www.loxone.com/enen/kb/caller-service/> |
-| [update.loxone.com]() | Update server for the hardware | <https://www.loxone.com/enen/kb/installing-updates/> |
-| [monitorserver.loxone.com]() | Loxone Monitor | <https://www.loxone.com/enen/kb/loxone-monitor/> |
-| [log.loxone.com]() | Loxone Log (can be disabled in Loxone Config, sends support information to Loxone) | |
+| `clouddns.loxone.com` | Loxone DNS Service | <https://www.loxone.com/enen/kb/dns-service/> |
+| `mail.loxonecloud.com` | Loxone Mailer Service to send emails | <https://www.loxone.com/enen/kb/mailer-service/> |
+| `push.loxonecloud.com` | Push Notifications Service | <https://www.loxone.com/enen/kb/push-notifications/> |
+| `weather.loxone.com` | The subscription-based Loxone Weather Service | <https://www.loxone.com/enen/kb/weather-service/> |
+| `caller.loxone.com` | The subscription-based Caller Service for text-to-speech callbacks for notifications | <https://www.loxone.com/enen/kb/caller-service/> |
+| `update.loxone.com` | Update server for the hardware | <https://www.loxone.com/enen/kb/installing-updates/> |
+| `monitorserver.loxone.com` | Loxone Monitor | <https://www.loxone.com/enen/kb/loxone-monitor/> |
+| `log.loxone.com` | Loxone Log (can be disabled in Loxone Config, sends support information to Loxone) | |
 
-[clouddns.loxone.com](), [push.loxonecloud.com](), [weather.loxone.com](),  and [dns.loxonecloud.com]() are all services running on the same Amazon server.
+`clouddns.loxone.com`, `push.loxonecloud.com`, `weather.loxone.com`,  and `dns.loxonecloud.com` are all services running on the same Amazon server.
 
-[mail.loxonecloud.com](), [monitorserver.loxone.com]() is running on Host Europe GmbH.
+`mail.loxonecloud.com`, `monitorserver.loxone.com` is running on Host Europe GmbH.
 
-[update.loxone.com]() is running on an running on Amazon cloud server.
+`update.loxone.com` is running on an Amazon cloud server.
 
-[caller.loxone.com]() is running on a Loxone server from Netplanet in Vienna.
+`caller.loxone.com` is running on a Loxone server from Netplanet in Vienna.
 
-[log.loxone.com]() is running on a Loxone server directly at the Loxone headquarter in Kollerschlag, Austria.
+`log.loxone.com` is running on a Loxone server directly at the Loxone headquarter in Kollerschlag, Austria.
 
 ## Known used ports of the Miniserver
 
@@ -39,7 +39,7 @@ Whenever I need to mention the 6-byte serial number of the Miniserver, I will us
 | UDP  | 68   | DHCP |
 | UDP  | 123  | NTP |
 | UDP  | 137  | NetBIOS NS |
-| UDP  | 162  | smtp (stream) |
+| UDP  | 162  | [SNMP traps](https://www.iana.org/assignments/service-names-port-numbers?search=162) (registered service, actual traffic unverified) |
 | UDP  | 514  | syslog (stream) |
 | UDP  | 1900 | SSDP |
 | UDP  | 3671 | EIBnet/IP tunnel protocol |
@@ -265,11 +265,11 @@ Also it is called every 60s, which feels excessive. It should be called whenever
 
 ### Finding an IP address for a Miniserver
 
-To find the IP address for a Miniserver, you need to know it's serial number and simply send this request: [http://dns.loxonecloud.com/504F11223344]()
+To find the IP address for a Miniserver, you need to know it's serial number and simply send this request: `http://dns.loxonecloud.com/504F11223344`
 
-This will get resolved to [http://504F11223344.dns.loxonecloud.com]() which forwards directly to your Miniserver.
+This will get resolved to `http://504F11223344.dns.loxonecloud.com` which forwards directly to your Miniserver.
 
-Alternatively you can get the DNS status by sending this request [http://dns.loxonecloud.com/?getip&snr=504F11223344&json=true](), which returns a proper JSON reply:
+Alternatively you can get the DNS status by sending this request `http://dns.loxonecloud.com/?getip&snr=504F11223344&json=true`, which returns a proper JSON reply:
 
     {
       "cmd": "getip",
@@ -308,9 +308,9 @@ To receive notifications you have to to an HTTPS POST to `https://push.loxoneclo
 
 ## Weather Service (weather.loxone.com)
 
-Loxone also offers a subscription to weather service. This service seems to be offered via [Meteo Blue](https://www.meteoblue.com), but routed via a Loxone server [weather.loxone.com](), which validates the subscription. When started the weather service some years ago, Loxone used Ubimet as weather service. But this changed some time ago. Loxone does not disclose which service they use nowadays.
+Loxone also offers a subscription to weather service. This service seems to be offered via [Meteo Blue](https://www.meteoblue.com), but routed via a Loxone server `weather.loxone.com`, which validates the subscription. When started the weather service some years ago, Loxone used Ubimet as weather service. But this changed some time ago. Loxone does not disclose which service they use nowadays.
 
-Several times a day (hourly, but at random times) the Miniserver sends the following request: [https://weather.loxone.com:6066/forecast/?user=loxone_504F11223344&coord=13.8408,48.6051&asl=20&format=1]()
+Several times a day (hourly, but at random times) the Miniserver sends the following request: `https://weather.loxone.com:6066/forecast/?user=loxone_504F11223344&coord=13.8408,48.6051&asl=20&format=1`
 
 You notice a couple of parameters:
 
@@ -438,7 +438,7 @@ The picto-codes for the weather icons seem to come from [Meteoblue](https://cont
 | 34         | Overcast with light snow (Loxone: Leichter Schneeschauer) |
 | 35         | Overcast with mixture of snow and rain (Loxone: Schneeregen) |
 
-Every time data is received, it is appened to `/data/weatheru.bin` on the webserver of the Miniserver (up to 200 entries). The data is in 108 byte chunks as follows:
+Every time data is received, it is appended to `/data/weatheru.bin` on the webserver of the Miniserver (up to 200 entries). Each packed record contains nine 4-byte fields and nine 8-byte fields, totaling 108 bytes, in this order:
 
 - 4 Bytes unsigned integer: Loxone Timestamp
 - 4 Bytes integer: WW (see `Key` above)
@@ -464,11 +464,11 @@ Every time data is received, it is appened to `/data/weatheru.bin` on the webser
 
 The Cloud Service Caller is an automated phone callback service from Loxone. It can be configured in Loxone Config. Whenever it is triggered, the Miniserver sends the following request:
 
-[http://caller.loxone.com:80/cgi-bin/loxlive/call.pl?extip=http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11389406-009a-2bdf-ffff1402153adf25/&loxid=504F11223344&tel=004912345678&text=Schalter%20aus]()
+`http://caller.loxone.com:80/cgi-bin/loxlive/call.pl?extip=http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11389406-009a-2bdf-ffff1402153adf25/&loxid=504F11223344&tel=004912345678&text=Schalter%20aus`
 
 You can see the following parameters in the request:
 
-- `extip`=[http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11223344-5566-7788-99aabbccddeeff00]() - `11223344-5566-7788-99aabbccddeeff00` is the object ID for the Caller Service in the Loxone Config file.
+- `extip`=`http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11223344-5566-7788-99aabbccddeeff00` - `11223344-5566-7788-99aabbccddeeff00` is the object ID for the Caller Service in the Loxone Config file.
 - `loxid`=`504F11223344` - serial number of the Miniserver, the Miniserver needs to have a paid subscription of the  Cloud Service Caller.
 - `tel`=`004912345678` - phone number, which need to be called
 - `text`=`Schalter%20aus` - the text which will be said to you via text-to-speech
@@ -492,7 +492,7 @@ This request triggers a http reply, which content can be ignored.
     3d\r\n
     2018-02-20 01:11:22:11.22.33.44:CALL TO 4912345678.<br>\n\r\n
 
-Within a few seconds you will get a phone call with the announcement. You can then enter a code, which will be forwarded to your Miniserver (assuming the dynamic DNS is working), it does so by using the `extip` URL and appending the code, like so for the code `1`: [http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11223344-5566-7788-99aabbccddeeff00/1]()
+Within a few seconds you will get a phone call with the announcement. You can then enter a code, which will be forwarded to your Miniserver (assuming the dynamic DNS is working), it does so by using the `extip` URL and appending the code, like so for the code `1`: `http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11223344-5566-7788-99aabbccddeeff00/1`
 
 The Miniserver will reply accordingly, if the change was accepted:
 
@@ -528,7 +528,7 @@ Is this all a big risk? Probably not, but Loxone could have done better – even
 
 ## Loxone Update Server (update.loxone.com)
 
-Used if checking for "Automatic Updates" is enabled in Loxone Config. [update.loxone.com]() is a server to serve all updates for the Loxone products, it also hosts the XML file, which is requested by the Miniserver and all other Loxone apps. An update for the Miniserver is installed via an update of the the Loxone Config application. The Miniserver will then update all extensions and devices to the latest version automatically.
+Used if checking for "Automatic Updates" is enabled in Loxone Config. `update.loxone.com` is a server to serve all updates for the Loxone products, it also hosts the XML file, which is requested by the Miniserver and all other Loxone apps. An update for the Miniserver is installed via an update of the the Loxone Config application. The Miniserver will then update all extensions and devices to the latest version automatically.
 
     http://update.loxone.com/updatecheck.xml?serial=504F11223344&version=10020326&reason=App
 
@@ -726,7 +726,7 @@ Now the question: what data is in it? Typical crashlog related data:
 - error statistics
 - function callstack on a crash
 
-As you can see with the exception of the owner and the Latitude/Longitude of the Miniserver, there is not really any personal data in this block. And the coordinates are send to Loxone via the Weather report anyway.
+These reports can contain identifying information, including the owner, location and network addresses.
 
 
 ## Miniserver Web-Interface

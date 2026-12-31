@@ -25,7 +25,7 @@ Revision 2 accesses a word at 8, a halfword at 12 and a byte at 15. The reportin
 
 Server 17.3.12.11 · `CControlObjectTreePower.SetConfigData` at `0xa62b28`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -39,4 +39,4 @@ Config **11.0.4.29** is the earliest sampled executable containing `CControlObje
 | 11.0.4.29 | 1840 | 33551 | Battery Capacity |
 | 11.0.4.29 | 1841 | 33553 | Maximum charging current in A |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

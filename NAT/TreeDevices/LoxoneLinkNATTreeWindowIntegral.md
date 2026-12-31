@@ -20,7 +20,7 @@ The 12-byte record contains the common header and trailer with no intervening ap
 
 Server 17.3.12.11 · `CControlObjectTreeWindowIntegral.GetWindowState` at `0x9b0aa0`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -32,4 +32,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | --- | ---: | ---: | --- |
 | 10.0.9.24 | 1358 | 28889 | Installation Position |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

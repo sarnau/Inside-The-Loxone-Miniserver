@@ -32,9 +32,9 @@ For this CPU JTAG and SWD are available on the connector.
 |  8  | 50 (PC2/TDI)       |
 
 
-## STM32F302CCT6 (48-Pin LQFP) (newer extensions and all Tree devices)
+## STM32F302CCT6 (48-Pin LQFP) (Tree Extension example)
 
-This CPU is used for the Tree Extension, but also all Tree devices. In this example I look at the Tree Extension board **only**.
+This pinout describes the examined Tree Extension board. Device firmware compatibility alone does not identify a board connector or CPU package.
 
 
 ### Board Layout

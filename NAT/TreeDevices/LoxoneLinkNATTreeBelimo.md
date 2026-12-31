@@ -24,7 +24,7 @@ For event `0xC0` the first payload byte is a selector. The upper bound progresse
 
 Server 17.3.12.11 · `CControlObjectTreeBelimoDevice.LoadDeviceConfiguration` at `0xbe28d8`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -37,13 +37,13 @@ Config **13.0.7.26** is the earliest sampled executable containing `CControlObje
 | 13.0.7.26 | 2070 | 38016 | MP-Bus Supply |
 | 13.0.7.26 | 2096 | 38043 | Device Status Update Cycle |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive callback metadata
 
 The dispatcher does not copy a receive class on the examined path.
 
-See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
+See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../../csv/TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
 
 The guard column locates the first byte check in the receive handler or its delegate. With five bytes cleared, the copy length occupies +0 and the handler checks +2 then +1. The zero at +3 is outside this pair. With six bytes cleared, the copy length occupies +0–1 and the handler checks +3 before +2. A nonzero +3 skips the normal command switch in this handler. No nonzero source was found on the ordinary or reassembled Tree path. The length column gives the ordinary translator’s fallback length read.
 

@@ -1,54 +1,37 @@
 # Modbus Extension (`0x09`)
 
-This extension is from the hardware standpoint identical to the [RS485 extension](LoxoneLinkLegacyExtensionRS485.md), because Modbus is just an RS485 bus anyway. However it does encode and decode the Modbus protocol.
+The extension converts Link commands to Modbus RTU over RS485. The following tables describe the firmware builders. A serial capture is still needed to verify the bytes at the terminals.
 
-## Send write command to Modbus
+## Write commands
 
-The Modbus Extension only supports a limited number of write functions. Because of that, I have simply listed them all, which is much easier to read than trying to understand the Loxone documentation.
+`B0` is the target address. The Link register number is little-endian in `B1–B2`. The extension puts `B2 B1` on the serial line. The table shows the remaining bytes before the RTU CRC, which is appended low byte first.
 
-The extension listens to 0x5D..0x62, which are all used to control actuators (= setting registers on the Modbus). The parameters are as such: B0=1, B1/B2 the 16-bit register number. B3/B4 or B3-B6: 2 or 4 bytes of data. The commands are converted into the following Modbus functions. Warning: the values are in big-endian format!
+[Device firmware offsets and hashes](../csv/LegacyFirmware.csv) · [Gen1 sender offsets](../csv/ExtensionFields.csv)
 
-Digital Actuator:
-- `0x5D`: Write single coil (5), 2 bytes (ON:0xFF,0x00 OFF:0x00,0x00)
-- `0x5E`: Preset single register (6), 2 bytes (ON:0x0001 OFF:0x0000)
-- `0x63`: Force multiple coils (15), 2 bytes (ON:0xFF,0x00 OFF:0x00,0x00)
-- `0x5F`: Preset multiple registers (16), 2 bytes (ON:0x0001 OFF:0x0000)
+**Earlier V2 group** covers **10.2.1.27, 10.3.11.8, 12.4.6.20, 13.0.7.7 and 14.4.8.7**. The first changed image in the archive is **15.0.3.20**.
 
-Analog Actuator with 16-bit unsigned integers (B3/B4:aabb):
-- `0x5D`: Write single coil (5), 2 bytes
-- `0x5E`: Preset single register (6), 2 bytes
-- `0x63`: Force multiple coils (15), 2 bytes
-- `0x5F`: Preset multiple registers (16), 2 bytes
+| Link | RTU function | Earlier group | 15.0.3.20 |
+| --- | --- | --- | --- |
+| `0x5D` | `05` single coil | `B3 B4` | Same |
+| `0x5E` | `06` single register | `B3 B4` | Same |
+| `0x5F` | `10` multiple registers | `00 01 02 B3 B4` | Same |
+| `0x60` | `10` multiple registers | `00 02 04 B3 B4 B5 B6` | Same |
+| `0x61` | `06` single register | `B3 B4 B5 B6` | `B3 B4` |
+| `0x62` | `10` multiple registers | `00 01 04 B3 B4 B5 B6` | `00 01 02 B5 B6` |
+| `0x63` | `0F` multiple coils | Excluded by the ordinary receive dispatcher | `B6 B5 01 B4` if B5 ≤ 8, otherwise `B6 B5 02 B3 B4` |
 
-Analog Actuator with 32-bit values (B3-B6:aabbccdd):
-- `0x5D`: Write single coil (5), 2 bytes
-- `0x61`: Preset single register (6), 4 bytes
-- `0x63`: Force multiple coils (15), 2 bytes
-- `0x62`: Preset multiple registers (16), 4 bytes
+The earlier `0x61` and `0x62` forms differ from [standard Modbus §§6.6 and 6.12](https://www.modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf). The earlier builder already contains a case for `0x63`, but the receive check stops at `0x62`. **15.0.3.20** raises the limit at `0x5512`. Its dispatch tables start at `0x5204` and `0x5232`. The `0x62` path shifts the Link value right by 16 bits at `0x5270`. The `0x63` path selects the count and packed data at `0x5308–0x5352`. For example, a quantity of eight uses B4 alone.
 
-32-bit floating point numbers are transmitted as IEEE–754 32-bit values, again: in big-endian!
-
-| Command | Modbus write function        | Modbus telegram    |
-| ------- | ---------------------------- | ------------------ |
-|  0x5D   | Single Coil                  | `B0` 0x05 `B1` `B2` `B3` `B4` CRC16-Modbus |
-|  0x5E   | Single Register              | `B0` 0x06 `B1` `B2` `B3` `B4` CRC16-Modbus |
-|  0x5F   | Multiple Registers           | `B0` 0x10 `B1` `B2` 0x00 0x01 `B3` `B4` CRC16-Modbus |
-|  0x60   | Multiple Registers (2 regs)  | `B0` 0x10 `B1` `B2` 0x00 0x02 `B3` `B4` `B5` `B6` CRC16-Modbus |
-|  0x61   | Single Register (4-bytes)    | `B0` 0x06 `B1` `B2` `B3` `B4` `B5` `B6` CRC16-Modbus |
-|  0x62   | Multiple Registers (4-bytes) | `B0` 0x10 `B1` `B2` 0x00 0x01 `B3` `B4` `B5` `B6` CRC16-Modbus |
-
-`B0` is the address of the device
-`B1/B2` is the start register number. Loxone uses LSB for 16-bit, but Modbus MSB.
-`B3-B6` are data values
+All 20 sampled Gen1 senders (**10.0.9.24–17.3.12.11**) distinguish `0x60` from `0x62`. In **17.3.12.11**, `GenerateAnalogOutValue` selects `0x60` when flag `0x20` is set and `0x62` otherwise for function 16 with type codes 2–4. A sender supporting a command does not establish receiver support.
 
 ## Reading registers
 
-The Modbus extension calls the Modbus read function automatically and sends the values back to the Miniserver. It has to be configured for that. This is done by uploading the configuration via a fragmented package of type `0x06` (config). The configuration is 0x810 bytes large and always version 1.
+The Modbus extension calls the Modbus read function automatically and sends the values back to the Miniserver. It has to be configured for that. This is done by uploading the configuration via a fragmented package of type `0x06` (config). In [20 Gen1 builds from 10.0.9.24 through 17.3.12.11](../csv/LegacyServer.csv), `CBusLoxC485MHandler.SendConfig` passes **28 + 8 × N bytes** to `SendCfgData` on the configuration upload path. One entry produces 36 bytes. Gen1 17.3.12.11 clears `0x810` bytes in `Reset`. That buffer size does not determine the transmitted length.
 
 | Offset |  Type  | Description |
 | -----: | :----: | :---------- |
-|      0 | 32-bit | 0xFEEDFEED = magic to detect that the package is valid |
-|      4 | 16-bit | Version of the settings, always 1 |
+|      0 | 32-bit | `0xFEEDBEEF` (bytes `EF BE ED FE`), written by all 20 sampled Gen1 initializers |
+|      4 | 16-bit | Settings revision 1. The six sampled receivers check revision and the `0x810` upper bound |
 |      6 |  8-bit | 0:automatic timing (based on the baudrate), !=0:manual timing flag (timing pause and timing timeout are used) |
 |      7 |  8-bit | 0x00, unused filler |
 |      8 | 32-bit | baudrate (2400,4800,9600 or 19200 are typical) |
@@ -59,19 +42,22 @@ The Modbus extension calls the Modbus read function automatically and sends the 
 |   0x10 | 32-bit | timing pause, default: 10ms between packages |
 |   0x14 | 32-bit | timing timeout, default: 1000ms for a response |
 |   0x18 | 32-bit | number of entries in the following table |
-|   0x1C | 8 byte packages | entries for read function requests |
-|  0x80C | 32-bit | 0x000000, zero filler |
+|   0x1C | N × 8 bytes | Read requests, with N from `0x18` |
+
+The transmitted record ends after the last entry. Do not expect a fixed filler at `0x80C`.
 
 Description of a single 8-byte entry:
 
 | Offset | Description |
 | -----: | :---------- |
-|      0 | 1…255: Address of the Modbus device (0 would be broadcast) |
-|      1 | Modbus function code |
+|      0 | Device address byte. Zero denotes broadcast and is unsuitable for a read requiring a reply. |
+|      1 | Function in bits 0–4. Bits 5–7 carry the low three bits of the source flags |
 |      2 | 16-bit register number |
 |      4 | 32-bit polling cycle and flags |
 
-The 32-bit value is a bit complex:
+Gen1 **10.0.9.24–13.0.7.26** packs the request in `SendConfig`. In **14.0.3.28–17.3.12.11** the matching code is in `BusDeviceMainLoop`. For **17.3.12.11**, offsets `0x448FD8 + 0x70…0xE4` show that function and flags share byte 1. The source flag bits 5–7 also become polling word bits 13–15. Counts above 4095 are divided by 10 with truncation and bit 12 set. Modbus firmware **15.0.3.20** masks the function with `0x1F` at `0x4EBC` and `0x4EEC`.
+
+The polling word uses these fields.
 
 | Bit(s) | Description |
 | -----: | :---------- |
@@ -117,3 +103,44 @@ The value is send as a 32-bit value, it is extracted from the Modbus package in 
 - read coils (1), read discrete inputs (2) simply return `pkt[3]`
 - read exception status (7) returns `pkt[2]`
 - read holding registers (3), read input register (4) checks if combine two registers (bit 13) is set. If so it takes a 32-bit value from `pkt[3-6]`. If the register order (bit 14) is set, then the upper/lower 16-bit are swapped. Then the byte order (bit 15) is applied. If a single 16-bit register is read (bit 13 is cleared), then a 16-bit from `pkt[3-4]` is read and only the byte order (bit 15) need to be applied.
+
+<!-- extension-header-audit -->
+## Older firmware comparison
+
+### On-demand read from the Miniserver (`0x5C`)
+
+**12.4.6.20** is the first sampled receiver with this separate request in both generations. The earlier V1 and V2 write dispatchers start at `0x5D`. Distinguish the request below from the value reply above.
+
+| Link field | Request meaning |
+| --- | --- |
+| B0 | RTU address |
+| B1 bits 0–4 | Function code |
+| B1 bits 5–7 | Read flags. For functions 3 and 4, bit 5 selects two registers when set and one when clear. |
+| B2–B3 | Little-endian register number, emitted as B3 then B2 |
+| B4–B6 | Not copied by this handler |
+
+The V1 handler queues one request and ignores another while that slot is occupied. In **12.4.6.20** the scheduler tests the flag at `0x32E6`, calls the read builder at `0x331C` and clears the flag. The builder splits B1 at `0x320E`, writes the RTU header at `0x31F4` and selects the register count at `0x327A`. For example, `0x5C 11 23 34 12 00 00 00` requests `11 03 12 34 00 02` before CRC (hex).
+
+| Firmware | V1 queue routine | V2 command check |
+| --- | --- | --- |
+| 12.4.6.20 | `0x31A4` | `0x5358` |
+| 13.0.7.7 | No V1 sample | `0x537C` |
+| 14.4.8.7 | `0x35DC` | `0x5498` |
+| 15.0.3.20 | `0x474C` | `0x550C` |
+
+### V1 write and configuration history
+
+The first five V1 versions below use four data bytes for `0x61` and `0x62`. **15.0.3.20** matches the changed V2 column above. The V1 builder selects two bytes at `0x4ED4`, shifts the `0x62` value by 16 at `0x4EE8` and handles `0x63` at `0x4F80`. Earlier internal builder tables include a seventh slot, but the Link dispatcher stops at `0x62`. All six configuration loaders check revision 1 at +4 and a maximum of `0x810` bytes (2064).
+
+**10.3.11.7** is the first V1 sample here with both shared fragment types `0x18` and `0x19`. The paired comparisons start at `0x1330`. These are inner types carried by the fragment transport.
+
+| LoxModbus485 firmware | First Config | Dispatch | Length check | Selected receive cases and changes |
+| --- | --- | --- | --- | --- |
+| 9.0.8.22 | 10.0.9.24 | 0x1514 | 0x45BC | 0x44 0x45 0x46 0x5D 0x5E 0x5F 0x60 0x61 0x62 |
+| 10.2.1.26 | 10.2.3.26 | 0x1514 | 0x45CC | No change |
+| 10.3.11.7 | 10.3.11.25 | 0x15A0 | 0x4658 | No change |
+| 12.4.6.20 | 13.0.7.26 | 0x115A | 0x3800 | Adds 0x5C |
+| 14.4.8.7 | 14.4.9.25 | 0x113E | 0x2EAC | No change |
+| 15.0.3.20 | 15.1.8.5 | 0x1760 | 0x5000 | Adds 0x63 |
+
+[Image hashes and all Config versions](../csv/OlderExtensionFirmware.csv) · [Header identification and table conventions](LoxoneLinkLegacyProtocol.md#older-extension-images)

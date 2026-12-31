@@ -4,12 +4,13 @@ I talk about three different device types in this document:
 
   - Miniserver: the server hardware. At least one is required for a home.
   - Extensions: connected to the Miniserver via the Loxone Link bus.
-  - Devices: connected to one of the two Tree Busses behind a Tree Extension or via IPv6 868MHz to an Air Base Extension.
+  - Devices connect through Tree branches or an Air radio interface. The available interfaces depend on the Miniserver and installed extensions.
 
-I've split up the documentation into separate parts to make it easier to read, also because Legacy and NAT protocols are completely independent, you only need to care about the one that matters for you.
+The protocol chapters separate legacy Link from NAT. Some extensions translate commands internally, so choose the chapter by the observed wire format.
 
 I am also providing a collection of Python scripts for the Miniserver, feel free to look into them, to see if they are helpful for you.
 
+- [Documentation audit and version evidence](DocumentationAudit.md)
 - Hardware
     - [Loxone Miniserver Hardware](LoxoneMiniserverHardware.md)
     - [Loxone Miniserver Go Hardware](LoxoneMiniserverGoHardware.md)
@@ -25,13 +26,21 @@ I am also providing a collection of Python scripts for the Miniserver, feel free
     - [Loxone Link Legacy Protocol](./Legacy/LoxoneLinkLegacyProtocol.md)
         - [Loxone Extension](./Legacy/LoxoneLinkLegacyExtension.md)
         - [Loxone Relay Extension](./Legacy/LoxoneLinkLegacyExtensionRelay.md)
+        - [Loxone Dimmer Extension](./Legacy/LoxoneLinkLegacyExtensionDimmer.md)
         - [Loxone RS232 Extension](./Legacy/LoxoneLinkLegacyExtensionRS232.md)
         - [Loxone RS485 Extension](./Legacy/LoxoneLinkLegacyExtensionRS485.md)
         - [Loxone DMX Extension](./Legacy/LoxoneLinkLegacyExtensionDMX.md)
         - [Loxone 1-Wire Extension](./Legacy/LoxoneLinkLegacyExtension1Wire.md)
         - [Loxone Modbus Extension](./Legacy/LoxoneLinkLegacyExtensionModbus.md)
+        - [Loxone EnOcean Extension](./Legacy/LoxoneLinkLegacyExtensionEnOcean.md)
+        - [Loxone IR Extension](./Legacy/LoxoneLinkLegacyExtensionIR.md)
+        - [Loxone Modbus RS232 Extension](./Legacy/LoxoneLinkLegacyExtensionModbus232.md)
+        - [Loxone Fröling Extension](./Legacy/LoxoneLinkLegacyExtensionFroeling.md)
+        - [Loxone Air Base Extension](./Legacy/LoxoneLinkLegacyExtensionAirBase.md)
+        - [Loxone DALI Extension](./Legacy/LoxoneLinkLegacyExtensionDALI.md)
     - [Loxone Link NAT Protocol](./NAT/LoxoneLinkNATProtocol.md)
         - [NAT Extensions](./NAT/LoxoneLinkNATExtension.md)
+        - [Weather Station Air and Tree comparison](NAT/AirDevices/LoxoneLinkNATAirWeatherStation.md)
         - [Tree Devices](./NAT/LoxoneLinkNATTreeDevices.md)
         - [Tree protocol changes through Config 17.3.12.11](./NAT/LoxoneLinkNATTreeHistory.md)
         - [Tree firmware versions by device](./NAT/LoxoneLinkNATTreeVersions.md)

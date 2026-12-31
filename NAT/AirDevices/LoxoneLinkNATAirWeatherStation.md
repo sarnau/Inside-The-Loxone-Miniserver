@@ -1,6 +1,6 @@
 # Weather Station Air
 
-[Weather Station Tree](../TreeDevices/LoxoneLinkNATTreeWeatherStation.md) · [Firmware by Config and update version](../WeatherStationFirmware.csv)
+[Weather Station Tree](../TreeDevices/LoxoneLinkNATTreeWeatherStation.md) · [Firmware by Config and update version](../../csv/WeatherStationFirmware.csv)
 
 ## Rain sensor heater
 
@@ -43,4 +43,4 @@ The following instruction offsets apply to **12.3.11.26** and **12.4.3.9** unles
 
 ## Version coverage
 
-The first sampled Config installer with the percentage-driven Air implementation is **13.0.7.26** (firmware **12.3.11.26**). **14.0.3.28** is the first sample with **12.4.3.9**. Both installers also contain **11.3.2.3**. In Config **17.3.12.11** record 340 still carries **11.3.2.3** and record 341 carries **12.4.3.9**. Select the behaviour by device firmware. The [image inventory](../WeatherStationFirmware.csv) lists every sampled package version and image hash.
+The first sampled Config installer with the percentage-driven Air implementation is **13.0.7.26** (firmware **12.3.11.26**). **14.0.3.28** is the first sample with **12.4.3.9**. Both installers also contain **11.3.2.3**. In Config **17.3.12.11** record 340 still carries **11.3.2.3** and record 341 carries **12.4.3.9**. Select the behaviour by device firmware. The [image inventory](../../csv/WeatherStationFirmware.csv) lists every sampled package version and image hash.

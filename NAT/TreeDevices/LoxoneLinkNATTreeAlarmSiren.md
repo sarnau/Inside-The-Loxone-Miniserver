@@ -50,7 +50,7 @@ The 15-byte revision 1 record leaves three device bytes at 8–10. Temperature u
 
 Server 17.3.12.11 · `CControlObjectTreeNoisemaker.SetConfigData` at `0x996384`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -62,4 +62,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | --- | ---: | ---: | --- |
 | 10.0.9.24 | 1357 | 20798 | Maximum audible alarm duration [s] |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

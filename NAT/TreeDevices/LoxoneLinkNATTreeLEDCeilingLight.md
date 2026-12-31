@@ -55,7 +55,7 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 Server 17.3.12.11 · `CControlObjectTreeCorridorLight.LoadDeviceConfiguration` at `0x90a548`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -68,4 +68,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 10.0.9.24 | 1350 | 15293 | Sensitivity |
 | 11.0.4.29 | 1431 | 62198 | Overrun time motion |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

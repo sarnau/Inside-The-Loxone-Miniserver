@@ -33,7 +33,7 @@ In **16.0.6.3** the initializer, XML serializer and writer start at `0x96B744`, 
 
 Server 17.3.12.11 · `CControlObjectTreeAircon.LoadDeviceConfiguration` at `0xb943a8`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -50,13 +50,13 @@ Config **16.0.6.3** is the earliest sampled executable containing `CControlObjec
 | 16.0.6.3 | 1268 | 14664 | Stop Bits |
 | 16.0.6.3 | 1269 | 14666 | Parity |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive callback metadata
 
 In **17.2.9.2** the dispatcher sets byte +2 from the local CAN receive queue. The callback accepts class 0 (addressed) and class 1 (broadcast) when +3 is zero.
 
-See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
+See [receive class derivation](../LoxoneLinkNATTreeConfiguration.md#receive-callback-metadata) and [image hashes](../../csv/TreeCallbackEvidence.csv). Offsets locate instructions in the device image. A dash means initial zero with no class assignment.
 
 The guard column locates the first byte check in the receive handler or its delegate. With six bytes cleared, the copy length occupies +0–1 and the handler checks +3 before +2. A nonzero +3 skips the normal command switch in this handler. No nonzero source was found on the ordinary or reassembled Tree path. The length column gives the ordinary translator’s fallback length read.
 

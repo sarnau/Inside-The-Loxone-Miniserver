@@ -31,7 +31,7 @@ The presence of minimum power in a server record does not guarantee processing b
 
 Server 17.3.12.11 · `CControlObjectTreeWallbox.LoadDeviceConfiguration` at `0xbb30e0`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -46,7 +46,7 @@ Config **14.0.3.28** is the earliest sampled executable containing `CControlObje
 | 17.3.12.11 | 3283 | 62683 | Phase configuration |
 | 17.3.12.11 | 3289 | 62695 | EVSE ID |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive callback metadata
 

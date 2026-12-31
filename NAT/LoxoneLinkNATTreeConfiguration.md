@@ -2,7 +2,7 @@
 
 [Config properties and option values across 14 builds](LoxoneLinkNATTreeConfig.md) · [Analog Relay Controller sender](LoxoneLinkNATTreeAnalogRelayController.md)
 
-[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](TreeMiniserverEvidence.csv)
+[Miniserver senders and configuration fields across 20 builds](LoxoneLinkNATTreeServer.md) · [Server evidence by version](../csv/TreeMiniserverEvidence.csv)
 
 [Tree devices](LoxoneLinkNATTreeDevices.md) · [Protocol](LoxoneLinkNATProtocol.md) · [Transport history](LoxoneLinkNATTreeHistory.md) · [Package matches](LoxoneLinkNATTreeVersions.md)
 
@@ -52,7 +52,7 @@ Every product present in both installers retains its configuration format and, f
 
 ## Archive coverage
 
-The [image catalog](TreeDeviceFirmware.csv) lists every standalone firmware hash, source, layout and device page. Offsets point to fixed registration calls or to the receive and configuration callbacks for tagged records. The translator column identifies exact code matches to the routines in SilentGlissCurtainTree 17.3.11.10 and SmokePresence record 241 firmware 16.1.8.22. A blank indicates no such match. The older translator does not include the `0xA9` conversion.
+The [image catalog](../csv/TreeDeviceFirmware.csv) lists every standalone firmware hash, source, layout and device page. Offsets point to fixed registration calls or to the receive and configuration callbacks for tagged records. The translator column identifies exact code matches to the routines in SilentGlissCurtainTree 17.3.11.10 and SmokePresence record 241 firmware 16.1.8.22. A blank indicates no such match. The older translator does not include the `0xA9` conversion.
 
 The group word has **different positions** in the two lighting implementations. The fixed RGBW dimmer 15.2.9.11 reads it at 8–11 in the reassembled body. Spotlight 17.3.9.29 and WDLight 17.3.9.29 read it at 0–3 in the application event body. Check any intervening conversion before comparing those offsets with a trace.
 
@@ -89,7 +89,7 @@ In **14.4.8.24** the dispatcher clears six bytes at `0x22B8` and calls the recei
 
 ### Firmware coverage
 
-The [63 identified callback images](TreeCallbackEvidence.csv) cover 20 device pages. Six clear five bytes and 43 clear six without assigning a class. The remaining 14 clear six and classify receipt. The earliest observed classifier is AC Control **17.2.9.2**. Smoke Presence **17.3.10.14** still clears the descriptor without assigning a class. Firmware version alone cannot select the behaviour.
+The [63 identified callback images](../csv/TreeCallbackEvidence.csv) cover 20 device pages. Six clear five bytes and 43 clear six without assigning a class. The remaining 14 clear six and classify receipt. The earliest observed classifier is AC Control **17.2.9.2**. Smoke Presence **17.3.10.14** still clears the descriptor without assigning a class. Firmware version alone cannot select the behaviour.
 
 Eleven of the 14 classifying images accept both values at the initial check. Temperature Reader **17.3.9.9**, Silent Gliss **17.3.11.10** and Silent Gliss Curtain **17.3.11.10** require zero at both +2 and +3. Passing this check does not imply support for every command.
 
@@ -101,7 +101,7 @@ Eleven of the 14 classifying images accept both values at the initial check. Tem
 | 6 | 43 | little-endian halfword +0–1 | +3 equals 0 | +2 equals 0 |
 | 6 | 14 | little-endian halfword +0–1 | +3 equals 0 | +2 checked against the supported classes |
 
-For each image the [evidence table](TreeCallbackEvidence.csv) locates both indirect calls, the two translator length reads and the first guard load. The length is used for a fallback copy. Commands with their own translation can use fixed sizes. The observed change in the length field explains the one-byte shift in the checks. In WDLight **13.3.3.1** the ordinary translator uses `LDRB` at `0x7F32`. In **14.4.8.24** it uses `LDRH` at `0x82DC`. This change predates receive classification.
+For each image the [evidence table](../csv/TreeCallbackEvidence.csv) locates both indirect calls, the two translator length reads and the first guard load. The length is used for a fallback copy. Commands with their own translation can use fixed sizes. The observed change in the length field explains the one-byte shift in the checks. In WDLight **13.3.3.1** the ordinary translator uses `LDRB` at `0x7F32`. In **14.4.8.24** it uses `LDRH` at `0x82DC`. This change predates receive classification.
 
 Treat +3 as a **must-be-zero guard for normal Tree dispatch** only in the six-byte layout. The dispatcher clears it on both paths. The queue classifier changes +2 alone. A nonzero +3 bypasses this handler’s command switch, which need not end processing by other delegates. For example, Ceilinglight **17.3.9.29** calls `0x4508` and then `0x108BC` from `0x169C`. The [Wallbox V2 diagnostic](#fragment-crc-failure) identifies the intended error condition.
 
@@ -109,4 +109,4 @@ Treat +3 as a **must-be-zero guard for normal Tree dispatch** only in the six-by
 
 [Wallbox V2 **17.3.12.3**](TreeDevices/LoxoneLinkNATTreeWallboxV2.md#receive-callback-metadata) names the nonzero +3 case `FragmentedCrcFail`. [Touch Pure Display **17.1.7.27**](TreeDevices/LoxoneLinkNATTreeTouchPureDisplay.md#fragment-crc-failure) independently logs the same name for +3. This is the earliest explicit diagnostic identified in the sampled Tree builds. The same interpretation is likely for the 57 six-byte standalone descriptors. In the six earlier five-byte images the corresponding first guard is at +2. Its name is inferred from the matching control flow and the change in length width.
 
-All 63 standalone images, four Touch Pure Display modules and the separate Wallbox V2 module distinguish the reassembler's status from the callback flag. A mismatch returns 4. The caller bypasses the callback on any nonzero status, including incomplete reception. A successful reassembly reaches the callback with the flag clear. For example, WDLight **17.3.9.29** compares the CRC at `0x1DFA`, returns 4 at `0x1DFE` on mismatch, and branches around `0x28E0` at `0x28C8`. The [per-image evidence](TreeCallbackEvidence.csv) identifies these instructions and the first instruction reached for a nonzero guard. No alternate producer setting the flag was identified. The field is local callback metadata.
+All 63 standalone images, four Touch Pure Display modules and the separate Wallbox V2 module distinguish the reassembler's status from the callback flag. A mismatch returns 4. The caller bypasses the callback on any nonzero status, including incomplete reception. A successful reassembly reaches the callback with the flag clear. For example, WDLight **17.3.9.29** compares the CRC at `0x1DFA`, returns 4 at `0x1DFE` on mismatch, and branches around `0x28E0` at `0x28C8`. The [per-image evidence](../csv/TreeCallbackEvidence.csv) identifies these instructions and the first instruction reached for a nonzero guard. No alternate producer setting the flag was identified. The field is local callback metadata.

@@ -43,7 +43,7 @@ No independent name was established for the words at 32 and 40.
 
 Server 17.3.12.11 · `CControlObjectTreeCombinedPresence.SetConfigData` at `0xaa0384`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -62,4 +62,4 @@ Config **11.0.4.29** is the earliest sampled executable containing `CControlObje
 | 12.0.2.24 | 1075 | 15291 | Brightness transmission cycle |
 | 12.0.2.24 | 1969 | 62494 | Presence duration without motion |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

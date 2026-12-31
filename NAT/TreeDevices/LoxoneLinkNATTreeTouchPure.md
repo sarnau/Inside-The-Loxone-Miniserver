@@ -42,7 +42,7 @@ The word at 13–16 fits from 11.1.7.6. Revision 3 first appears here in 16.1.8.
 
 Server 17.3.12.11 · `CControlObjectTreeTouchPure.SetConfigData` at `0x8f2d40`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -55,4 +55,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 10.0.9.24 | 1361 | 15840 | Audible acknowledgement |
 | 17.1.6.30 | 3233 | 18054 | Transmission cycle |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

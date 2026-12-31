@@ -26,7 +26,7 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 Server 17.3.12.11 · `CControlObjectTreeTouchPureCo2.SetConfigData` at `0xbf6f80`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -39,4 +39,4 @@ Config **13.0.7.26** is the earliest sampled executable containing `CControlObje
 | 13.0.7.26 | 1361 | 15840 | Audible acknowledgement |
 | 17.1.6.30 | 3233 | 18054 | Transmission cycle |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

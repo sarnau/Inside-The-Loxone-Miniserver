@@ -17,7 +17,7 @@ Config 17.3.12.11 record 193 bundles this module as `TouchPureDisplayTree.mo` in
 
 Server 17.3.12.11 · `CControlObjectTreeTouchDisplay.LoadDeviceConfiguration` at `0xa14ba0`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -32,7 +32,7 @@ Config **17.1.6.30** is the earliest sampled executable containing `CControlObje
 | 17.3.12.11 | 3233 | 28299 | Send interval |
 | 17.3.12.11 | 1361 | 15840 | Audible acknowledgement |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Receive queue classification
 

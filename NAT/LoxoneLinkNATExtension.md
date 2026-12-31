@@ -1,6 +1,6 @@
 # NAT Extensions
 
-These extensions use the [Loxone Link NAT protocol](LoxoneLinkNATProtocol.md).
+The table lists firmware identifiers. A matching identifier alone does not establish the bus protocol. See the [NAT protocol](LoxoneLinkNATProtocol.md), [AI and AI V2](Extensions/LoxoneLinkNATExtensionAI.md), [device versions](../csv/ExtensionFirmware.csv) and [server versions](../csv/ExtensionServer.csv).
 
 
 <!-- inventory:start -->

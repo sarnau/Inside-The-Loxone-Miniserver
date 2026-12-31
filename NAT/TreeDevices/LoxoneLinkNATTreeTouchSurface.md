@@ -32,7 +32,7 @@ The second image retains revision 2. It also reads bytes 12 and 16 (0xBFF2, 0xBE
 
 Server 17.3.12.11 · `CControlObjectTreeTouchStone.GetConfigData` at `0x9634b0`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -48,7 +48,7 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 10.0.9.24 | 1367 | 15899 | Timeout |
 | 10.0.9.24 | 1364 | 19379 | Calibration |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
 
 ## Calibration storage and commands
 

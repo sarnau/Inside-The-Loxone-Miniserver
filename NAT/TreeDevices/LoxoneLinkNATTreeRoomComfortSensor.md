@@ -44,7 +44,7 @@ The `0x81` flags are `0x18` for indices 0 and 1 and `0x08` for index 2. Revision
 
 Server 17.3.12.11 · `CControlObjectTreeRoomsensor.SetConfigData` at `0x96bd4c`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -56,4 +56,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | --- | ---: | ---: | --- |
 | 17.1.6.30 | 3233 | 18054 | Transmission cycle |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)

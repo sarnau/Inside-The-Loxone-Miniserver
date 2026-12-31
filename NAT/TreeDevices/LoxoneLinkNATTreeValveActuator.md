@@ -48,7 +48,7 @@ This image registers revision 3 at the same length as record 172. On receipt of 
 
 Server 17.3.12.11 · `CControlObjectTreeValve.SetConfigData` at `0x8f47bc`.
 
-[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../TreeMiniserverEvidence.csv)
+[Server versions and message layouts](../LoxoneLinkNATTreeServer.md) · [Routine offsets by build](../../csv/TreeMiniserverEvidence.csv)
 
 ## Loxone Config
 
@@ -69,4 +69,4 @@ Config **10.0.9.24** is the earliest sampled executable containing `CControlObje
 | 14.4.9.25 | 3085 | 22644 | Force |
 | 17.1.6.30 | 1483 | 11833 | Automatic start position detection |
 
-[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../TreeConfigProperties.csv) · [Option values](../TreeConfigOptions.csv)
+[Version coverage and method](../LoxoneLinkNATTreeConfig.md) · [Property evidence](../../csv/TreeConfigProperties.csv) · [Option values](../../csv/TreeConfigOptions.csv)
