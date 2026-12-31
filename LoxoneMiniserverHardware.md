@@ -6,7 +6,7 @@ The Miniserver is ARM based. The CPU is booting from a 512KiB flash memory. This
 
 ## Hardware id
 
-There are several different versions of Miniserver hardware:
+Follow the [Wireshark discovery walkthrough](LoxoneMiniserverNetworking.md#find-the-gen1-hardware-id-in-wireshark) to read the Gen1 revision. For example, firmware **10.2.3.26** reports `HwId:A0000` in the sample reply. Look up `a0000` below. A firmware version alone cannot identify the board.
 
 - ` 40000` - first known version
 - ` 60000` - KNX and Ethernet changes with different reset support

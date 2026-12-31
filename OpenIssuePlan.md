@@ -34,6 +34,8 @@ The thread resolved the original Python invocation and identified a direct loggi
 
 ## 2. Answer questions using existing evidence
 
+**Local results** — [#26 discovery](LoxoneMiniserverNetworking.md#find-the-gen1-hardware-id-in-wireshark) covers 21 Gen1 builds. [#34 Modbus](Legacy/LoxoneLinkLegacyExtensionModbus.md#adjacent-requests-and-register-width) covers 12 extension builds, including the **15.0.3.20** width check. [#22 verification](NAT/LoxoneLinkNATProtocol.md#verification-crc-for-fragmented-0xf3) covers 334 firmware images. Run `python3 -B -m unittest discover -s Code/tests` to replay the [recorded results](Code/tests/test_priority2.py). The Modbus scheduler and live error propagation still need a paired Link and RTU capture. The CRC results cover positive two-page verification through `0xF3`. The original triage notes follow. No GitHub status changed.
+
 ### [#26](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/26) Find a Gen1 hardware revision
 
 The [discovery example](LoxoneMiniserverNetworking.md#udp-broadcast) already shows `HwId:A0000`. The [hardware table](LoxoneMiniserverHardware.md#hardware-id) uses lowercase. The last question asks which tool shows it.

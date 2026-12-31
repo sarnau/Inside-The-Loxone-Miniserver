@@ -82,9 +82,13 @@ To find a Miniserver from outside the local network, you either need to use the 
 
 ### UDP Broadcast
 
-To search via UDP Broadcast, broadcast a single 0x00 byte to the UDP port 7070. while listening on UDP port 7071 for about 3s.
+#### Find the Gen1 hardware ID in Wireshark
 
-Miniservers will reply with one package:
+1. On a network you are authorized to inspect, start Wireshark on the interface used by Loxone Config. Apply the display filter `udp.port == 7070 || udp.port == 7071`.
+2. Run the Miniserver search in Config. Look for a single zero byte broadcast to UDP 7070, then wait about three seconds for replies to UDP 7071.
+3. Select the reply from your Miniserver. In the ASCII column of the packet bytes, find `LoxLIVE:` and read the hexadecimal digits following `HwId:`. Match the sender locally if several servers reply.
+
+For example, this **10.2.3.26** reply identifies hardware **`a0000`**.
 
     [LoxLIVE: Loxone Miniserver 192.168.178.32:80 504F11223344 10.2.3.26 Prog:2019-04-24 21:08:03 Type:0 HwId:A0000 IPv6:,0c112233:10020217/O]
 
@@ -95,8 +99,12 @@ Miniservers will reply with one package:
 - `10.2.3.26` is the firmware version of the Miniserver
 - `Prog:2019-04-24 21:08:03` is the date of the Loxone Config file.
 - `Type:0`
-- `HwId:A0000` is the hardware version of the Miniserver as documented in [Loxone Miniserver Hardware](LoxoneMiniserverHardware.md)
+- `HwId:A0000` matches [hardware ID `a0000`](LoxoneMiniserverHardware.md#hardware-id). Hexadecimal case is immaterial. The separate `Type:0` field identifies the type.
 - `IPv6:,0c112233:10020217/O` looks like it is supposed to contain the IPv6 of the Miniserver, but because it is not assigned one, it seems to return garbage, which looks like the serial number of a Air Base Extension with its firmware version.
+
+All [21 Gen1 binaries](csv/Gen1Discovery.csv) from **10.0.9.24** through **17.3.12.11** contain a format string with `Type:`, `HwId:` and `IPv6:` in that order. From **10.2.3.26** onward every sampled build also contains a `LoxLIVE: *` form with `HwId:` after `IPv6:`. Search by label. The CSV gives file offsets and exact strings. Their presence does not establish which form each search will trigger.
+
+If the ID is missing from the table, report just the exact `HwId`, firmware version, model and any known board revision. Omit the full packet, serial number, project name and network addresses.
 
 ### Simple Service Discovery Protocol
 

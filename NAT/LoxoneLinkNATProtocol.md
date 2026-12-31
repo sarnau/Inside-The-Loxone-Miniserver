@@ -468,11 +468,29 @@ The firmware update process for NAT extensions and devices is quite different fr
 | Subcommand | Send type | Description |
 | ---------- | --------- | ----------- |
 |          1 | Broadcast | Firmware data for address = `Page * 0x800 + Index * 0x40`, the package contains 64 bytes of data |
-|          2 | Broadcast | CRC data over all pages, each page has a 32-bit STM CRC. Starts at `Page` from the header above. |
-|          3 | Direct    | Verify the update by comparing the CRC over all pages (`Page` from the header is the number of pages) |
-|          4 | Direct    | Verify the update and reboot the extension/device (no message is sent to the server) |
-|       0x80 | from Device | Confirm success of the verify, `Page` is 0 and the actual 32-bit CRC in the optional data area |
-|       0x81 | from Device | Confirm failure of the verify with the defect page in `Page` and the actual 32-bit CRC in the optional data area |
+|          2 | Broadcast | Expected CRCs, one little-endian 32-bit word per page starting at `Page` |
+|          3 | Direct    | Verify `Page` pages in ascending order, starting at page 0 |
+|          4 | Direct    | Verify and reboot on success. The normal success reply is suppressed |
+|       0x80 | from Device | Success. `Page` is zero and +12 holds the computed CRC of the **last page checked** |
+|       0x81 | from Device | Failure. `Page` identifies the **first mismatch** and +12 holds that page’s computed CRC |
+
+#### Verification CRC for fragmented 0xF3
+
+The [per-image results](../csv/NATVerifyReplies.csv) cover **334 distinct images** across **58 product IDs**, from **9.2.11.22** through **17.4.12.22**. Each row gives the embedded firmware version, SHA-256, verifier and reply call offsets within the image, and three 16-byte payloads in hex. This includes Tree Extension **10.3.11.8** from the **10.3.11.21** package and Tree builds from the **17.4.12.22** package. Package and device versions can differ.
+
+For each **2048-byte** page, reset the STM32 CRC register to `0xFFFFFFFF`. Load 512 little-endian 32-bit words in address order. Process each word from bit 31 to bit 0 using polynomial `0x04C11DB7`, shifting left with no reflection or final XOR. Include every stored byte of the final page. The verifier provides no rule for constructing missing bytes from a shorter file. The `0xF0` fragmentation header has its own checksum over the transported payload.
+
+For a reproducible two-page image, repeat bytes `00 01 … FE FF` eight times for page 0 and fill page 1 with `A5`. Send count 2 in subcommand 3. The expected table bytes are `2F DB 06 7B B5 E1 61 BB`. The CRC over all 4096 bytes is `0x220F9AA5` and the CRC over the eight table bytes is `0xC1A34954`. Neither is returned.
+
+| Expected table | Status +1 | Page +8…9 | Computed CRC +12…15 in wire order |
+| --- | --- | --- | --- |
+| Both correct | `80` | `00 00` | `B5 E1 61 BB` |
+| Second word zero | `81` | `01 00` | `B5 E1 61 BB` |
+| Both words zero | `81` | `00 00` | `2F DB 06 7B` |
+
+For Tree Extension **9.3.3.5** (`0x13`), the first row yields `10 80 13 00 00 00 00 00 00 00 00 00 B5 E1 61 BB`. Repeating the test with bytes `0x0000…0x0FFF` of that firmware image gives page CRCs `0xBF4679D3` and `0x26D81168`. Success and a page 1 mismatch both end in `68 11 D8 26`.
+
+These are offline runs of the firmware instructions with a modeled CRC peripheral, stopped at the outgoing call. The first mismatch on page 0 took one reset and 512 word writes. Reaching page 1 took two resets and 1024 writes. The [independent vector check](../Code/tests/test_priority2.py) reproduces the bytes. This test covers a positive count of two and subcommand 3. Zero or excessive counts, reboot behavior, delivery errors and the separate `0xEE` and `0xEF` layouts remain outside this test.
 
 The process happens in 3 phases:
 

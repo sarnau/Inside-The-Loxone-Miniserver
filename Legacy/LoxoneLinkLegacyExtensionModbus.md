@@ -63,13 +63,37 @@ The polling word uses these fields.
 | -----: | :---------- |
 |   0…11 | polling cycle |
 |     12 | 0:100ms, 1:1000ms; factor for the polling cycle to have the delay in ms |
-|     13 | 1:combine 2 registers for a 32-bit value |
+|     13 | Request two registers for one 32-bit value, subject to the 15.0.3.20 check below |
 |     14 | register order (0:low/high, 1:high/low) |
 |     15 | byte order (0:MSB, 1:LSB) |
 
 The Modbus extension enforces a minimal 5s polling interval. A custom Modbus extension may not enforce it.
 
-With the configuration uploaded and the extension not muted, the Modbus extension will send all polling requests based on the timing, but only one per 2ms. The send request is created from the entry table as follows:
+### Adjacent requests and register width
+
+**Each selected entry produces its own request** in the tested Modbus Extension builders. Adjacent addresses and equal intervals did not increase the quantity. A two-register read represents one configured value. In [#34](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/34) the reporter observed that a healthy adjacent sensor remained available when the other failed. The firmware version for that observation is unknown.
+
+| Extension firmware | Two adjacent 16-bit entries, FC03 or FC04 | One entry with polling word `0x2064` | One entry with `0x6064` |
+| --- | --- | --- | --- |
+| V1 **9.0.8.22, 10.2.1.26, 10.3.11.7, 12.4.6.20, 14.4.8.7** | One register each | 2 registers | 2 registers |
+| V2 **10.2.1.27, 10.3.11.8, 12.4.6.20, 13.0.7.7, 14.4.8.7** | One register each | 2 registers | 2 registers |
+| V1 and V2 **15.0.3.20** | One register each | **1 register** | 2 registers |
+
+**15.0.3.20** first checks whether either bit 6 or 7 of entry byte 1 is set (V1 file offsets `0x48EC…0x4902`, V2 `0x4F58…0x4F62`). If both are clear the quantity is one. Otherwise polling bit 13 selects one or two. With the Gen1 flag copies described above, FC03 byte `23` and word `2064` yield one, while `63/6064` and `A3/A064` yield two. These flags also affect ordering. The test does not establish which combinations Config offers.
+
+The [12 firmware traces](../csv/ModbusRequests.csv) give file offsets, hashes and RTU bytes at the CRC routine, before CRC16. The offline emulator selected each entry in turn, entering the older inline builders after index selection. A and B use unit `11` and consecutive addresses `1234` and `1235` (hex). The first two FC03 entries in Link configuration `0x06` were `11 03 34 12 64 00 00 00` and `11 03 35 12 64 00 00 00`. Mixed polling replaces the second `64` with `C8`.
+
+| Input to the extension | RTU result in all 12 builds, hex |
+| --- | --- |
+| FC03 at 10 s / 10 s or 10 s / 20 s | `11 03 12 34 00 01` and `11 03 12 35 00 01` |
+| Adjacent coils, discrete inputs or input registers at 10 s | Same starts and quantity 1 each, function `01`, `02` or `04` respectively |
+| Independent Link writes `5D` or `5E` to A and B | FC05 with `FF 00` or FC06 with `56 78`, one addressed item per command |
+| Independent `5F` writes to A and B | FC10 starting at each address with `00 01 02 56 78` |
+| One `60` write at A | `11 10 12 34 00 02 04 56 78 9A BC`, one command spanning both registers |
+
+The [simulated responder](../Code/tests/test_priority2.py) rejects any span containing B with exception `02`. A alone returns `11 03 02 56 78`, B alone returns `11 83 02`, and a two-register read at A returns `11 83 02` with no partial value. Single-item writes at A succeed independently of B. The two-register write at A returns `11 90 02`. These are simulated RTU responses. The tests do not exercise Link error translation, retries, scheduler timing, queue contention, Config object selection or physical serial traffic.
+
+### RTU read frames
 
 For read coils (1) and read discrete inputs (2):
 
@@ -79,7 +103,7 @@ For read holding registers (3) and read input register (4):
 
     `address` `function code` `MSB register number` `LSB register number` 0x00 0x01/0x02 CRC16-Modbus
 
-The 0x01/0x02 is depended if bit 13 (combine 2 registers) is set or not.
+See [register width by version](#adjacent-requests-and-register-width) for the quantity selection.
 
 For any other function code:
 
@@ -115,7 +139,7 @@ The value is send as a 32-bit value, it is extracted from the Modbus package in 
 | --- | --- |
 | B0 | RTU address |
 | B1 bits 0–4 | Function code |
-| B1 bits 5–7 | Read flags. For functions 3 and 4, bit 5 selects two registers when set and one when clear. |
+| B1 bits 5–7 | Read flags. For functions 3 and 4, bit 5 requests two registers when set. See the 15.0.3.20 exception below. |
 | B2–B3 | Little-endian register number, emitted as B3 then B2 |
 | B4–B6 | Not copied by this handler |
 
@@ -127,6 +151,8 @@ The V1 handler queues one request and ignores another while that slot is occupie
 | 13.0.7.7 | No V1 sample | `0x537C` |
 | 14.4.8.7 | `0x35DC` | `0x5498` |
 | 15.0.3.20 | `0x474C` | `0x550C` |
+
+**15.0.3.20 on-demand exception.** Both generations use the configured count `N` as the index for the additional width check (V1 `0x4840…0x4844`, V2 `0x4EFA…0x4EFC`). They read `config[0x1D + 8*N]`, the function byte of the slot following the active entries. That byte lies outside the uploaded `28 + 8*N` bytes. In both emulated builders, with `N=1` and the same `5C 11 23 34 12 00 00 00` request, setting this byte to `00` gave quantity 1 and `40` gave quantity 2. Its value after a real configuration change remains unverified.
 
 ### V1 write and configuration history
 
