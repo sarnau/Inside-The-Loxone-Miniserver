@@ -104,9 +104,31 @@ PreBoot compares **bootloader builds**. The following instruction offsets are re
 
 1. At `+0x09C–0x11C` PreBoot reads the update header. At `+0x128–0x204` it reads 64 bytes from each resident slot into `0x1F020000`. The resident header has the little-endian marker `0xFEEDBEEF` at +32, build at +36 and image length at +44. The resident length limit is `0x18000` bytes.
 2. At `+0x224–0x2B4` the comparison skips zero and all-ones build values. The largest unsigned build wins. Equal builds retain the first copy, so the two **1.32** images tie in favor of copy 0.
-3. At `+0x2B8–0x300` a strictly newer update takes priority. Otherwise `+0x304–0x340` reads the selected resident length into RAM at `0x1F000000`. A read or integrity-check failure removes that resident candidate from the retry. On success `+0x3F4–0x3F8` transfers control to `0x1F000000`.
+3. At `+0x2B8–0x300` a strictly newer update takes priority. Otherwise `+0x304–0x340` reads the selected resident length into RAM at `0x1F000000`. A failed integrity check removes the resident candidate from consideration on the next pass. The caller also has a branch for a zero read result, but the [flash reader](#preboot-and-flasher-header-handoff) returns one whenever its loop completes. On success `+0x3F4–0x3F8` transfers control to `0x1F000000`.
 
 This trace establishes which flash copy runs. It does not establish which of the three SD firmware copies RK Boot selects.
+
+#### PreBoot and Flasher header handoff
+
+**PreBoot 1.31 (10.3.9.11) carries the stored word at header `+0x08` into RAM unchanged.** RK Flasher **1.51** and its embedded RK Boot **1.33** (both **10.3.10.30**) already contain separate zero words in the distributed file. The archive does not establish whether the installation step ever substitutes a different value.
+
+| Component | Location of header `+0x08` | Stored value | Evidence |
+| --- | --- | --- | --- |
+| PreBoot 1.31 | Board flash `0x0F028` | `0x1058` | Matches the PreBoot image length. Its header layout differs from RK Boot. |
+| RK Boot 1.32, copies 0 and 1 | Board flash `0x18028` and `0x30028` | 0 in both | Identical resident images, build **10.3.9.11** |
+| RK Flasher 1.51 | Expanded file `0x28` | 0 | This is the flasher's own startup field. |
+| RK Boot 1.33 | Expanded file `0x5D68` | 0 | Embedded image begins at `0x5D40`. The word is at RAM `0x1F005D68` while staged. |
+
+**Candidate tables.** PreBoot reads the update build and length from header `+0x04` and `+0x0C`. The stores at PreBoot `+0x0E4` and `+0x0F8` use displacement `+8` because the update occupies index 2 in two arrays of 32-bit words. Their bases are PreBoot-relative `+0x1038` and `+0x1048`. The resident entries use indices 0 and 1 at `+0x198` and `+0x1B0`. None of these stores targets a firmware header.
+
+**Flash reader.** PreBoot `+0x72C` splits reads into chunks of at most `0x2000` bytes. The calls at `+0x7A8` and `+0x7BC` submit the command and receive the data. The loop advances both addresses without testing those return values and returns one at `+0x7FC`. A completed transfer alone cannot establish that the received image is valid.
+
+**Handoff tests.** Two offline AArch64 simulations ran the compiled selector from `+0x09C` up to the transfer to `0x1F000000`, with simulated flash transfers and stubbed console and indicator calls.
+
+* With the original flash contents, PreBoot selected resident copy 0. Of its `0x8100` bytes, only the four-byte integrity field at image `+0x30` (header `+0x10`) was cleared, at PreBoot `+0x384`.
+* With the archived flasher staged in a simulated update area, PreBoot requested `0x18000` bytes from flash `0x48000` and branched from PreBoot `+0x2F0` to the flasher entry at `0x1F000000`. All 57,216 packaged bytes matched RAM, including both headers. The physical dump's update area is erased.
+
+**Installation boundary.** Flasher startup clears RAM from `0x1F005B40` up to but excluding `0x1F005D40`. This ends exactly where the embedded image begins. The flasher's header pointer at file `+0x5440` addresses `0x1F000020`, so the [startup comparisons](#header-word-and-startup-threshold) read its own word. The visible call at `+0xBD0` enters `+0x1C0`. The tests stop before flasher execution. There is no verified trace of the final resident write or post-installation **1.33** flash dump. The zero in the package cannot establish what every installed board contains.
 
 #### Update file and Linux handoff
 
@@ -371,7 +393,7 @@ The unsigned comparison includes `0x2705` (9,989) in the group that performs the
 | Second unsigned comparison | `+0x1934` | `+0x1C94` | `+0x0B90` |
 | Comparison in a separate helper | `+0x40D0` | `+0x4430` | `+0x31D0` |
 
-The flasher also stores zero in its own header. Reuse of the same cutoff in both components supports a shared startup convention. The archive contains no named field or contrasting nonzero sample that identifies its units, explains the choice of 9,989 or establishes a hardware revision, production range or counter. The comparisons do not rank SD firmware copies.
+The [flasher and loader headers](#preboot-and-flasher-header-handoff) are independent. In **RK Flasher 1.51**, a nonzero result from the call at `+0xBA4` leads to the diagnostic `no security chip?` and a self-branch at `+0xBBC`. This ties the cutoff to peripheral handling in the flasher as well as RK Boot. It does not show that the chip supplies the header word. The archive contains no named field or contrasting nonzero sample that identifies its units, explains the choice of 9,989 or establishes a hardware revision, production range or counter. The comparisons do not rank SD firmware copies.
 
 ##### Peripheral identification and early resets
 
