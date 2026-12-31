@@ -111,7 +111,35 @@ The GPT uses 512-byte sectors. Partition numbers below count GPT entries from on
 
 The three image starts are absolute LBAs `0x8800`, `0x48800` and `0x88800`. Compare only the expanded image length at each start. The first 128 MiB region also contains LXF sector records beginning at partition-relative `0x031EE600`, beyond the server image. A whole-region comparison would incorrectly report different firmware. The archived `LXUSER` copy of the flasher has the same SHA-256 digest as the packaged **1.51** file.
 
-The first region contains **3,042 CRC-valid LXF sectors** starting at partition-relative byte `0x031EE600` (disk LBA `0x21773`). Relative to that point, the transaction pair is at sectors 0–1, the root pair at 32–33 and 124 allocation pairs at 64–311. The last matching sector starts at byte `0x0349A400` relative to partition 2. There were no such matches in the other two regions or inside any of the 19 expanded Gen2 firmware images. These records alone do not establish that Gen2 mounts an LXF volume there.
+#### Does Gen2 use the residual LXF filesystem?
+
+**The 10.3.11.21 card contains stale LXF metadata.** Its update directory cannot supply the files stored on the card. The ext3 volume `LXUSER` contains update packages with matching names and intact headers. Across the 19 available Gen2 images (**10.3.11.21–17.4.12.22**), there is no evidence that the server depends on this LXF layout. A boot or I/O trace would still be needed to exclude an occasional probe or a migration reader.
+
+The first region contains **3,042 CRC-valid LXF sectors** from partition-relative byte `0x031EE600` (disk LBA `0x21773`) through the sector starting at `0x0349A400`. Taking the transaction pair as sectors 0–1 puts the root at 32–33 and 124 allocation pairs at 64–311. Neither of the other two slots nor any [expanded Gen2 image](csv/SDGen2.csv) contains a matching sector.
+
+To check the contents, select the newest CRC-valid sector of each pair. The root links to `update` at relative sector 608. All 114 children point back to 608 and have names beginning with `10031121_`. Following the file and extension lists yields 3,317 distinct 16 KiB data clusters. Add each sector reference to LBA `0x21773` to locate it on the disk.
+
+* 3,255 clusters lie entirely within partition 6. One crosses its end and 61 lie beyond it. Every referenced sector inside the partition reads as zero. The ext3 allocation bitmaps for groups 49 and 50 mark **all 13,024 intersecting 4 KiB blocks free**.
+* Partition 6 ends just before LBA `0xECD800`. The following DMG extent has no stored payload. Exclude it from the zero count. Of the 114 entries, 104 have enough pointers to cover their entire declared length within partition 6. All 104 yield only zeros.
+
+Three matching filenames from `LXUSER` illustrate why a valid metadata CRC cannot establish that the referenced data survived. Sizes are bytes. The prefixes below follow `10031121_`.
+
+| LXF sector | Name prefix | LXF size | ext3 size | Comparison |
+| --- | --- | ---: | ---: | --- |
+| 1984 | `1D563B4E` | 106,812 | 106,812 | Same length. The ext3 file starts with `00 14 00 20` and the LXF data is zero. |
+| 3936 | `8F6AB916` | 43,517,256 | 43,471,272 | The LXF chain supplies only 1,931 references, the first 16 outside partition 6. The ext3 Gen2 package starts with `B3 A2 81 91`. |
+| 5120 | `F2DE2A42` | 13,656,544 | 13,657,104 | All 834 LXF clusters are zero. The ext3 Gen1 package starts with `AC 01 C1 C2`. |
+
+The [first-slot comparison](csv/Gen2LXFOverlap.csv) places each expanded image at LBA `0x8800` on this specific layout and compares each complete LXF sector it covers. No covered sector retains identical bytes. This models a full write to slot one. It does not establish which slot an actual update selects.
+
+| Available Gen2 builds | LXF sectors covered out of 3,042 |
+| --- | ---: |
+| 10.3.11.21–13.0.7.26 | 0 |
+| 14.0.3.28 | 1,088 including both transaction and root copies and all allocation pairs |
+| 14.4.9.25 | 1,564 |
+| 15.1.8.5 | 2,264 |
+| 16.0.6.3 | 2,808 |
+| 16.1.11.6–17.4.12.22 | 3,042 |
 
 For the original DMG, apply the `blkx` extent mapping before comparing offsets. In this archive partition 2 begins at byte `0x28E00` in the DMG data fork and at byte `0x1100000` on the logical disk. Seeking directly to the GPT byte offset in the DMG gives the wrong contents.
 
@@ -449,7 +477,22 @@ The CRC is the value returned by `binascii.crc32(sector[:508])`, stored little-e
 | LXFC | Directory Extension | Additional records to add up to 61 entries to a directory |
 | LXFT | Transaction | Journal sectors with up to 98 entries each |
 | LXFA | Allocation | Large bitmaps used to track if a cluster is used or free |
-| LXFR | File-like record | `GetFileCluster` accepts `LXFR` alongside `LXFF` and reads size and cluster references. Its distinguishing purpose remains unknown. No valid example was found on the 2 GB card. |
+| LXFR | File with restricted allocation | Uses the file layout. `AddFileCluster` rejects requests for additional clusters. |
+
+### How LXFR differs from LXFF
+
+All [21 Gen1 builds](csv/LXFRGen1.csv) from **10.0.9.24 through 17.3.12.11** have the same distinction. `LXFR` (`0x4C584652`, bytes `52 46 58 4C`) describes a file that can be read using its existing allocation. The firmware refuses to add clusters. Treat the record as a file when extracting data and preserve its type.
+
+| Gen1 operation | Result | 17.3.12.11 binary offsets |
+| --- | --- | --- |
+| `Check` and `GetFileCluster` | Both types pass the file test and share the timestamp, size and cluster lookup paths. | `0x31136C`, `0x3106F0` |
+| `LoadInfo` | Clears the first word of the returned information structure. `LXFF` sets it to 1. `LXFR` leaves it zero and joins the same successful file path. This flag is in memory. | `0x3104E8`, `0x310540–0x310548` |
+| `AddFileCluster` | `LXFF` enters the allocation path. `LXFR` branches directly to a zero return. | `0x313BCC`, `0x313C70` |
+| `CreateFile` | Supplies `LXFF` for a new file. | `0x314D7C` |
+
+A search for literal `LXFR` misses two of these decisions. Both `LoadInfo` and `AddFileCluster` construct the tag by adding 12 to `LXFF`. The [14 Config executables](csv/LXFRConfig.csv) from **10.0.9.24 through 17.3.12.11** also compare both tags. The Config offsets point to the `LXFR` immediate in the executable file.
+
+**Allocation failure does not establish full write protection.** `WriteFile` calls `SetFileSize`, which calls `SetMaxFileSize` when the requested size exceeds the existing maximum. On **17.3.12.11**, `SetMaxFileSize` saves the allocation result at `0x313F7C` and still reaches the stores to sector offsets `0xA0` and `0x9C` and the transaction call at `0x313FDC` before returning that result. The same store sequence occurs in all 21 builds. This does not prove that the changes persist. An in-capacity write can avoid the allocation check altogether. No creator of `LXFR` or valid example on either archived card was identified, so the intended producer and the original meaning of the letter `R` remain open.
 
 The following type-specific tables use **payload offsets** from sector byte `0x010`. The 492-byte payload ends at relative `0x1EB`. See [Gen1 filesystem evidence](csv/FilesystemServer.csv) and [the parser](Code/parseLoxoneSD.py).
 
