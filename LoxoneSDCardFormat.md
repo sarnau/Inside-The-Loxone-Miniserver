@@ -88,6 +88,36 @@ The bootloader and the server application have independent versions. The flash d
 | 17 releases from **10.3.11.21** through **17.1.7.27** | RK Flasher **1.51** carrying RK Boot **1.33** | All 17 expanded flasher files are identical. Both headers carry build **10.3.10.30**. |
 | **17.3.12.11** and **17.4.12.22** | No matching flasher record found | Neither package establishes which bootloader a previously updated board runs. |
 
+#### RK Flasher distribution change in 17.3.12.11 and 17.4.12.22
+
+**RK Flasher 1.51 disappears as a separate update record. No replacement bootloader delivery path was identified.** The last sampled package with the flasher is **17.1.7.27**. The first without it is **17.3.12.11**. The **17.4.12.22** Test package keeps the omission. Intermediate packages are unavailable, so the exact first release that dropped it is unknown.
+
+The [record changes](csv/Gen2FlasherChanges.csv) compare complete paths after removing only the eight-digit build prefix and underscore under `/update/` and `/temp/update/`. Counts retain duplicate paths. A retained path can carry different data. For removals the CSV gives the offset in the earlier package, and for additions the offset in the later one.
+
+| Gen2 package | Total records | Retained from preceding sample | Added | Removed |
+| --- | ---: | ---: | ---: | ---: |
+| 17.1.7.27 | 275 | — | — | — |
+| 17.3.12.11 | 292 | 274 | 18 | 1 |
+| 17.4.12.22 | 301 | 292 | 9 | 0 |
+
+The flasher was the **only removed path** in the first comparison. **17.3.12.11** added 15 microcontroller images, two Wallbox packages and `/sys/firewall.json`. **17.4.12.22** added seven microcontroller images and two Radar Presence packages. Both package walks reached the exact end of the file, including the records after `/update/`. The downloaded **17.3.12.11** package also matches the Config installer copy. These checks rule out a truncated local extraction.
+
+**Checking for a renamed or repurposed file.** All expanded `/update/` records, including retained paths, fall into the following groups. The vector-table classification uses a first word in `0x20000000–0x20FFFFFF` and an odd second word in the `0x08xxxxxx` range or equal to `0x1101` or `0x2101`.
+
+| Expanded record signature | 17.3.12.11 | 17.4.12.22 |
+| --- | ---: | ---: |
+| Microcontroller vector table | 204 | 211 |
+| `/WallboxAir_V2.upd` or `/WallboxTree_V2.upd` | 2 | 2 |
+| `/allsvg.lxa` | 2 | 2 |
+| `17031210_RadarPresence_info.bin` | 0 | 2 |
+| Total | 208 | 217 |
+
+The named containers begin with `0xFEEDBEEF` at offset zero and identify their contents at `+0x28`. RK Flasher **1.51** has its marker at `+0x20`. A marker search alone would misclassify these files. Neither newer package yielded the RK banners, the known marker/build pair or the flasher filename prefix in expanded record contents, including the expanded server image.
+
+**Other delivery paths.** The archived [firmware catalog](#gen2-firmware-downloads-and-root-image-selection) points both LatestRelease and Beta to the same **17.3.12.11** Gen2 file and Test to **17.4.12.22**. Neither catalog snapshot identifies a separate RK bootloader download. [Loxone's Config changelog](https://www.loxone.com/enen/support/changelog-config/) mentions update hardening in **17.3.11.23** and new Wallbox firmware in **17.3.12.11**. It gives no causal link between the hardening and this omission.
+
+The evidence establishes a change in package contents. It does not establish why Loxone stopped bundling this file, whether installed boards still accept it, or whether the unresolved server image contains a different updater. The absence of the file cannot establish the installed RK Boot version.
+
 #### Board flash and PreBoot 1.31
 
 Offsets in this table are **board flash byte offsets**. The SD-card images occupy a different address space.
