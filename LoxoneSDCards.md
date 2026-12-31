@@ -1,34 +1,47 @@
 # Loxone MicroSD Cards
 
-Loxone states the following on their website:
+## Card identity and endurance
 
-> Use only Loxone SD cards for the Miniserver. All SD cards have their own CPU which manages the flash memory. For optimum performance, Loxone OS accesses many low-level functions of the SD card, unlike, for example, a digital camera.
+[Loxone's SD card guidance](https://www.loxone.com/enus/kb/sd-card/) describes its cards as industrial grade and recommends Loxone media. The available evidence does not establish NAND type, SLC or pseudo-SLC mode, write endurance or a common supplier across production years. [Issue #21](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/21) asks specifically about the card identification register (CID).
 
-Wow, this is exciting! What mystery low level functions are they using? Time to find out.
+| Sample | Observation | Missing evidence |
+| --- | --- | --- |
+| Original 4 GB SDHC account | The accompanying diagnostic excerpt reports manufacturer ID 2 and March 2016. The firmware and purchase date were not recorded. | No full part number, matched redacted CID or endurance specification |
+| [Gen1 board photograph](img/LoxoneMiniserver.jpg), 28 July 2018 | The exposed card edge reads `8GB` and only part of the brand is visible. | No reliable product, revision, purchase date or link to the 4 GB sample |
+| [2 GB filesystem example](LoxoneSDCardFormat.md) | Separate layout example | No evidence identifying the physical flash |
 
-The unit examined here shipped with a 4 GB SDHC card. The [filesystem example](LoxoneSDCardFormat.md) uses a separate 2 GB layout.
+**SLC mode remains unknown for every sample.** The date in a CID is a manufacturing date. Card performance, reported capacity, usage percentage and filesystem images cannot settle the endurance question. An exact part number and revision matched to a manufacturer specification would support a claim for that sample only.
 
-SD cards exists in many different varieties, but have to follow the specifications from the SD Group. This includes the communication on the bit level, as well as how commands are executed. However, there are options to have custom commands or at least non-mandatory commands. It is also possible to only support a subset of commands for a manufacturer, if they supply specific SD cards. Loxone could do that, but it is not probable, just because it makes it really hard for them to switch vendors for their SD cards, if prices and or availability changes. You don’t want to release an update to the Miniserver for different types of SD cards.
+### Recording a redacted CID
 
-As I already looked at the mainboard of the Miniserver, it seems the CPU is talking directly to the SD card. That is not a surprise, considering that even Arduinos can do that easily. The Miniserver does that with the help of some gate logic, probably for buffering. I didn’t really care to look into the exact implementation details too much here.
+Use a native SD reader that exposes the card registers. With Linux, collect only the non-unique attributes `manfid`, `oemid`, `name`, `hwrev`, `fwrev` and `date` from the relevant device under `/sys/bus/mmc/devices/` when available. Do not publish `serial`, an unredacted `cid`, or identifying markings in a photograph. Record the capacity, part marking and approximate purchase date separately. See [Linux card attributes](https://kernel.org/doc/html/v5.19/driver-api/mmc/mmc-dev-attrs.html) and the [SD CID decoder](https://github.com/torvalds/linux/blob/master/drivers/mmc/core/sd.c).
 
-Considering that the physical communication is standardized and that the actual firmware is read from the SD card by the boot code from the flash memory, I don’t expect too much special code for reading. And I am correct: the initialization phase for the SD card seems to follow the specification from the SD Group perfectly and can detect all types of SD cards up to SDHC.
+| CID bits | Field | Treatment |
+| --- | --- | --- |
+| 127–120, 119–104 | MID manufacturer and OID application/OEM | Retain both |
+| 103–64, 63–56 | PNM product name and PRV revision | Retain the five-character name and both revision nibbles |
+| 55–24 | PSN unique product serial | Remove all eight hex digits |
+| 19–8 | MDT manufacturing year and month | Year starts at 2000. Retain the month and year. |
 
-The detailed information collected during initialization about the card can be requested from Loxone Config via “Detailed Device Info”:
+### Diagnostic formats by firmware
+
+The [Gen1 inventory](csv/Gen1BoardEvidence.csv) lists every binary, its hash, file offset and diagnostic format string. **10.0.9.24** and **10.2.3.26** contain the throughput and usage format shown below. In the 19 samples from **10.3.11.11 through 17.3.12.11**, the matching `ManufactorerID` format instead starts with sector timing and an error count. Both include manufacturer and date. Neither prints the complete CID, product revision, flash type or endurance rating. This dates the format only. It cannot date the example card. The [19 Gen2 image scans](csv/Gen2ServiceMarkers.csv) found no matching literal. Gen2 behavior is unresolved.
+
+The following example comes from “Detailed Device Info” in Loxone Config.
 
 > SD-Test: SD performance read=403kB/s write=345kB/s no error (0 0), ManufactorerID 2 Date 2016/3 CardType 2 Blocksize 512 Erase 0 MaxtransferRate 25000000 RWfactor 2 ReadSpeed 22222222Hz WriteSpeed 22222222Hz MaxReadCurrentVDDmin 3 MaxReadCurrentVDDmax 5 MaxWriteCurrentVDDmin 5 MaxWriteCurrentVDDmax 1 Usage:1.71%
 
-What does these things mean?
+The following notes describe the older diagnostic example.
 
 - `read` = measured data read performance in kB/s after 1MB of reading a test file
 - `write` = measured data write performance in kB/s after 1MB of writing a test file
 - `no error` (0 0) = number of errors with this SD card (first number/error code = 0: no error, 1: read error, 2: verify error, second number: number of errors)
-- `ManufactorerID` (yes, that is probably an original Austrian typo) = The manufacturer of the card. The ID is assigned by the SD Group.
+- `ManufactorerID` = manufacturer identifier reported in the diagnostic. This field alone cannot identify the card model.
 - `Date` = Manufacturing date of the card
 - `CardType` = 0 = unknown, 1 = SDv2, 2 = SDHC, 3 = SDv1 - detected during initialization
-- `Blocksize` = 512 bytes (I think it this is true for all cards)
+- `Blocksize` = 512 bytes in this example
 - `Erase` = `DATA_STAT_AFTER_ERASE` from the SCR register. Defines the data status after erase.
-- `MaxtransferRate` = TRAN_SPEED` `from the CSD register. Maximum data transfer rate per one data line in bit/s
+- `MaxtransferRate` = `TRAN_SPEED` from the CSD register. Maximum data transfer rate per one data line in bit/s
 - `RWfactor` = `R2W_FACTOR` from CSD register (0 = 1, 1 = 2 (write half as fast as read) , 2 = 4, 3 = 8, 4 = 16, 5 = 32)
 - `ReadSpeed` = 133333333 / (2 * ((133333333 / (2 * `MaxtransferRate`)) + 1))
 - `WriteSpeed` = 133333333 / (2 * ((133333333 / (2 * `MaxtransferRate`)) + 1)) (always identical to ReadSpeed)
@@ -39,12 +52,14 @@ What does these things mean?
 - `Usage` = How much of the SD card is used by data
 
  
-The maximum supported capacity is 16GB, so do not use larger ones.
+The earlier account reported a 16 GB limit without a firmware version. Check the supported card for the exact device before replacing media.
 
-All the technical information is reported from the SD card and only for information. After initialization, what else does the Miniserver do to communicate to the card?
+## Block operations
 
-- Reading blocks via Block Read (`CMD17`)
-- Writing blocks via Block Write (`CMD18`)
+The original account described the operations below. The [standard command definitions](https://github.com/torvalds/linux/blob/master/include/linux/mmc/mmc.h) distinguish single and multiple block transfers. No per-build SD bus trace accompanies this sample.
+
+- Single-block read (`CMD17`) or multiple-block read (`CMD18`)
+- Single-block write (`CMD24`) or multiple-block write (`CMD25`)
 - Erasing blocks by simply writing empty blocks
 - Repair after errors: power cycle the SD card and reinitialize the card (just as when the server is booting)
 
@@ -53,5 +68,3 @@ There are three different types of SD Card errors possible:
 - Hardware errors during reading/writing. They occur within the low-level communication with the SD card itself. In this case a repair is automatically tried.
 - CRC error. The Loxone filesystem has checksums over each block. If they don't match, it is an error – this could potentially happen, if the SD card is defect. But the software also tries to do a repair.
 - SD card is full. The Miniserver tries to write data, but there is no more space on the SD card.
-
-The Miniserver <em>only</em> uses mandatory commands, this means every single SD card in the market has to implement them. Therefore any SD card from any good manufacturer should work just fine in the Miniserver. That said: there are Chinese manufacturers who sell SD cards with a limited actual capacity (e.g. 2GB) but which identify themselves as e.g. 16GB cards. This will result in data loss!

@@ -78,6 +78,18 @@ The [discovery example](LoxoneMiniserverNetworking.md#udp-broadcast) already sho
 
 ## 4. Request evidence early and close only the supported scope
 
+**Local results** — The archive yielded [21 Gen1 service comparisons](csv/Gen1ServiceEvidence.csv), [board and SD diagnostics](csv/Gen1BoardEvidence.csv), [14 Config resource sets](csv/ConfigIButton.csv) and [19 Gen2 marker scans](csv/Gen2ServiceMarkers.csv). The Gen2 application remains unidentified. No issue status changed.
+
+| Issue | Documented result | Remaining evidence |
+| --- | --- | --- |
+| [#33](LoxoneMiniserverNetworking.md#gen1-caller-result-handling) | 509 is the Caller monitor message ID from **10.2.3.26** in the sample. Response processing changes in **14.0.3.28** and **16.1.11.6**. | Matched licensed observations for the 2021 failure |
+| [#30](LoxoneMiniserverNetworking.md#assigning-an-ibutton-to-a-user) | Config workflow, project storage and API scope for **16.0** and **17.3** | Config-generated comparison with a populated array |
+| [#7](LoxoneMiniserverNetworking.md#webservice-authentication-by-version) | Versioned troubleshooting and criteria for reopening | Propose closure for insufficient information unless a sanitized reproduction is supplied |
+| [#21](LoxoneSDCards.md#card-identity-and-endurance) | 4 GB account distinguished from 8 GB photograph and 2 GB layout | Exact part and redacted CID with matching endurance data |
+| [#15](LoxoneMiniserverHardware.md#gen1-analog-board-evidence) | [Annotated PCB-001-01-04 and channel diagram](img/Gen1Analog.svg) | Unobscured channel images, trace continuity and component values |
+
+The original triage notes follow.
+
 ### [#33](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/33) Caller Service response and error 509
 
 [The Caller section](LoxoneMiniserverNetworking.md#cloud-service-caller-callerloxonecom) generalizes from a 2018 example. A 2021 report of error 509 makes the claim that the response can be ignored too broad. It does not isolate the cause.

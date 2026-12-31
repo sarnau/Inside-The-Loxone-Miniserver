@@ -519,7 +519,32 @@ Every time data is received, it is appended to `/data/weatheru.bin` on the webse
 
 ## Cloud Service Caller (caller.loxone.com)
 
-The Cloud Service Caller is an automated phone callback service from Loxone. It can be configured in Loxone Config. Whenever it is triggered, the Miniserver sends the following request:
+[Caller](https://www.loxone.com/enus/kb/caller/) can deliver an announcement and send a caller's response to the Miniserver. Track three separate events when diagnosing [#33](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/33).
+
+| Stage | What to check | What remains unproven |
+| --- | --- | --- |
+| HTTP transaction | Did the request complete, and what status and elapsed time were recorded? | Service acceptance |
+| Caller service | Did the service report acceptance or an error? Did the Miniserver raise or clear message 509? | Whether the phone rang or a person answered |
+| Callback | Did the intended input change after the recipient responded? | A missing callback alone cannot distinguish delivery, user action and return-path problems |
+
+### Gen1 Caller result handling
+
+The [per-build evidence](csv/Gen1ServiceEvidence.csv) records image hashes and file offsets. From **10.2.3.26** through **17.3.12.11**, all 20 sampled `OnCallerResult` routines load `0x1FD` (509) immediately before calling `CCloudServiceMonitor.HandleCloudServiceMessage`. **509 is a Miniserver system message ID.** The status line carries the separate HTTP code. A 509 log entry by itself does not identify a service error or its cause.
+
+| Sampled firmware | Result handling |
+| --- | --- |
+| 10.0.9.24 | The Caller URL is present. No matching named result handler was located. Response handling remains unresolved. |
+| 10.2.3.26–13.0.7.26 | The handler examines HTTP status text, service error text and response length. It distinguishes an empty response from a nonempty error. The speech-start marker is used when processing diagnostic text. |
+| 14.0.3.28–16.0.6.3 | The same handler also references the service spam-check message. |
+| 16.1.11.6–17.3.12.11 | `HandleCallerResult` separates response parsing from notification. It examines HTTP status text, error text, spam checks and HTML line breaks. In **17.3.12.11**, the helper starts at `0x7063F0` and the monitor call is at `0x7068AC`. |
+
+The historical example below shows HTTP 200 and service progress text. Its header and body give different years (2019 and 2018), and it has no firmware label. The **23 November 2021** issue report describes a redirected request, an immediate inactive-service notification and `Critical 509 QUITTED`. It lacks a complete response paired with the event. Neither observation establishes why that installation reported 509. Do not equate `QUITTED` with a failed HTTP request.
+
+For a comparable pair of licensed observations, record generation, firmware, entitlement state, request time, elapsed time, HTTP status, a sanitized service outcome, monitor transitions, call delivery and whether the callback input changed. Remove phone numbers, serials, announcement text, addresses, identifiers and callback URLs or tokens.
+
+### Historical Caller exchange
+
+The following example illustrates an older request.
 
 `http://caller.loxone.com:80/cgi-bin/loxlive/call.pl?extip=http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11389406-009a-2bdf-ffff1402153adf25/&loxid=504F11223344&tel=004912345678&text=Schalter%20aus`
 
@@ -530,7 +555,7 @@ You can see the following parameters in the request:
 - `tel`=`004912345678` - phone number, which need to be called
 - `text`=`Schalter%20aus` - the text which will be said to you via text-to-speech
 
-This request triggers a http reply, which content can be ignored.
+The response excerpt shows service progress. It is incomplete and its chunk lengths should not be used as a replay fixture.
 
     HTTP/1.1 200 OK\r\n
     Date: Mon, 20 Feb 2019 00:11:22 GMT\r\n
@@ -549,7 +574,7 @@ This request triggers a http reply, which content can be ignored.
     3d\r\n
     2018-02-20 01:11:22:11.22.33.44:CALL TO 4912345678.<br>\n\r\n
 
-Within a few seconds you will get a phone call with the announcement. You can then enter a code, which will be forwarded to your Miniserver (assuming the dynamic DNS is working), it does so by using the `extip` URL and appending the code, like so for the code `1`: `http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11223344-5566-7788-99aabbccddeeff00/1`
+In the historical example, the recipient could enter a code after hearing the announcement. The return request used the supplied callback URL with the selected code appended. The example uses `1`. `http://dns.loxonecloud.com/504F11223344/dev/sps/io/caller/11223344-5566-7788-99aabbccddeeff00/1`
 
 The Miniserver will reply accordingly, if the change was accepted:
 
@@ -568,20 +593,7 @@ The Miniserver will reply accordingly, if the change was accepted:
     <?xml version="1.0" encoding="utf-8"?>
     <LL control="dev/sps/io/11223344-5566-7788-99aabbccddeeff11/pulse" value="1" Code="200"/>\r\n
 
-As you can see, the whole communication is not encrypted. Attacks are possible, but limited:
-
-- you need to know the Miniserver serial number, which has to have a paid subscription
-- the request to trigger a callback has to come from the IP address of the Miniserver
-
-As you can see: this would be easily possible for anybody within your home network. From this network you can fake callbacks with no problem. This could be especially tricky if the callback allows security relevant things, like unlocking doors.
-
-Could somebody from the outside hack this? Potentially, but only in a small window:
-
-- you need to catch the Caller request
-- within 2 minutes, you can trigger the callback URL, even with different parameters
-
-Is this all a big risk? Probably not, but Loxone could have done better – even without SSL.
-
+The excerpt uses plain HTTP. It does not establish the transport, caller validation or callback lifetime for another firmware release. Treat callback data as sensitive.
 
 ## Loxone Update Server (update.loxone.com)
 
@@ -811,6 +823,34 @@ These reports can contain identifying information, including the owner, location
 ## Miniserver Web-Interface
 
 The Miniserver offers a HTTP interface at the HTTP port 80 (this port can be changed in Loxone Config). You can use a webbrowser to use the "Loxone Smart Home" directly on the server.
+
+### Webservice authentication by version
+
+[Issue #7](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/7) links to a forum thread but gives no reproducible client operation. A missing resource, failed connection and rejected authentication require separate diagnostics. No failing exchange is available in this archive.
+
+1. Record the Miniserver generation, exact firmware and client release. Verify the configured host, port, HTTP(S) or WebSocket transport, and local or remote context. Confirm that the documented operation applies to that version.
+2. Follow the connection discovery and token workflow in [Communicating with the Miniserver 16.0](https://www.loxone.com/wp-content/uploads/datasheets/CommunicatingWithMiniserver.pdf) (connection setup and token sections). Use the server's advertised capabilities, verify certificates on secure transports and check the account's permissions. Record the failing stage separately from the status returned by the requested operation.
+3. For older integrations consult the [13.0 guide](https://www.loxone.com/dede/wp-content/uploads/sites/2/2022/06/1300_Communicating-with-the-Miniserver.pdf). The vendor dates JWT introduction to **10.2** and changes to password handling to **10.3**. The **16.0** guide describes a local-connection indicator from **12.1**.
+
+In the [Gen1 survey](csv/Gen1ServiceEvidence.csv), **10.0.9.24** contains `authwithtoken/`. The first sampled `jdev/sys/getjwt` string appears in **10.2.3.26** and remains through **17.3.12.11**. `cfg/api` occurs in all 21 binaries. The contiguous lowercase `cfg/apikey` literal appears only in **17.3.12.11**. Earlier versions may construct paths from separate strings. These are string observations, not live API support tests.
+
+**Triage recommendation for #7.** Close as insufficient information if no reproduction is available. Reopen with the versions, transport, documented operation, expected outcome and sanitized error or status. Omit credentials, keys, tokens, full URLs and request bodies.
+
+### Assigning an iButton to a user
+
+For [#30](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/30), use the [vendor's 1-Wire learning procedure](https://www.loxone.com/enen/kb/1-wire-extension/). Select the reader's 1-Wire Extension in Config, start **1-Wire Learn**, present the iButton repeatedly, select the detected item and choose the intended user in Properties. Click **+** and save the program to the Miniserver. Leaving the user unassigned creates a digital input instead.
+
+| User operation | [User Management 16.0, pp. 9–10](https://www.loxone.com/wp-content/uploads/datasheets/UserManagement.pdf) and [17.3, pp. 12–13](https://www.loxone.com/wp-content/uploads/sites/9/2026/11/1703_Usermanagement.pdf) | Gen1 evidence |
+| --- | --- | --- |
+| Update keycode | `updateuseraccesscode` | Command name present from **10.0.9.24** |
+| Pair or remove NFC tag | `addusernfc`, `removeusernfc` | Both names present from **10.2.3.26** |
+| Assign 1-Wire iButton | No corresponding public operation found in either edition | User project fields present throughout **10.0.9.24–17.3.12.11** |
+
+**Project storage.** [14 Config resource sets](csv/ConfigIButton.csv) contain the user-assignment and 1-Wire search prompts. Default Gen1 projects from **10.0.9.24, 10.2.3.26, 10.3.11.11, 10.3.11.27, 10.5.3.31, 11.1.9.3 and 14.4.9.25** contain an empty or zero `iBtnArr` attribute on a `User` object. All 21 Gen1 `CControlObjectUser.XmlDataSerialize` routines reference the scalar `iButton` and the array `iBtnArr`. Both array call sites use `XmlItem` through **17.1.7.27**. In **17.3.12.11** they use `XmlSecretItem` at the name loads `0x6FF088` and `0x6FF324`. The scalar read is followed by `AddIButton` at `0x6FEFB4`.
+
+**Offline comparison.** Two disposable copies of the **14.4.9.25** default project differed only by one synthetic scalar attribute on a user. An XML comparison confirmed the single difference. The test supplied the absent and present attribute to each build's numeric `XmlItem` routine in an ARM emulator with modeled allocation and text copying. The table columns `SyntheticAbsent` and `SyntheticPresent` record the outputs for the missing attribute and a dummy value of 3. All 21 returned 0 and 3 respectively. This verifies the attribute reader. The files were edited offline and never deployed. A Config-generated before/after comparison of a populated array and a full save/reload test remain outstanding. Use Config for assignments. Project serialization does not establish a public API.
+
+**Scope of the surveys.** The [Gen1 table](csv/Gen1ServiceEvidence.csv) gives offsets from the start of each binary. Blank offsets mean the named symbol or exact literal was not located. The [19 expanded Gen2 images](csv/Gen2ServiceMarkers.csv) from **10.3.11.21–17.4.12.22** were checked for the listed ASCII and UTF-16LE markers. All counts were zero. The application executable remains unidentified, so these results cannot establish Gen2 service behavior.
 
 ## Miniserver FTP-Interface
 

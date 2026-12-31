@@ -55,11 +55,29 @@ The Relays are [HF33024-HLT][6], which are isolated from the CPU by two [ADuM340
 
 ## Analog Out
 
-The Analog Out are driven by a [AD5724][8] also from Analog Devices, which is a a complete, quad, 12-/14-/16-Bit, serial input, unipolar/bipolar voltage output DAC. They are driven to have a 10V output range with a 12-bit resolution.
+[Miniserver Gen1](https://www.loxone.com/enen/kb/miniserver-gen-1/) has four 0–10 V outputs. The published board photograph identifies an [AD5724][8]. This member of the family is a **12-bit**, four-channel DAC in a 24-lead TSSOP. The related AD5734 and AD5754 have higher resolutions. For one example, the data sheet gives VOUTA on pin 3. Mapping that pin to a numbered terminal requires a continuity check.
 
 ## Analog In
 
-The Analog Ins are driving by a [TV1544][9] from Texas Instruments. It is a CMOS 10-bit switched-capacitor successive-approximation (SAR) analog-to-digital (A/D) converter.
+The four 0–10 V inputs are associated with a [TI TLV1544][9], a four-channel 10-bit SAR converter. The earlier label `TV1544` in the photograph omits the L. The package appears to have eight leads per side. In the 16-lead D/PW pinout, A0–A3 are pins 6–9. The 20-lead variant has a different pinout. The component legend obscures the original marking, so the exact installed suffix remains unconfirmed.
+
+### Gen1 analog board evidence
+
+![Annotated front and rear analog regions and proposed channel paths](img/Gen1Analog.svg)
+
+[Open the SVG](img/Gen1Analog.svg) · [Full front and rear photograph](img/LoxoneMiniserver.jpg) · [Issue #15](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/15)
+
+| Photograph or revision | Visible evidence | Limits |
+| --- | --- | --- |
+| Gen1 rear marked `PCB-001-01-04`, front and rear composite dated 28 July 2018 | Analog terminal groups, reported converters A and B, eight-lead part C, four repeated three-lead packages D | No recorded discovery `HwId` ties this photo to a specific firmware or hardware ID. Rear view reverses left and right. |
+| Hardware IDs `40000`, `60000`, `80000`, `a0000`, `c0000` | See the [revision list](#hardware-id) | No separately identified matching analog close-ups were found for these revisions. |
+| Miniserver Go and separate Extension photographs | Different products | Excluded from the Gen1 channel drawing. No identified AI or AO Extension board establishes these nets. |
+
+**C.** The contributor reported `C25R`. TI lists that marking for the [SN74LVC2G125 in DCU](https://www.ti.com/lit/ds/symlink/sn74lvc2g125.pdf), an eight-pin dual digital buffer with three-state outputs. Its inputs are pins 2 and 5, outputs 3 and 6, and enables 1 and 7. The marking and package suggest a candidate. The photo does not establish a connection to either converter.
+
+**D.** The rear marking was reported as `CL4 A6`. Four similar packages are visible. No unique manufacturer, pinout or protective function has been established. The dashed paths show the direction of signal flow only. Divider ratios, RC values, cutoff frequency, clamp paths and output protection remain unresolved. The next useful evidence is a matched pair of unobscured macro photographs with the same terminal and via landmarks, plus an unpowered continuity map for one channel of each kind.
+
+The [Gen1 software inventory](csv/Gen1BoardEvidence.csv) locates `CSPS.SetAnalogInput`, `CAnalogOutHandler.MainLoop` and `SetData` in every sampled build from **10.0.9.24 through 17.3.12.11**. In **17.3.12.11** the offsets are `0x3315EC`, `0x42BC64` and `0x42C33C`. These software paths cannot identify physical filters or component revisions. The [Gen2 marker survey](csv/Gen2ServiceMarkers.csv) supplies no physical board evidence.
 
 ## Digital In
 
@@ -85,8 +103,8 @@ The Loxone Link bus is a strict Master-Slave bus. The Miniserver as the master t
  [5]: https://www.nxp.com/docs/en/data-sheet/PCF2123.pdf
  [6]: http://www.hongfa.com/pro/pdf/HF33F_en.pdf
  [7]: http://www.analog.com/media/en/technical-documentation/data-sheets/ADUM3400_3401_3402.pdf
- [8]: http://www.analog.com/media/en/technical-documentation/data-sheets/AD5724_5734_5754.pdf
- [9]: http://www.ti.com/lit/ds/slas139c/slas139c.pdf
+ [8]: https://www.analog.com/media/en/technical-documentation/data-sheets/ad5724_5734_5754.pdf
+ [9]: https://www.ti.com/lit/ds/symlink/tlv1544.pdf
  [10]: http://www.ti.com/lit/ds/symlink/sn65hvs882.pdf
  [11]: https://de.wikipedia.org/wiki/Controller_Area_Network
  [12]: http://ww1.microchip.com/downloads/en/DeviceDoc/21801d.pdf
