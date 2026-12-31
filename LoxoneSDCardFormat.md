@@ -17,6 +17,8 @@ The two generations in the archive have different disk layouts. The Gen1 example
 | [Gen1 formatting](csv/Gen1ConfigSlots.csv) and [standalone formatter](csv/Gen1FormatTrace.csv) | 14 Config versions (**10.0.9.24–17.3.12.11**) and 13 LoxoneFormat executables (**11.0.4.29–17.3.12.11**). Both tables use executable file offsets. |
 | [Config and format utilities](csv/SDConfig.csv) | All 14 Config executables contain `LOXONE_SD` and `LOXONE1.FS`. The 13 format utilities examined from **11.0.4.29 through 17.3.12.11** contain `LOXONE-SD2` and `LXUSER`. Columns show first byte matches in the respective binaries. A label alone cannot establish geometry. |
 | [Gen2 sector survey](csv/SDGen2.csv) | 19 expanded images, **10.3.11.21 – 17.4.12.22**, including the Test package. Counts require all three FSInfo signatures or an LXF type prefix and matching sector CRC at 512-byte boundaries. |
+| [Gen2 partition 2](csv/Gen2Partition2.csv) | 19 package inventories and image extents projected onto the **10.3.11.21** card layout. |
+| [Gen2 reader tests](csv/Gen2ReadTests.csv) | 96 simulated reads covering RK Boot **1.32** and **1.33**, both address modes and all three starting sectors. |
 
 Two full disk examples were examined. The version tables describe code and image contents. They do not imply that a physical card was available for every version.
 
@@ -53,6 +55,27 @@ Pass the N bytes beginning at `0x32` to an LZMA-Alone reader. The next update re
 For **10.3.11.21**, the time converts to `2019-11-21T15:30:05Z`. For **17.3.12.11**, it converts to `2026-12-11T11:08:25Z`. Every expanded length is a multiple of 512 bytes. These observations identify the first four words only. Neither `+0x10` nor the next sector is a verified executable boundary.
 
 On the archived **10.3.11.21** disk, partition `05.DOS_FAT` in the DMG listing contains three matching 36,065,792-byte copies at partition-relative offsets `0`, `0x08000000` and `0x10000000`. The 128 MiB spacing agrees with the [partition-size calculation](#loxoneformatexe-and-the-three-gen2-copies) in **11.0.4.29–17.3.12.11**. The archive has no formatter for **10.3.11.21** to establish how this particular disk was made. The Gen2 update from the separate `LXUSER` volume expands to the same SHA-256 digest as each copy.
+
+### Gen2 partition 2 selection, updates and repair
+
+**The verified write order during formatting is 0 → 1 → 2. The boot order remains unknown.** Copy numbers identify increasing disk addresses. The [PreBoot choice between two flash copies](#board-flash-and-preboot-131) concerns RK Boot itself. The [Gen1 fallback to slot A](#gen1-boot-order-and-fallback) concerns a different loader and disk layout.
+
+| Operation | Verified behavior | Limits of the evidence |
+| --- | --- | --- |
+| Card creation, **11.0.4.29–17.3.12.11** | All 13 [standalone formatters](#loxoneformatexe-and-the-three-gen2-copies) write one image at offsets 0, one third and two thirds of partition 2. A failed write stops the sequence. | This establishes the Windows formatter's order only. |
+| Startup, RK Boot **1.32** and **1.33** | The [sector reader](#gen2-reader-error-handling) takes a start sector from its caller and reports success or failure. | The first payload chosen, version comparison, tie breaker and response to a rejected image are unresolved. |
+| Server update, **10.3.11.21–17.4.12.22** | Each package supplies one server image. The **10.3.11.21** card holds three exact copies of the expanded update. | The archive does not show which copy a running server replaces first, how many it writes or when it commits a new build. |
+| Repair, same 19 releases | The only complete Gen2 disk has three matching headers and payloads. The visible reader issues no repair writes. | Automatic repair remains unconfirmed. There is no observed source selection, retry limit or rollback sequence. |
+
+#### What the three copies contain
+
+The [version table](csv/Gen2Partition2.csv) covers 4,365 records across 19 packages, including the **17.4.12.22** Test package. Each contains one `/temp/update/NNNNNNNN_Miniserver2.bin`. Each expanded image has exactly one sector-aligned `0xFEEDFEED` marker, at offset zero. The known RK Flasher **1.51** record appears in the 17 packages through **17.1.7.27**. Neither **17.3.12.11** nor **17.4.12.22** contains that record. A package version alone cannot identify the installed RK Boot version.
+
+For copy `k` on the sampled card, the inclusive final LBA is `0x8800 + k × 0x40000 + ImageSectors − 1`. The table applies that geometry to every release. Only the **10.3.11.21** row is a disk observation. For example, **17.3.12.11** would occupy 122,243 sectors per copy and **17.4.12.22** would occupy 122,627. The unused count measures space beyond the image in each region, regardless of earlier contents.
+
+On **10.3.11.21**, all 70,441 sectors in each copy match the expanded package, including every byte in the first and last sectors. Of the 191,703 remaining sectors per region, copies 1 and 2 have only zeros. Copy 0 has exactly 3,042 nonzero sectors, all [CRC-valid LXF records](#does-gen2-use-the-residual-lxf-filesystem). This accounts for every sector of partition 2. No separate nonzero active-copy flag, retry counter or repair log was found in the unused space. Identical images could result from the initial format alone.
+
+To distinguish boot policies, a trace would need to associate the three build numbers with the first **payload** read and the next payload read after a failure. Reading headers in ascending order alone cannot establish priority. A before-and-after image or write trace spanning an update and the following boot would distinguish update writes from later repairs.
 
 ### Gen2 bootloader and firmware selection
 
@@ -256,6 +279,23 @@ The offsets below are hexadecimal byte offsets from the **RK Boot entry**. For *
 | 2 | `0x88800` | `0x11100000` | 10.3.11.21 |
 
 These are calculated addresses, not a recorded sequence of reads. In the static images the sector wrappers call the byte readers at `0x6654` and `0x68AC` respectively. No direct AArch64 branch to either sector wrapper was identified. The identical copies cannot distinguish a fixed order, a newest-build choice or a fallback policy. No verified trace connects an SD read to the kernel RAM address or to a Linux executable path.
+
+#### Gen2 reader error handling
+
+The [96 reader tests](csv/Gen2ReadTests.csv) ran the compiled AArch64 sector wrapper and byte reader with a simulated SD controller command routine. For each loader, the inputs covered all three starting LBAs, block and byte addressing, one sector and a synthetic full **10.3.11.21** image request of 70,441 sectors. The tests supplied each starting LBA explicitly. They do not measure actual boot transfer sizes or order.
+
+| Simulated response | Controller commands in order | Wrapper result |
+| --- | --- | --- |
+| Ready immediately | CMD17 or CMD18, CMD13 | 1 |
+| Busy once, then ready | CMD17 or CMD18, CMD13, CMD13 | 1 |
+| Data command fails | CMD17 or CMD18 | 0 |
+| First status command fails | CMD17 or CMD18, CMD13 | 0 |
+
+In **1.32** the read and status calls are at `+0x65B0` and `+0x65FC`. In **1.33** they are at `+0x6808` and `+0x6854`. The wrapper returns the reader's result unchanged. Only the busy response repeats a command in these cases. No case rereads the payload or changes its starting address. Any fallback after a reported error must occur above this interface.
+
+Each stored RK Boot image has 12 direct calls to the SD command routine. One forwards an application command after CMD55. Its three visible callers supply ACMD51, ACMD6 and ACMD41. None of the traced calls submits the SD block-write commands CMD24 or CMD25. This bounds the visible loader code only. The [startup trace](#startup-paths-to-the-bl31-wrappers) stops at `+0x840`, and the running Linux updater has not been located.
+
+The diagnostic string beginning `P%d %dms %x %d (read %dms)` occurs at `+0x7E10` in **1.32** and `+0x7F38` in **1.33**. **1.33** also contains `C0 %d, C1 %d, V0 %d, V1 %d, K%d` at `+0x7FA8`. No verified argument trace maps these fields to the three SD copies. The archived `LXUSER` file `log/def.log` is empty.
 
 #### Indirect calls in RK Boot 1.32 and 1.33
 
