@@ -1,5 +1,7 @@
 # Inside Loxone Miniserver, Extensions and Devices
 
+FYI: I no longer have a Loxone server. But I threw my AI systems onto it to hopefully answer the open questions and add more details about the changes in Loxone Config over the years. Let me know, if this helps!
+
 I talk about three different device types in this document:
 
   - Miniserver: the server hardware. At least one is required for a home.
