@@ -110,7 +110,7 @@ This trace establishes which flash copy runs. It does not establish which of the
 
 #### PreBoot and Flasher header handoff
 
-**PreBoot 1.31 (10.3.9.11) carries the stored word at header `+0x08` into RAM unchanged.** RK Flasher **1.51** and its embedded RK Boot **1.33** (both **10.3.10.30**) already contain separate zero words in the distributed file. The archive does not establish whether the installation step ever substitutes a different value.
+**PreBoot 1.31 (10.3.9.11) carries the stored word at header `+0x08` into RAM unchanged.** RK Flasher **1.51** and its embedded RK Boot **1.33** (both **10.3.10.30**) already contain separate zero words in the distributed file. The [page writer](#rk-flasher-151-page-programming) preserves its input. The value supplied by the installer remains unverified.
 
 | Component | Location of header `+0x08` | Stored value | Evidence |
 | --- | --- | --- | --- |
@@ -128,7 +128,25 @@ This trace establishes which flash copy runs. It does not establish which of the
 * With the original flash contents, PreBoot selected resident copy 0. Of its `0x8100` bytes, only the four-byte integrity field at image `+0x30` (header `+0x10`) was cleared, at PreBoot `+0x384`.
 * With the archived flasher staged in a simulated update area, PreBoot requested `0x18000` bytes from flash `0x48000` and branched from PreBoot `+0x2F0` to the flasher entry at `0x1F000000`. All 57,216 packaged bytes matched RAM, including both headers. The physical dump's update area is erased.
 
-**Installation boundary.** Flasher startup clears RAM from `0x1F005B40` up to but excluding `0x1F005D40`. This ends exactly where the embedded image begins. The flasher's header pointer at file `+0x5440` addresses `0x1F000020`, so the [startup comparisons](#header-word-and-startup-threshold) read its own word. The visible call at `+0xBD0` enters `+0x1C0`. The tests stop before flasher execution. There is no verified trace of the final resident write or post-installation **1.33** flash dump. The zero in the package cannot establish what every installed board contains.
+**Installation boundary.** Flasher startup clears RAM from `0x1F005B40` up to but excluding `0x1F005D40`. This ends exactly where the embedded image begins. The flasher's header pointer at file `+0x5440` addresses `0x1F000020`, so the [startup comparisons](#header-word-and-startup-threshold) read its own word. The visible call at `+0xBD0` enters `+0x1C0`. The two PreBoot tests stop at flasher or resident entry. The [page writer test](#rk-flasher-151-page-programming) starts separately inside the flasher.
+
+##### RK Flasher 1.51 page programming
+
+**The page writer transmits header `+0x08` unchanged. Whether the installer changes that word before calling the writer remains unknown.** All 17 [matching releases](csv/Gen2Bootloaders.csv) from **10.3.11.21 through 17.1.7.27** contain the same RK Flasher **1.51** and embedded RK Boot **1.33**, both build **10.3.10.30**. The following offsets are relative to the expanded flasher file.
+
+| Offset | Observed operation |
+| --- | --- |
+| `+0x2620` | Transfer routine takes flash address, RAM buffer, direction and byte count. A zero direction selects the reader at `+0x2390`. |
+| `+0x2674–0x26D8` | Write loop takes up to 256 bytes, calls write enable (`+0x24EC`), programs the page (`+0x246C`) and waits for readiness (`+0x2340`). |
+| `+0x26DC–0x270C` | Subtracts the transmitted length and advances both the flash address and buffer pointer by that length. |
+| `+0x24C8`, `+0x24DC` | Sends opcode `0x02` and the three-byte flash address, then passes the original data pointer and count to the SPI transfer routine. |
+| `+0x27F8`, `+0x2804` | Loads each source byte and writes it to the transmit FIFO at `0xFF190400`. There is no header-specific branch or substitution. |
+
+**Offline replay.** Three consecutive little-endian words at `+0xE8` are `0x5D40`, `0x30000` and `0x8240`. They match the packaged image start, the second resident location on the sampled board and the exact image length. The test used these as inputs to the compiled writer, with the original buffer at `0x1F005D40`, simulated ready status and a memory-backed SPI controller. These inputs are an inferred layout, not captured arguments from an installation.
+
+The writer sent 130 full pages and one 64-byte page. The 33,344 data bytes matched the packaged RK Boot image byte for byte, and the source buffer remained unchanged. The first page placed four zero bytes at simulated flash `0x30028–0x3002B` (image `+0x20` plus header `+0x08`). The last page started at `0x38200`. The concatenated data had SHA-256 `7d8bee4e5c42a1403884a4fd07acfe478a50ddfb552be4f337ab7227e364af4c`.
+
+**Remaining gap.** An aligned instruction scan of the stored flasher found no direct branch from outside the transfer routine into `[+0x2620, +0x2720)`. The replay verifies the writer in isolation. It cannot establish the buffer contents at the actual call, the outcome of physical programming or the installed value. The only resident flash dump contains **1.32**. A post-installation **1.33** dump would allow a direct comparison with the packaged header.
 
 #### Update file and Linux handoff
 
