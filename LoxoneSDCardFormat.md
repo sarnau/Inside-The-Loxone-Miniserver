@@ -120,7 +120,29 @@ The current image entry retains `need="05490304"` and the XML format remains ver
 
 * Of 208 retained `/update/` records, 204 payloads match byte for byte. The other four correspond to the Wallbox and SVG rows above. No new `/update/` path appeared.
 * The only new path is `/sys/firewall.json`, a 2,075-byte JSON document containing profiles and signal scores. The 25 changed `/sys/` records comprise `UpdateInfo.xml`, `addons.json`, the icon library and 22 language archives. Both add-on catalogs contain the same 23 IDs. Only `Fronius` and `LoxoneConfigMcpServer` changed. The ZIP members in each build comprise 626 SVG files, 111 XML files and one version file.
-* The remaining change is the server image. Both LZMA streams end exactly at the record boundary. The expanded size rises from 62,330,368 to 62,395,904 bytes, a difference of 65,536 bytes. No identical aligned 512-byte sector occurs in both images, even at different positions. The size change alone cannot identify an inserted component. Neither image contains the exact expanded flasher, the embedded RK Boot image or the known RK banners in clear text.
+* The remaining change is the server image. Both LZMA streams end exactly at the record boundary. The [size and content comparison](#the-64-kib-increase-in-1731111) examines whether the removed file moved into that image.
+
+##### The 64 KiB increase in 17.3.11.11
+
+**The size increase is consistent with the existing pattern of Gen2 image sizes. There is no byte-for-byte copy of RK Flasher 1.51 in the expanded 17.3.11.11 image.** A differently encoded component or equivalent functionality compiled into the server remains possible.
+
+| Gen2 build | Stored `Miniserver2.bin` bytes | Expanded bytes | Expanded size expressed in 64 KiB units plus remainder | Separate RK Flasher |
+| --- | ---: | ---: | --- | --- |
+| 17.3.11.10 | 59,948,561 | 62,330,368 | 951 × 65,536 + 5,632 | 1.51 |
+| 17.3.11.11 | 60,030,540 | 62,395,904 | 952 × 65,536 + 5,632 | Absent |
+| 17.3.11.12 | 59,720,567 | 62,064,128 | 947 × 65,536 + 1,536 | Absent |
+
+The stored stream grew by 81,979 bytes. Only the expanded length grew by exactly 65,536 bytes (128 sectors). That would accommodate the 57,216-byte flasher with 8,320 bytes left over, but there is no verified insertion offset. No aligned 512-byte sector in **17.3.11.10** matches any aligned sector in **17.3.11.11**. Comparing only the final 64 KiB would assume that all earlier bytes kept their positions and contents.
+
+**Content test.** The reference was the separate **17.3.11.10** flasher record, both its 35,801-byte stored payload and its 57,216-byte expansion including RK Boot **1.33**. A sliding comparison of every 32-byte window at every byte offset found zero matches in either expanded server image. This excludes an unchanged copy in either known form, even with a different filename, alignment or edited header that leaves at least 32 consecutive reference bytes intact. The comparison cannot identify recompressed or otherwise transformed content.
+
+**Size controls.** The [33-build size table](csv/Gen2ImageSizes.csv) compares successive samples in version-number order. Of 32 transitions, 10 retained the same length and 19 changed by a nonzero multiple of 64 KiB. Exactly five grew by one such unit.
+
+* **10.5.3.31 → 11.0.4.29**, **17.2.8.28 → 17.2.10.21** and **17.3.9.16 → 17.3.9.29** retained the separate flasher.
+* **17.3.11.10 → 17.3.11.11** removed it.
+* **17.3.11.23 → 17.3.12.11** lacked it in both packages.
+
+The first sample after removal, **17.3.11.12**, shrank by 331,776 bytes while the flasher remained absent. The size pattern is an observation about total lengths. It does not establish an internal allocation unit, a padding scheme or a bootloader partition inside the file.
 
 **Reason and replacement status.** The evidence establishes removal of the separately listed bootloader update. No replacement project, renamed payload or new standalone updater was found. [Loxone’s Config changelog](https://www.loxone.com/enen/support/changelog-config/) describes the application firewall in **17.3.11.12** but gives no rationale for withdrawing the flasher. The new JSON file provides no evidence of a bootloader function. The packages do not establish whether the running server changed its internal update logic or can still stage an older flasher.
 
