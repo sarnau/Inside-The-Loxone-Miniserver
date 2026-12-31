@@ -80,13 +80,13 @@ To distinguish boot policies, a trace would need to associate the three build nu
 
 ### Gen2 bootloader and firmware selection
 
-The bootloader and the server application have independent versions. The flash dump establishes which boot code was installed on the sampled board. An update package establishes which boot code was distributed. The [per-release bootloader inventory](csv/Gen2Bootloaders.csv) uses the same 18 builds as the [firmware layout index](csv/Gen2FirmwareLayout.csv).
+The bootloader and the server application have independent versions. The flash dump establishes which boot code was installed on the sampled board. An update package establishes which boot code was distributed. The [per-release bootloader inventory](csv/Gen2Bootloaders.csv) covers the 18 builds in the [firmware layout index](csv/Gen2FirmwareLayout.csv) and the **17.4.12.22** Test package.
 
 | Source | Boot components | Evidence |
 | --- | --- | --- |
 | 512 KiB board dump `miniserver_v2.BIN` | RK PreBoot **1.31** and RK Boot **1.32** | Both headers carry build **10.3.9.11**. Two resident copies of RK Boot match byte for byte. |
 | 17 releases from **10.3.11.21** through **17.1.7.27** | RK Flasher **1.51** carrying RK Boot **1.33** | All 17 expanded flasher files are identical. Both headers carry build **10.3.10.30**. |
-| **17.3.12.11** | No matching flasher record found | The package does not establish which bootloader a previously updated board runs. |
+| **17.3.12.11** and **17.4.12.22** | No matching flasher record found | Neither package establishes which bootloader a previously updated board runs. |
 
 #### Board flash and PreBoot 1.31
 
@@ -107,6 +107,22 @@ PreBoot compares **bootloader builds**. The following instruction offsets are re
 3. At `+0x2B8–0x300` a strictly newer update takes priority. Otherwise `+0x304–0x340` reads the selected resident length into RAM at `0x1F000000`. A failed integrity check removes the resident candidate from consideration on the next pass. The caller also has a branch for a zero read result, but the [flash reader](#preboot-and-flasher-header-handoff) returns one whenever its loop completes. On success `+0x3F4–0x3F8` transfers control to `0x1F000000`.
 
 This trace establishes which flash copy runs. It does not establish which of the three SD firmware copies RK Boot selects.
+
+#### Staging RK Flasher in board flash
+
+**The distributed files contain zero at both header words. The values written to board flash by the running Gen2 Miniserver remain unknown.** The available evidence covers package extraction and PreBoot's later read. The archive has no capture of the intervening write to `0x48000`.
+
+1. **Distribution.** All 17 sampled releases from **10.3.11.21 through 17.1.7.27** contain a separate record named `/update/NNNNNNNN_3FF18A1F48036E19301A257E2E3B6C3501032A383CB0660456D14F6B44670B84.upd`, where the prefix is the server build. The stored 35,801 bytes expand to the same 57,216-byte RK Flasher **1.51** carrying RK Boot **1.33**. Both components have build **10.3.10.30**. The [version inventory](csv/Gen2Bootloaders.csv) lists record offsets, hashes and both file values. Blank header fields for **17.3.12.11** and **17.4.12.22** indicate an absent record.
+2. **Files on disk.** The **10.3.11.21** file extracted from `LXUSER/update` and the **14.4.9.25** file in Config's `SDcard/update` directory each match the expanded record byte for byte. The former is a filesystem copy on the archived card. The latter is a distribution file. Neither records a board flash transaction.
+3. **Staging writer.** No executable routine responsible for copying that file to board flash was identified. Exact byte searches across all 19 expanded server images found none of `/dev/mtd`, `/dev/spidev`, `RK Flasher`, the uppercase filename prefix `3FF18A1F48036E19` or the eight-byte flasher marker/build pair. These searches cannot exclude a writer inside the unresolved server image.
+4. **Consumer.** PreBoot **1.31 (10.3.9.11)** reads the first 64 bytes at `0x48000` and selects the update by marker and build. A qualifying update causes a read of the entire 98,304-byte staging area, even though the file occupies only 57,216 bytes. In the sole board dump all 98,304 bytes are `0xFF`. The [flasher cleanup](#rk-flasher-151-callers-and-staging-cleanup) targets this entire range. An erased area cannot distinguish a completed update from one never staged.
+
+| Header word | Expanded file offset | Expected board flash offset for a direct copy | File value | Observed during staging |
+| --- | --- | --- | --- | --- |
+| RK Flasher 1.51 `+0x08` | `0x28` | `0x48028` | 0 | Unknown |
+| Embedded RK Boot 1.33 `+0x08` | `0x5D68` | `0x4DD68` | 0 | Unknown |
+
+The two flash offsets assume the file begins at `0x48000` with no extra prefix. A board flash snapshot taken after staging and before PreBoot runs would distinguish changes made during staging from changes during subsequent installation. The [isolated page writer replay](#rk-flasher-151-page-programming) concerns the later transfer to a resident location. It does not test the Miniserver's staging writer.
 
 #### PreBoot and Flasher header handoff
 
@@ -305,7 +321,7 @@ The **17.3.12.11** sizing helper at `0xC600` returns 256 MiB for input sizes bel
 
 **Both readers take a sector number, a destination pointer and a sector count.** The reader does not rank the three firmware copies. The code that chooses the first sector and destination for the firmware load remains unidentified. PreBoot's highest-build rule above applies only to the bootloader in board flash.
 
-The offsets below are hexadecimal byte offsets from the **RK Boot entry**. For **1.32** (build **10.3.9.11**) add `0x18000` or `0x30000` to locate a routine in the board dump. For **1.33** (build **10.3.10.30**) add `0x5D40` to locate it in the expanded RK Flasher **1.51** file. The [release inventory](csv/Gen2Bootloaders.csv) identifies the 17 packages containing that flasher. There is no matching flasher in the **17.3.12.11** package.
+The offsets below are hexadecimal byte offsets from the **RK Boot entry**. For **1.32** (build **10.3.9.11**) add `0x18000` or `0x30000` to locate a routine in the board dump. For **1.33** (build **10.3.10.30**) add `0x5D40` to locate it in the expanded RK Flasher **1.51** file. The [release inventory](csv/Gen2Bootloaders.csv) identifies the 17 packages containing that flasher. Neither **17.3.12.11** nor **17.4.12.22** contains a matching flasher record.
 
 | Function or operation | RK Boot 1.32 | RK Boot 1.33 |
 | --- | --- | --- |
