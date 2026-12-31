@@ -477,7 +477,7 @@ The CRC is the value returned by `binascii.crc32(sector[:508])`, stored little-e
 | LXFC | Directory Extension | Additional records to add up to 61 entries to a directory |
 | LXFT | Transaction | Journal sectors with up to 98 entries each |
 | LXFA | Allocation | Large bitmaps used to track if a cluster is used or free |
-| LXFR | File with restricted allocation | Uses the file layout. `AddFileCluster` rejects requests for additional clusters. |
+| LXFR | File with restricted allocation | The write path accepts overwrites within existing capacity. `AddFileCluster` rejects additional clusters. |
 
 ### How LXFR differs from LXFF
 
@@ -492,7 +492,37 @@ All [21 Gen1 builds](csv/LXFRGen1.csv) from **10.0.9.24 through 17.3.12.11** hav
 
 A search for literal `LXFR` misses two of these decisions. Both `LoadInfo` and `AddFileCluster` construct the tag by adding 12 to `LXFF`. The [14 Config executables](csv/LXFRConfig.csv) from **10.0.9.24 through 17.3.12.11** also compare both tags. The Config offsets point to the `LXFR` immediate in the executable file.
 
-**Allocation failure does not establish full write protection.** `WriteFile` calls `SetFileSize`, which calls `SetMaxFileSize` when the requested size exceeds the existing maximum. On **17.3.12.11**, `SetMaxFileSize` saves the allocation result at `0x313F7C` and still reaches the stores to sector offsets `0xA0` and `0x9C` and the transaction call at `0x313FDC` before returning that result. The same store sequence occurs in all 21 builds. This does not prove that the changes persist. An in-capacity write can avoid the allocation check altogether. No creator of `LXFR` or valid example on either archived card was identified, so the intended producer and the original meaning of the letter `R` remain open.
+#### Where the record type comes from
+
+Across all [21 Gen1 builds](csv/LXFRWrite.csv) and [14 Config executables](csv/LXFRConfigWrite.csv) from **10.0.9.24 through 17.3.12.11**, the shared creation routine takes a type argument. Each binary has two identified direct callers. One supplies `LXFF` for a file and the other supplies `LXFD` for a directory. Neither supplies `LXFR`. The tables give binary file offsets for each version, including calls implemented as tail jumps.
+
+| Binary | File caller | Directory caller | Shared routine and primary tag store |
+| --- | --- | --- | --- |
+| Gen1 17.3.12.11 | `0x314D80` | `0x314D38` | `CreateDirOrFile` at `0x314858` saves R2 in R9 and writes its four bytes starting at `0x314AF0`. |
+| Config 17.3.12.11 | `0x153BE6` | `0x153BD6` | `0x1539B0` saves R8D in R13D and stores it at record offset zero at `0x153AAC`. |
+
+The extension records initialized here are `LXFE` for files and `LXFC` for directories. No conversion of an existing file to `LXFR` was identified. The original producer and the meaning of the letter `R` remain unknown. Neither archived card yielded a valid example.
+
+#### Can an existing LXFR file be overwritten?
+
+**Yes, at the filesystem write layer.** The same tests produced identical sector contents for `LXFR` and `LXFF` within existing capacity in every Gen1 and Config build above. The distinction matters when a write needs another cluster. The tests used the compiled routines with synthetic records because no example was available on disk.
+
+On Gen1, `CFileHandle.Open` checks an existing descriptor with `IsDir`, which tests for `LXFD`. A missing file can be created with flag `0x1000`. For an existing file, `(flags & 0x3000) == 0x1000` sets the size to zero and `0x2000` selects a seek to the end. `CFileHandle.Write` requires a descriptor, a filesystem and a nonzero `flags & 3`. The `LoadInfo` flag above does not gate this write. On **17.3.12.11**, see `0x30AE84–0x30AF54` and `0x30B06C–0x30B0B4`.
+
+Each test starts with a 512-byte file, a single 16,384-byte cluster at relative sector 256 and metadata at sector 32. Write four bytes at the indicated zero-based position. Offsets in the last column are absolute within the metadata sector.
+
+| Position | Data transaction for LXFR | Cached file size (`+0x9C`) and capacity (`+0xA0`) |
+| ---: | --- | --- |
+| 508 | Replaces bytes 508–511 of sector 256. | 512 and 16,384, unchanged |
+| 20 | Replaces bytes 20–23 of sector 256. Other buffered bytes survive. | **24** and 16,384. The old tail lies beyond the new logical end. |
+| 512 | Writes bytes 0–3 of sector 257 in the same cluster. | 516 and 16,384 |
+| 16,384 | Allocation fails. The write returns zero and queues only metadata. | **16,388 and 32,768** despite the failure |
+
+**An interior write can shorten the file.** The size passed to `SetFileSize` is the write position plus the requested length. On the failure path, Gen1 **17.3.12.11** saves the allocation result at `0x313F7C`, updates both cached fields and calls `AddTransaction` at `0x313FDC` before returning failure. A larger cached maximum therefore cannot establish that the corresponding data clusters exist.
+
+The offline emulation entered Gen1 at `CFileHandle.Write` with a prepared handle and Config at its filesystem write routine. It ran the size, allocation decision, cluster lookup and partial-sector write logic. The test supplied a cache miss for the data buffer, simulated sector reads, memory and runtime services, and captured transaction requests. In **17.3.12.11** the read, copy and queue calls are `0x313DF0`, `0x313E14`, `0x313E3C` on Gen1 and `0x156496`, `0x1564D0`, `0x1564E0` in Config. The tests establish the bytes submitted for writing. They do not establish persistence after a flush or which Config user actions expose these operations.
+
+The [19 expanded Gen2 images](csv/SDGen2.csv) (**10.3.11.21–17.4.12.22**) and [13 available LoxoneFormat executables](csv/SDConfig.csv) (**11.0.4.29–17.3.12.11**) yielded no literal `RFXL`, `FFXL` or `LXFR` byte sequences. This scan cannot rule out computed tags or code inside packaged components. The Gen2 application write path remains unverified.
 
 The following type-specific tables use **payload offsets** from sector byte `0x010`. The 492-byte payload ends at relative `0x1EB`. See [Gen1 filesystem evidence](csv/FilesystemServer.csv) and [the parser](Code/parseLoxoneSD.py).
 
