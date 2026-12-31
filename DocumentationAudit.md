@@ -29,7 +29,7 @@ The archive search covered 13 Config ZIPs plus local update folders and the 14.4
 
 The older images place the first observed [RS485 V1 additional settings](Legacy/LoxoneLinkLegacyExtensionRS485.md#older-firmware-comparison) at **10.5.4.16**, [Modbus on-demand reads](Legacy/LoxoneLinkLegacyExtensionModbus.md#older-firmware-comparison) at **12.4.6.20** in both generations and [DMX V1 extended composite reception](Legacy/LoxoneLinkLegacyExtensionDMX.md#older-firmware-comparison) at **13.1.9.21**. [DALI](Legacy/LoxoneLinkLegacyExtensionDALI.md) adds two forwarding cases in **10.5.2.27**. [Air Base](Legacy/LoxoneLinkLegacyExtensionAirBase.md) adds cases in **10.3.11.5** and **17.1.5.26**.
 
-The four Gen1 protocol tables and the filesystem table cover 20 builds. Server offsets refer to decompressed Gen1 images. Device offsets are relative to the update image. In the payload table, `10 @ 0x4458bc` means a ten-byte payload at that call instruction. A blank cell indicates no matching pattern. It cannot prove the feature was absent. Source labels beginning with `record` refer to Config 17.3.12.11. Versions in the device column come from the image header.
+The four Gen1 protocol tables cover 20 builds. The [filesystem table](csv/FilesystemServer.csv) includes **10.3.11.21** and covers 21 builds. Server offsets refer to decompressed Gen1 images. Device offsets are relative to the update image. In the payload table, `10 @ 0x4458bc` means a ten-byte payload at that call instruction. A blank cell indicates no matching pattern. It cannot prove the feature was absent. Source labels beginning with `record` refer to Config 17.3.12.11. Versions in the device column come from the image header.
 
 The [Tree inventory](csv/TreeDeviceFirmware.csv) retains 249 image records across 42 pages. The [callback evidence](csv/TreeCallbackEvidence.csv) is a subset. Page and version checks supplement the earlier analysis. They do not independently establish every sensor interpretation.
 
@@ -58,4 +58,4 @@ The [thermal inventory](csv/OverheatingFirmware.csv) lists 15 distinct firmware 
 
 ## Other limitations
 
-The Modbus table describes firmware serialization. Captures would independently confirm the terminal output. Code samples were reviewed as secondary evidence and left unchanged. In particular, `parseFirmwareHeader` in `Code/parseLoxoneSD.py` gives a 28-byte slice to a six-word unpack expecting 24 bytes. The header sizes above were checked independently.
+The Modbus table describes firmware serialization. Captures would independently confirm the terminal output. The [Gen1 image parser](Code/parseLoxoneSD.py) now reads six-word headers and follows metadata links. Its [regression tests](Code/tests/test_sd_image.py) use synthetic sectors. The archived 2 GB disk independently yielded 160 reachable files, 25 directories and 2,362 allocated clusters.

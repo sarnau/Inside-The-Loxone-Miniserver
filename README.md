@@ -63,7 +63,7 @@ When unpacking multiple Miniserver models with the same update version, use sepa
 - `loadMiniserverConfigurationFile.py` - Load the current configuration from the Miniserver and uncompress it, so it can be opened with a text editor. Also describes the load order of configurations.
 - [LoxoneMonitorServer.py](Code/LoxoneMonitorServer.py) receives UDP logs with Python 3. See [monitor setup and troubleshooting](LoxoneMiniserverNetworking.md#running-the-python-monitor) for the optional HTTP proxy, destination settings and a loopback check.
 - `LoxoneWeather.py` - Python 3.9+ [weather simulator and complete offline examples](LoxoneMiniserverNetworking.md#complete-offline-examples-and-simulator) with XML and station CSV output, local JSON and optional Open-Meteo input.
-- `parseLoxoneSD.py` - Parse a ZIP compressed disk image of the Micro-SD card. This can be used to recover files from the SD card directly.
+- [parseLoxoneSD.py](Code/parseLoxoneSD.py) reads a [Gen1 SD card archive](LoxoneSDCardFormat.md#reading-a-gen1-archive) and lists firmware headers, reachable metadata and allocation ranges. It does not extract files or replay the journal.
 - `decompressMiniserverArchive.py` reads `commonv2.agz` and `images.zip` from the working directory and expands them into `./web/`. This pair matches the [Gen1 web archives](LoxoneMiniserverNetworking.md#web-files-and-http-behavior) in **10.0.9.24 through 13.0.7.26**. From **14.0.3.28 through 17.3.12.11** the loader references `/sys/IconLibrary.zip` alongside `/web/commonv2.agz`. The script still expects `images.zip`. Related web resources include the following files and URLs.
 
     - `/data/LoxAPP3.json` - a simplified version of the configuration

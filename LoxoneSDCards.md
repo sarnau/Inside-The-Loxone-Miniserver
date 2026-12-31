@@ -56,15 +56,16 @@ The earlier account reported a 16 GB limit without a firmware version. Check the
 
 ## Block operations
 
-The original account described the operations below. The [standard command definitions](https://github.com/torvalds/linux/blob/master/include/linux/mmc/mmc.h) distinguish single and multiple block transfers. No per-build SD bus trace accompanies this sample.
+The [Gen1 SD driver survey](csv/FilesystemServer.csv) records the call sites in `CSD.MoveToTransferState` and the read, write and repair paths. These are firmware observations. The archive has no SD bus captures. The [standard command definitions](https://github.com/torvalds/linux/blob/master/include/linux/mmc/mmc.h) provide the command names.
 
-- Single-block read (`CMD17`) or multiple-block read (`CMD18`)
-- Single-block write (`CMD24`) or multiple-block write (`CMD25`)
-- Erasing blocks by simply writing empty blocks
-- Repair after errors: power cycle the SD card and reinitialize the card (just as when the server is booting)
+| Operation | Gen1 firmware evidence |
+| --- | --- |
+| Read | **10.0.9.24 – 17.3.12.11** select `CMD17` for one block and `CMD18` for multiple blocks. |
+| Write | The same 21 builds have a path through `ACMD23` and `CMD25`, including one-block requests. No separate `CSD.Cmd24` handler was found. The driver also calls `CMD12` to stop transfers. |
+| Erase | `CSD.EraseBlock` uses a 512-byte buffer and calls `WriteBlock` one sector at a time. This is a logical overwrite. |
+| Recovery | The read and write paths can call `CSD.Repair`, which cycles SD power with `CBSP.SDPower` and calls `CSD.Init`. A retry can still fail. |
+| Health | **10.0.9.24** lacks the later health path. All 20 builds from **10.2.3.26 through 17.3.12.11** have `CSD.ReadHealth` and a `CMD56` branch. The routine checks an internal 16-bit field against `0x5344` before requesting a block. This does not establish that all cards supply health data. |
 
-There are three different types of SD Card errors possible:
+### Interpreting errors
 
-- Hardware errors during reading/writing. They occur within the low-level communication with the SD card itself. In this case a repair is automatically tried.
-- CRC error. The Loxone filesystem has checksums over each block. If they don't match, it is an error – this could potentially happen, if the SD card is defect. But the software also tries to do a repair.
-- SD card is full. The Miniserver tries to write data, but there is no more space on the SD card.
+Distinguish a failed SD transfer from a metadata CRC mismatch or a full filesystem. The first can trigger card reinitialization. For a CRC mismatch, inspect the [LXF metadata copies and transaction journal](LoxoneSDCardFormat.md#system-records). LXF stores CRCs for metadata. Ordinary file contents do not have equivalent LXF checksums. For a full volume, check the [allocation bitmap](LoxoneSDCardFormat.md#allocation-record) against the LXF cluster count. FAT32 free space outside `LOXONE1.FS` does not measure free LXF space.

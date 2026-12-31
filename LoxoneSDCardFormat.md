@@ -2,18 +2,20 @@
 
 ## Why read this?
 
-All files are directly accessible via FTP directly – which is non obvious, because the FTP server could filter the available list of files. This means there is typically no need to dig into the SD card to recover a file.
+Use a full, read-only card image to inspect the firmware slots, filesystem metadata and allocation state. FTP exposes a server-controlled view of files and can be disabled. It cannot preserve the partition layout or transaction history. See [FTP availability by firmware](LoxoneMiniserverNetworking.md#server-modes-and-upgrades).
 
-1. If the SD card is damaged, this document might help you to potentially recover files.
-2. You can also use this to validate if the file system is correct. Potentially repairing it. The Miniserver has only very rudimentary repair code in place.
-3. You could even patch the firmware image to load whatever firmware you like.
-4. You are interested, just because…
-
-Because everything is stored on the SD card itself, you always switch to a fresh SD card, if your experiment fails. Dont' forget to always make a full backup of your SD card first!
- 
 ## Intro
 
-The Miniserver loads the firmware from the SD card via a little boot loader, which exists in the flash memory on the board. The SD card also contains the file system, which is used for the configuration, the web server and all additional files, like statistics. This filesystem is only accessed by the Miniserver firmware.
+The two generations in the archive have different disk layouts. The Gen1 example uses a FAT32 volume containing `LOXONE1.FS`. The Gen2 **10.3.11.21** example uses GPT with separate firmware and user partitions. The following comparisons use 512-byte logical sectors. An LBA is an absolute sector number on the logical disk. All end positions below are exclusive unless stated otherwise.
+
+| Evidence | Coverage |
+| --- | --- |
+| [Gen1 filesystem and SD driver](csv/FilesystemServer.csv) | 21 expanded firmware binaries, **10.0.9.24 – 17.3.12.11**, including **10.3.11.21** recovered from an update on the archived Gen2 card. Hex offsets refer to function entries or instructions in the corresponding Gen1 binary. |
+| [Gen1 image headers](csv/SDGen1Headers.csv) | The same 21 builds. Sizes, padding, checksum comparison and remaining space in each 8 MiB slot. |
+| [Config and format utilities](csv/SDConfig.csv) | All 14 Config executables contain `LOXONE_SD` and `LOXONE1.FS`. The 13 format utilities examined from **11.0.4.29 through 17.3.12.11** contain `LOXONE-SD2` and `LXUSER`. Columns show first byte matches in the respective binaries. A label alone cannot establish geometry. |
+| [Gen2 sector survey](csv/SDGen2.csv) | 19 expanded images, **10.3.11.21 – 17.4.12.22**, including the Test package. Counts require all three FSInfo signatures or an LXF type prefix and matching sector CRC at 512-byte boundaries. |
+
+Two full disk examples were examined. The version tables describe code and image contents. They do not imply that a physical card was available for every version.
 
 ## Miniserver 2 firmware images
 
@@ -108,6 +110,10 @@ The GPT uses 512-byte sectors. Partition numbers below count GPT entries from on
 | 6 | `0x248800` | 6,721,372,160 bytes | ext3 volume `LXUSER` with update files, projects and resources |
 
 The three image starts are absolute LBAs `0x8800`, `0x48800` and `0x88800`. Compare only the expanded image length at each start. The first 128 MiB region also contains LXF sector records beginning at partition-relative `0x031EE600`, beyond the server image. A whole-region comparison would incorrectly report different firmware. The archived `LXUSER` copy of the flasher has the same SHA-256 digest as the packaged **1.51** file.
+
+The first region contains **3,042 CRC-valid LXF sectors** starting at partition-relative byte `0x031EE600` (disk LBA `0x21773`). Relative to that point, the transaction pair is at sectors 0–1, the root pair at 32–33 and 124 allocation pairs at 64–311. The last matching sector starts at byte `0x0349A400` relative to partition 2. There were no such matches in the other two regions or inside any of the 19 expanded Gen2 firmware images. These records alone do not establish that Gen2 mounts an LXF volume there.
+
+For the original DMG, apply the `blkx` extent mapping before comparing offsets. In this archive partition 2 begins at byte `0x28E00` in the DMG data fork and at byte `0x1100000` on the logical disk. Seeking directly to the GPT byte offset in the DMG gives the wrong contents.
 
 The board dump and archived disk are separate samples. The available evidence does not pair them to a particular running unit, identify a live root partition or establish the path of a Linux userspace executable.
 
@@ -312,67 +318,66 @@ The application location and internal packaging remain unresolved. No Gen2 instr
 
 ## FAT32 container
 
-In this 2 GB FAT32 example, `LOXONE_SD` is the volume label. The contiguous file `LOXONE1.FS` holds the firmware area and the Loxone filesystem. Copying that file alone omits the private sector pointers in FAT32 FSInfo.
+The archived `LOXONE_SD.cdr` is a **2,002,714,112-byte** Gen1 disk with **10.0.9.24** and **10.2.3.26** firmware headers. Its FAT32 boot sector is at LBA 0. The BPB specifies 3,911,551 sectors, 32 reserved sectors, one 955-sector FAT and 32 sectors per FAT cluster. The FAT cluster size and the LXF allocation unit are independent even though both are 16 KiB here.
 
-The FAT32 system on a 2GB memory card is pretty standard:
-- 512 bytes sector size
-- 3911551 sectors (a bit more than 1.9GB)
-- 32 reserved sectors
-- a copy of the boot sector #0 in sector #6
-- a copy of the FS Information sector #1 in sector #7 (ignored by the Miniserver)
-- a FAT32 with 955 sectors, starting at sector #32 (directly after the reserved sectors)
-- a one cluster directory with two entries: `LOXONE_SD` as the volume label and a `LOXONE1.FS` file.
-- The content of the `LOXONE1.FS` file with 2002157568 bytes (3910464/0x3BAB40 sectors).
-- 68 unused sectors behind that file. Probably a safety margin or rounding error.
+| Disk LBA interval | Contents |
+| --- | --- |
+| `[0, 32)` | Reserved FAT sectors. The boot sector at 0 matches its backup at 6. |
+| `[32, 987)` | FAT. |
+| `[987, 1019)` | FAT root directory with volume label `LOXONE_SD` and the contiguous file `LOXONE1.FS`. |
+| `[1019, 1024)` | First five sectors of the file. Sector 1019 matches FSInfo sector 7, followed by four zero-filled sectors. |
+| `[0x400, 0x10405)` | Firmware area. |
+| `[0x10405, 0x3BAF05)` | LXF volume, 3,844,864 sectors or 120,152 clusters. |
+| `[0x3BAF05, 0x3BAF3B)` | 54 sectors remaining inside the file. A further 68 sectors follow the file on the disk. |
 
-The LOXONE1.FS file contains the custom Loxone file system, which is as far as I know, not supported by any software, but the Miniserver.
+The file spans `0x3BAB40` sectors (2,002,157,568 bytes). Sectors 1, 7 and 1019 have identical private layout words. The FAT free-count and next-free words at `0x1E8` and `0x1EC` differ between sector 1 and the other two copies.
 
 ## Finding the firmware and volume
 
-The wrapping file system on the SD card is ignored by the Miniserver, it only looks for the *FS Information Sector*, which is expected in sector #1, following directly after the boot record in sector #0. If it can't be detected, it will assume the SD card has a Master Boot Record (MBR) in sector #0 and pull the start sector for volume #0 from it. In that volume the *FS Information Sector* is loaded again. If it can't be found, the boot will fail. The content of this sector is ignored, besides the 3 signatures, which are used to validate it. Loxone stores private information right in front of the middle signature at the `0x01E4` offset:
+In **10.0.9.24 – 17.3.12.11**, `CLxFsHardware.Init` first reads LBA 1. It checks three little-endian 32-bit signatures at offsets `0x000` (`0x41615252`), `0x1E4` (`0x61417272`) and `0x1FC` (`0xAA550000`). If the sector is readable but the signatures fail, it reads LBA 0, copies the first MBR entry’s start and length at `0x1C6` and `0x1CA`, and checks partition start plus one. The routine has no search through later partitions or backup FSInfo sectors. A failed initial sector read returns failure directly. This describes the Gen1 filesystem driver, independently of bootloader policy.
 
-| Offset | Description |
-| -----: | :---------- |
-| 0x1CC | Start of `LOXONE1.FS` relative to the FAT volume. Add the partition start to obtain the absolute file base. |
-| 0x1D0 | Image area offset from the file base, 5 sectors in this example. |
-| 0x1D4 | LXF start relative to the image area in the [image parser](Code/parseLoxoneSD.py). `0x10005` sectors are 32 MiB plus 2560 bytes. |
-| 0x1D8 | Exclusive LXF end relative to the same image area. Subtract the value at `0x1D4` to get the LXF sector count. |
-| 0x1DC  | unknown, the value seems to be `0x20`. Might be the number of sectors per cluster, but this is hardcoded in the filesystem and this value is not used. |
-| 0x1E0  | mode for the transaction cache, typically 0. More to that below at the transaction record. |
+| FSInfo offset | Little-endian word | Archived value |
+| --- | --- | --- |
+| `0x1CC` | File start relative to FAT volume | `0x3FB` |
+| `0x1D0` | Image area relative to file start | `5` |
+| `0x1D4` | LXF start relative to image area | `0x10005` |
+| `0x1D8` | Exclusive LXF end relative to image area | `0x3BAB05` |
+| `0x1DC` | Matches sectors per cluster. Gen1 `Mount` derives cluster count by shifting the sector count right five bits. | `0x20` |
+| `0x1E0` | Transaction mode passed to `Mount`. Mode 2 selects 16 pairs, other values select one. | `0` |
 
-The example reconciles exactly. Subtract the 5 initial sectors, `0x10005` image-area sectors and `0x3AAB00` LXF sectors from `0x3BAB40` file sectors. This leaves 54 sectors inside the file, separate from the 68 outside it.
+    file_LBA  = volume_LBA + word[0x1CC]
+    image_LBA = file_LBA + word[0x1D0]
+    LXF_LBA   = image_LBA + word[0x1D4]
+    LXF_count = word[0x1D8] - word[0x1D4]
 
-Because of these data structures, it is not enough to copy the file from the SD card, you should always make an image copy of the whole SD card, never just a copy of the `LOXONE1.FS`! That said: you could write a new *FS Information Sector* sector with the info from above to get it to work with the Miniserver, but this is not really a clean solution.
+### Reading a Gen1 archive
 
-Note: a sector is *always* 512 bytes.
+Run [parseLoxoneSD.py](Code/parseLoxoneSD.py) from a directory containing `LOXONE_SD.cdr.zip` with member `LOXONE_SD.cdr`. The script prints metadata and absolute allocation ranges. It follows directory and extension links, uses the highest CRC-valid version of each ordinary metadata pair and displays transaction sectors separately. It does not replay pending transactions, extract file contents or write to the image.
 
-The 3 areas in the image are as follows:
-
-1. A 5 sector reserved area at the beginning. The first sector of the file has a copy of the *FS Information Sector*, the rest is filled with zeros.
-2. The firmware image area, about 32MiB in size.
-3. The writeable file system
+For the archived disk, the reachable tree has **25 directories including the root**, **160 files**, 375 directory extension pairs and 2,400 file extension pairs. An independent scan of the full LXF area found 238 CRC-valid file pairs. The 78 additional pairs were outside the root traversal. A valid checksum establishes neither current membership nor recoverability.
 
 ## Firmware image area
 
-The documented copy starts are `0x0000`, `0x4000` and `0x8000` sectors relative to the image area. The 8 MiB spacing includes a 512-byte header. Gen1 **17.3.12.11** update record 465 has 15,395 payload sectors, 7,881,918 compressed bytes and 18,030,228 decompressed bytes. Expanding the stream at byte 512 reproduced the archived Gen1 binary byte for byte. These sizes describe the firmware stream inside the update.
+The archived Gen1 card has header LBAs `0x400`, `0x4400` and `0x8400`, spaced `0x4000` sectors (8 MiB) apart. Relative to the image area these are `0`, `0x4000` and `0x8000`. The first header and compressed stream match **10.0.9.24** and the latter two match **10.2.3.26** byte for byte. The sector at relative `0xC000` is zero-filled. This sample establishes the placement of three copies. Their contents alone cannot prove the boot order, fallback behavior or whether the first slot is ever updated.
 
-The firmware data starts with one header sector, which only uses a few words:
+In all [21 Gen1 headers](csv/SDGen1Headers.csv), the payload count is the compressed byte length rounded up to sectors. The 512-byte header is additional. **17.3.12.11** has 7,881,918 compressed bytes in 15,395 sectors, leaving 322 bytes of padding and 988 unused sectors in the slot. The stream expands to 18,030,228 bytes.
+
+The first six little-endian 32-bit words of the header sector describe the image.
 
 | Offset | Description |
 | -----: | :---------- |
 | 0x000  | Magic value, always `0xC2C101AC`. Used to validate the header. |
-| 0x004  | Payload sectors, rounded up to 512 bytes, excluding the header in 17.3.12.11. |
-| 0x008  | Firmware version number, used to detect the latest firmware. |
-| 0x00C  | 32-bit XOR checksum over all sectors of the compressed firmware, used to verify after loading all sectors. |
+| 0x004  | Payload sectors, rounded up to 512 bytes, excluding the header in all 21 samples. |
+| 0x008  | Decimal firmware build number, e.g. `10020326` for **10.2.3.26**. |
+| 0x00C  | XOR of little-endian 32-bit payload words. Zero-padding the last partial word reproduced the stored value in every sampled header. |
 | 0x010  | Size of the compressed firmware in bytes. Used for decompressing the data. |
 | 0x014  | Size of the uncompressed firmware in bytes. Used after decompression to validate the success of the decompression. |
 
-The first firmware at `0x0000` only acts as an emergency version, it never seems to be updated and always stays as-is. Either firmware at `0x4000` or `0x8000` are loaded, depending on which one has a newer version. If loading fails, it falls back to the older one and – if that one fails as well – back to the emergency version. This avoids a dead server, if a firmware update or a single sector in the firmware area of the SD card failed.
-
+The compressed byte count determines where to stop decoding. Sector padding is outside the compressed stream.
 
 ### Compression of the firmware
 
-The firmware is using a following decompression for valid input (Python 3 bytes):
+The following Python 3 example decodes a valid compressed byte stream.
 
     def FDecompress(compressedData):
       destBuffer = bytearray()
@@ -403,29 +408,25 @@ The firmware is using a following decompression for valid input (Python 3 bytes)
 
 ## Loxone File System (LXF)
 
-The Loxone file system is a transaction-based file system. It is not optimized for mediums which have slow seek times – which makes sense, because the only supported medium is a SD card. It also validates consistency via checksums, but only over the data structures of the file system, not the actual files.
-
-It only supports files and directories. Links, file attributes, access rights, etc. are outside the documented format.
+The Gen1 filesystem uses checksummed metadata and a transaction journal. The observations below apply to the sampled Gen1 firmware **10.0.9.24 through 17.3.12.11** unless a specific card or release is named.
 
 ### Clusters
 
-Note: The system combines 32 sectors into one cluster. This means the smallest data allocation for a non-empty file is 16KiB. Addressing of data however is always done via sector numbers, relative to the beginning of the file system. Clusters are only used for managing which sectors are used and which ones are empty.
-
-A cluster can contain either system records or raw file data.
+One cluster is 32 sectors (16 KiB). LXF sector references are relative to the LXF base, even for cluster-aligned data. To locate sector `s` on the card, use `(LXF_LBA + s) × 512`. To locate cluster `c`, substitute `32 × c` for `s`.
 
 #### Reserved Clusters
 
-The first clusters in the file system are reserved and setup during formatting. The exact content is explained in the individual paragraphs about the record formats.
+| Cluster | LXF sectors | Function |
+| --- | --- | --- |
+| 0 | 0–31 | Transaction journal. In mode 0 the first two sectors are active. Mode 2 rotates among 16 pairs. |
+| 1 | 32–63 | Root directory pair at 32–33 followed by directory extensions. |
+| 2 onward | Starting at 64 | Allocation pairs rounded up to whole clusters. The archived 2 GB card reserves clusters 2 and 3. |
 
-1. Cluster 0 starting at sector 0 contains the transaction records. 2 or 32 sectors depending on the mode for the transaction cache from the header. 2 seems to be the norm.
-2. Cluster 1 starting at sector 32 contains the root directory records. This is the root directory of the filesystem.
-3. Cluster 2- starting at sector 64 contain the necessary allocation records. The amount of used clusters for the allocation records depends on the size of the filesystem.
-
-All cluster beyond are used on demand. When space is needed the system tries to allocate system records at the beginning of the file system, while data for files are allocated at the end of it. There seems to be no obvious technical reason for this and if the file system is getting full, it is entirely possible for these to end up being mixed up, so it is probably done for safety reasons (protection against bugs) and also makes debugging the file system easier.
+The allocation bitmap and the linked records determine where files and directories reside. A scan that assumes all metadata precedes all file data can miss records.
 
 ### System records
 
-The system records contain the management information about files, directories, allocations and transactions. Because this information is very important, great care was taken to guarantee the validity of these.
+A system record is one 512-byte sector. The header uses little-endian words. For example, the numeric type `0x4C584646` is displayed as `LXFF` and stored as bytes `46 46 58 4C` (`FFXL`).
 
 |   Offset    | Description |
 | ----------- | :---------- |
@@ -436,19 +437,19 @@ The system records contain the management information about files, directories, 
 | 0x010-0x1FB | Data, depending on the sector type |
 | 0x1FC-0x1FF | CRC32 over sector bytes `0x000–0x1FB` inclusive |
 
-Each system record exists twice on disk. At `sector` and at `sector+1`, which means that for practical reasons only even sector numbers are used. The server reads both, validates the CRC and returns the sector with the higher version number to the higher levels of code. This ties in with the transaction management, which allows to undo changes in case of a crash during writing. During write the version number is incremented by one and the older version of the record overwritten.
+Ordinary metadata uses pairs at even LXF sector `s` and `s + 1`. The version is `(high << 32) | low`, with the **high word first**. Each word individually uses little-endian byte order. Validate each copy independently, then compare versions. A zero link terminates a chain. Transaction sectors have different rules because a transaction can span both halves of a pair.
 
-Regular file data is written as raw data to disk. No duplication, no checksums, etc.
+The CRC is the value returned by `binascii.crc32(sector[:508])`, stored little-endian. Raw file data has no corresponding per-sector LXF header or CRC.
 
 | Type | Name | Description |
 | ---- | ---- | :---------- |
-| LXFF | File | First record of a file, allows up to 1.3MiB large files. |
-| LXFE | File Extension | Additional records to add up to 1.9MiB to a file. |
+| LXFF | File | First record of a file, 86 cluster references (1.34375 MiB). |
+| LXFE | File Extension | 123 more cluster references per extension (1.921875 MiB). |
 | LXFD | Directory | First record of a directory with up to 44 entries. |
 | LXFC | Directory Extension | Additional records to add up to 61 entries to a directory |
-| LXFT | Transaction | Double sectors used to track transactions |
+| LXFT | Transaction | Journal sectors with up to 98 entries each |
 | LXFA | Allocation | Large bitmaps used to track if a cluster is used or free |
-| LXFR | Empty File? | Behaves similar to a regular file, does not have any data? I've never seen this one in the wild. |
+| LXFR | File-like record | `GetFileCluster` accepts `LXFR` alongside `LXFF` and reads size and cluster references. Its distinguishing purpose remains unknown. No valid example was found on the 2 GB card. |
 
 The following type-specific tables use **payload offsets** from sector byte `0x010`. The 492-byte payload ends at relative `0x1EB`. See [Gen1 filesystem evidence](csv/FilesystemServer.csv) and [the parser](Code/parseLoxoneSD.py).
 
@@ -456,21 +457,21 @@ The following type-specific tables use **payload offsets** from sector byte `0x0
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
-| 0x000-0x07F | filename      | Filename, typically ASCII only |
-| 0x080-0x083 | parent sector | Files and directories are stored in a directory. This points to the parent. `0` is the root directory at sector `0x20` |
-| 0x084-0x087 | creation timestamp | Loxone timestamp of the creation date/time of this file, like a UNIX timestamp, but starting at 1.1.2009 |
-| 0x088-0x08B | modification timestamp | Loxone timestamp of the last modification date/time of this file. Set on close. |
+| 0x000-0x07F | name      | 128-byte name field. `CreateDirOrFile` limits the name to 127 bytes. |
+| 0x080-0x083 | parent sector | Parent directory’s LXF sector. Children of the root store `0x20`. The root itself has no parent and stores zero. |
+| 0x084-0x087 | creation timestamp | Creation time in seconds since 2009-01-01. |
+| 0x088-0x08B | modification timestamp | Seconds since 2009-01-01. The close path calls `GetCurDateTimeForFS` and `Flush`. The filesystem also has an explicit `SetFileTime` operation. |
 | 0x08C-0x08F | file size     | Size of the file in bytes |
 | 0x090-0x093 | maximum file size | This is the maximum size, before additional clusters need to be allocated. It is typically – but not necessarily – the file size rounded up to the next 16KiB |
-| 0x094-0x1EB | cluster list  | List of up to 86 sectors pointing to the start of clusters containing the actual file data |
+| 0x094-0x1EB | cluster list  | 86 little-endian sector numbers pointing to the starts of data clusters. |
 
 ### File extension record
 
-If a file is too large, extension records are added. They are linked via the link sector at offset `0x0C` to the file record. Because a file record is stored in a cluster, a file typically has 32 sectors / 2 copies − 1 file record = 15 file extension records, which is enough for about 30.17 MiB large files. But it can be extended by allocating additional clusters for file extension records and linking them to the file record.
+The header link at sector offset `0x0C` points to the next metadata pair. The first 86 data references are in `LXFF`. For a zero-based cluster index `k ≥ 86`, use `divmod(k - 86, 123)` to obtain the extension index and slot. The 16 pairs in one metadata cluster can describe `86 + 15 × 123 = 1,931` clusters, or **30.171875 MiB**. This is a capacity per metadata cluster. Follow the links for longer chains. The 2 GB card has all 15 extension pairs linked even for small files, so use the file size for the logical end of data.
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
-| 0x000-0x1EB | cluster list  | List of up to 123 sectors pointing to the start of clusters containing the actual file data |
+| 0x000-0x1EB | cluster list  | 123 little-endian sector numbers pointing to the starts of data clusters. |
 
 ### Directory record
 
@@ -478,65 +479,65 @@ A directory doesn't have data, but is instead a list of file and directory refer
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
-| 0x000-0x07F | filename      | Filename, typically ASCII only |
-| 0x080-0x083 | parent sector | Files and directories are stored in a directory. This points to the parent. `0` is the root directory at sector `0x20` |
-| 0x084-0x087 | creation timestamp | Loxone timestamp of the creation date/time of this file, like a UNIX timestamp, but starting at 1.1.2009 |
+| 0x000-0x07F | name      | 128-byte name field. `CreateDirOrFile` limits the name to 127 bytes. |
+| 0x080-0x083 | parent sector | Parent directory’s LXF sector. Children of the root store `0x20`. The root itself has no parent and stores zero. |
+| 0x084-0x087 | creation timestamp | Creation time in seconds since 2009-01-01. |
 | 0x088-0x137 | name hash     | 44 hash values over the names of the file/directory to allow quicker access |
-| 0x138-0x1E7 | cluster list  | List of up to 44 sector references to files/directories |
+| 0x138-0x1E7 | child sectors | 44 sector references to file or directory metadata pairs. |
 
-To find a file in a directory a hash value over the name is calculated and then compared. If it matches, the sector from the cluster list is loaded and the full name is compared. This allows a significant speed up. The hash is calculated as follows:
+The two arrays have matching indexes. A zero child reference denotes an unused entry. Check the full name after a hash match. The hash uses the stored name bytes up to the first NUL, excluding the terminator.
 
-    hash = (CRC32(filename) & 0xFFFFFF) | (len(filename) << 24) | (isDirectory << 31)
+    hash = (CRC32(name_bytes) & 0xFFFFFF) | (len(name_bytes) << 24) | (isDirectory << 31)
 
-The CRC32 is calculated over single bytes of the filename. The top-bit contains the info if the hash is for a file (0) or a directory (1), which is also used to speed up iterating over directories.
-
-A sector reference of 0 represents an empty entry in the directory. A directory has no order, files/directories are added in order of adding them to the parent directory. Deleting objects will create gaps, which will be filled on the next add.
+Bits 0–23 hold the low CRC bits, bits 24–30 hold the byte length and bit 31 marks a directory. All **184 occupied entries** on the Gen1 card matched this calculation. Converting the name to lowercase first matched only 60. The last four payload bytes at `0x1E8–0x1EB` are outside both arrays.
 
 ### Directory extension record
 
-If a directory needs to store more than 44 entries, extension records can be added, just like for files. 959 entries will fit into one directory, if it uses one cluster.
+One metadata cluster holds 44 primary entries plus 15 extensions of 61 entries each, for **959 entries**. The final four payload bytes are outside the arrays here as well.
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
 | 0x000-0x0F3 | name hash     | 61 hash values over the names of the file/directory to allow quicker access |
-| 0x0F4-0x1E7 | cluster list  | List of up to 61 sector references to files/directories |
+| 0x0F4-0x1E7 | child sectors | 61 sector references to file or directory metadata pairs. |
 
 
 ### Allocation record
 
-The system needs to keep track, which clusters are used and which ones are available. This is done via the allocation record. The allocation record always starts at sector 64.
+The allocation chain begins at LXF sector 64. Each record describes a consecutive range of clusters.
 
 |      Offset |          Name | Description |
 | ----------- | ------------- | :---------- |
 | 0x000-0x003 | available clusters | available clusters in this record |
 | 0x004-0x1EB | bitmap        | 122 32-bit values used as a bitmap |
 
-One record can store the state of 32 * 122 = 3904 clusters or 61MiB. The number of records needed depend on the size of the file system. The allocation record always starts at sector 64 and extends from there. For a 2GB disk image it is 64 sectors large.
+Each `LXFA` pair covers 122 × 32 = 3,904 clusters (61 MiB). Cluster `c` uses record `c // 3904`, word `(c % 3904) // 32` and bit `c % 32`, counted from the least significant bit. A set bit marks an allocated cluster. Include bit 31 of every word.
 
-The available clusters field is an optimization, which counts the zero bits in the bitfield. It allows to quickly find allocation records with available space.
+Across all 21 Gen1 builds, `Mount` divides the sector count by 124,928 and adds one even for exact multiples. It rounds the two sectors per record up to whole clusters.
 
-In **17.3.12.11**, `CLxFsFileSystem.Mount` at `0x311BE0 + 0x90` divides the sector count by 124,928 (32 × 3,904) and adds one even for exact multiples. It then rounds the duplicate sectors up to whole clusters.
-
+    cluster_count = sector_count // 32
     record_count = sector_count // (32 * 3904) + 1
     allocation_clusters = (2 * record_count + 31) // 32
 
-For `0x3AAB00` sectors this gives 31 records, 62 sectors with duplication and two allocated clusters with two sectors left over.
+For `0x3AAB00` sectors, 31 pairs occupy LXF sectors 64–125, with sectors 126–127 left over. Only **3,032** of the final bitmap’s 3,904 bits address real clusters. It has 2,443 zero bits but only **1,571 free clusters**. Exclude the 872 out-of-range bits before checking the free count.
 
+The archived card’s 120,152 clusters reconcile exactly. There are 117,790 free and 2,362 allocated. The latter comprise 2,174 file-data clusters, 185 file and directory metadata clusters including the root, two allocation clusters and one journal cluster.
 
 ### Transaction record
 
-To avoid a corrupt filesystem in case of a crash or unexpected power-down, a transaction record is kept. It is driven by the version number in each record. The transaction records always starts at sector 0. Typically it is 1 double-sector, but if the mode of the transaction cache is 2 (see the FS information struct), then 16 double-sectors are used. The transaction records always occupy a cluster, which means in the default configuration 30 empty sectors (all zeros) are behind the two transaction record sectors.
+`CLxFsFileSystem.Mount` selects one transaction pair for the archived mode 0. Mode 2 selects 16 pairs. A pair holds up to **196 entries** in two sectors. `AddTransaction` checks the pending count against 195 before adding another entry. The second sector can still contain an older list after the first has been cleared.
 
-|      Offset |          Name | Description |
-| ----------- | ------------- | :---------- |
-| 0x000-0x187 | sector list   | 98 sectors |
-| 0x188-0x1E9 | 1-byte flags  | 98 flags (0=record was updated, 1=new sector was written) |
-| 0x1EA-0x1EB | version       | Version number of the transaction record, used when multiple transaction records are used (off by default) to determine the latest one |
+| Payload offset | Size | Description |
+| --- | ---: | --- |
+| `0x000–0x187` | 392 | 98 little-endian sector references. Zero terminates the active list. |
+| `0x188–0x1E9` | 98 | One byte per reference. `AddTransaction` stores 1 for a non-null buffer and 0 otherwise. `InitTransaction` queues the zero-flag entries for cleanup. |
+| `0x1EA–0x1EB` | 2 | Pair sequence at sector offset `0x1FA`, distinct from the 64-bit version at sector offsets 4 and 8. |
 
-Gen1 **17.3.12.11** `InitTransaction` stores the halfword at object offset `0x342` relative to a sector starting at `0x148`. This is sector offset `0x1FA`, payload offset `0x1EA`.
+### Transaction sequence and recovery
 
-Whenever a record is changed, its version is bumped up and the older one is to be overwritten. There is a writing cache in between to minimize the number of reads and writes. The cache is written periodically or during certain events, like closing a file.
+In all 21 Gen1 builds, `CreateNewVersion` increments the low word and carries into the high word on wrap. When the low 12 bits of the incremented value equal `0xFFF`, it calls `CreateNewRootOffset`. With only one pair this returns immediately. With multiple pairs it advances cyclically, copies 1,024 bytes, increments the 16-bit sequence and maps `0xFFFF` to 1. This rotates the transaction location. The filesystem’s root directory stays at sector 32.
 
-You might notice, that file data doesn't have version numbers. It still maintains stability against crashes, by never overwriting existing data, but rather writing into an empty space and then releasing the old data. If the system crashes in the middle of writing, all allocation table changes will be undone and the previous state is maintained. Once all data was written to the card, the transaction record is cleared.
+`CreateRootOffset` examines the first sector of each candidate pair and compares the sequence of records tagged `LXFT`. `InitTransaction` seeds the in-memory version from the selected first sector plus one **before** checking its CRC. It also checks the type, so arbitrary bytes do not necessarily supply a version. On successful initialization `Mount` calls `CreateNewVersion` again before `InitAllocation`. The older account’s prediction of inevitable data loss from a failed CRC was unverified.
 
-The version number is set during boot to the version of the most recent transaction record + 1, so it is always incrementing! Interestingly there seems to be a bug in the code: if the transaction record is complete garbage (even the CRC is wrong), the server will still pull the version number from it. If that number is smaller than previous valid records, it will destroy data.
+When the journal contains pending entries, the recovery path can call `EraseSector`. This routine checks both metadata copies, their CRCs and the transaction version. `Mount` also has a format-and-retry branch controlled by its arguments. Preserve the original image before attempting recovery. The journal and duplicated metadata do not establish atomic replacement of every file’s data.
+
+On the **10.0.9.24 / 10.2.3.26** card, transaction sector 0 has version 1,715 and an empty list. Sector 1 has version 1,705 and still contains references. Concatenating the two lists without stopping at the first zero would revive stale entries.
