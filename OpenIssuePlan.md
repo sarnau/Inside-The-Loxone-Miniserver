@@ -59,6 +59,8 @@ The [discovery example](LoxoneMiniserverNetworking.md#udp-broadcast) already sho
 
 ## 3. Establish the weather format before changing providers
 
+**Local results** — [#17](LoxoneMiniserverNetworking.md#missing-precipitation-and-field-order) now has a Python 3 simulator, an Open-Meteo adapter and [offline tests](Code/tests/test_weather.py). The [21 Gen1 results](csv/WeatherServiceGen1.csv) cover the XML numeric reader and CSV tokenizer. [19 Gen2 image scans](csv/WeatherServiceGen2.csv) did not expose a parser. [#37](LoxoneMiniserverNetworking.md#evidence-still-needed-for-a-genuine-response) remains open for a sanitized vendor response with corresponding device readings. The [two complete synthetic responses](LoxoneMiniserverNetworking.md#complete-offline-examples-and-simulator) are comparison fixtures. The twentieth station field, full format 2, physical device acceptance and Gen2 HTTPS behavior remain unverified. The original triage notes follow.
+
 ### [#37](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/37) Provide a complete weather response
 
 [Networking](LoxoneMiniserverNetworking.md) already contains shortened XML and mixed XML/CSV examples. The author needs a complete, accepted response to compare with their implementation.
@@ -68,7 +70,7 @@ The [discovery example](LoxoneMiniserverNetworking.md#udp-broadcast) already sho
 
 ### [#17](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/17) Replace the weather provider and handle missing readings
 
-[The weather script](Code/LoxoneWeather.py) contains Dark Sky-specific mappings. The unanswered compatibility question is whether absent rain should become zero or be omitted.
+[The weather script](Code/LoxoneWeather.py) originally contained Dark Sky-specific mappings. The compatibility question was whether absent rain should become zero or be omitted.
 
 - Use #37 to specify an hourly internal model and separate provider input from XML and CSV output. Evaluate the community implementation linked in the thread and a maintained provider for coverage, units, licensing and forecast horizon before selecting one.
 - Test missing versus measured-zero rain, absent optional fields, time-zone changes and partial forecasts. Keep CSV positions stable and document observed XML handling.

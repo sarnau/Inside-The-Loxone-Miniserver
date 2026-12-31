@@ -62,7 +62,7 @@ When unpacking multiple Miniserver models with the same update version, use sepa
 - `loadLoxoneMiniserverStatistics.py` - Example on how to load the statistics from the Miniserver via FTP and parse the files for further processing.
 - `loadMiniserverConfigurationFile.py` - Load the current configuration from the Miniserver and uncompress it, so it can be opened with a text editor. Also describes the load order of configurations.
 - [LoxoneMonitorServer.py](Code/LoxoneMonitorServer.py) receives UDP logs with Python 3. See [monitor setup and troubleshooting](LoxoneMiniserverNetworking.md#running-the-python-monitor) for the optional HTTP proxy, destination settings and a loopback check.
-- `LoxoneWeather.py` - A Loxone Weather Service proxy, which uses Darksky instead. It supports CSV and XML replies and also tries to match the icons.
+- `LoxoneWeather.py` - Python 3.9+ [weather simulator and complete offline examples](LoxoneMiniserverNetworking.md#complete-offline-examples-and-simulator) with XML and station CSV output, local JSON and optional Open-Meteo input.
 - `parseLoxoneSD.py` - Parse a ZIP compressed disk image of the Micro-SD card. This can be used to recover files from the SD card directly.
 - `decompressMiniserverArchive.py` - Decompresses the `/commonv2.agz` and `/images.zip` into `./web/`. The Miniserver keeps these files compressed and only the webserver serves them uncompressed. There are more files in the `/web/` hierarchy, as can be seen with an FTP client:
 

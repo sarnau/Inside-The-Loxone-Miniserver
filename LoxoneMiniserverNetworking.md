@@ -318,16 +318,69 @@ To receive notifications you have to to an HTTPS POST to `https://push.loxoneclo
 
 Loxone also offers a subscription to weather service. This service seems to be offered via [Meteo Blue](https://www.meteoblue.com), but routed via a Loxone server `weather.loxone.com`, which validates the subscription. When started the weather service some years ago, Loxone used Ubimet as weather service. But this changed some time ago. Loxone does not disclose which service they use nowadays.
 
-Several times a day (hourly, but at random times) the Miniserver sends the following request: `https://weather.loxone.com:6066/forecast/?user=loxone_504F11223344&coord=13.8408,48.6051&asl=20&format=1`
+### Forecast requests by firmware
 
-You notice a couple of parameters:
+The [Gen1 evidence table](csv/WeatherServiceGen1.csv) lists every sampled binary, SHA-256, file offsets and parser results. All 21 contain the base URL `http://weather.loxone.com:6066`. One example using fictional account information is
 
-- user=loxone_504F11223344 - this is the user account based on the serial number of the Miniserver 
-- coord=13.8408,48.6051 - GPS location for the weather report (longitude,latitude). As entered in Loxone Config.
-- asl=200 - altitude over sea level in meter. Not sure why this is needed, because `coord` implies it. Can be entered as Elevation in Loxone Config. This parameter seems optional, but the Miniserver always provides it.
-- format=1 - the Weather server can return two different report formats: `format=0`, which is XML or `format=1`, which is a mixture between XML and CSV from Meteo Blue. The Miniserver understands both and detects the right format automatically.
+    GET /forecast/?user=loxone_504F11223344&coord=13.8408,48.6051&asl=200&format=1 HTTP/1.1
+    Host: weather.loxone.com:6066
 
-I have not found out, when the XML/CSV format is requested, it seems that it can happen after a reboot. Typically the Miniserver seems to request XML. But as I said, the server could ignore the format and simply return whatever is more convenient.
+`coord` is **longitude,latitude** in decimal degrees. `asl` is elevation in metres. The account name embeds a serial number. Redact both identity and location before sharing logs.
+
+| Sampled Gen1 firmware | Forecast request suffix | Station row dispatch | Directory passed to the conditional file writer |
+| --- | --- | --- | --- |
+| 10.0.9.24, 10.2.3.26, 10.3.11.11, 10.3.11.21, 10.3.11.25, 10.3.11.27, 10.5.3.31, 11.0.4.29, 11.0.5.5 | `format=1` | 19 columns | `/data` |
+| 11.1.9.3, 12.0.2.24, 13.0.7.26, 14.0.3.28 | `format=1&new_api=1` | 20 columns | `/data` |
+| 14.4.9.25 | `format=1&new_api=1` | 20 columns | `/web/data/` |
+| 15.1.8.5, 16.0.6.3, 16.1.11.6, 17.1.6.30, 17.1.7.19, 17.1.7.27, 17.3.12.11 | `format=2&new_api=1` | 20 columns | `/web/data/` |
+
+The boundaries are the first builds in this sample. Request templates alone do not identify the reply. Gen1 `HandleLoxoneResult` searches the first 20 characters for `<?xml ` (including the space). Without it the handler calls `HandleMeteoBlueResult`. Start pure XML with its declaration. Leave the declaration off station data. The historical `format=0` XML convention remains available in the simulator. No `format=0` template appeared in the sampled Gen1 forecast paths.
+
+The station reader finds `<station>` and `</station>`, splits lines and reads the offset after `UTC` in the line starting with `;`. The date, weekday and hour occupy the first three columns. **11.1.9.3** adds a numeric twentieth column that feeds field `0x23`. Its physical meaning and the full vendor `format=2` response remain unknown. In **17.3.12.11** the dispatch table starts at `0x74B8B8` and the extra case at `0x74C550`. The parser starts its line counter at −2, advances over the opening line and station description, and stops before a data line with index greater than 95 (`0x74B788`, `0x74B7F4`, `0x74C6D0`). With that layout, only the first 96 hourly lines reach the column decoder. A 181-hour response does not imply 181 stored readings.
+
+**Gen2 scope.** The [19 expanded Gen2 images](csv/WeatherServiceGen2.csv) span **10.3.11.21–17.4.12.22**. Counts cover literal ASCII and UTF-16LE matches for each marker in the column headings. None exposed the forecast URL or parser markers. The application remains unidentified in these images. Earlier reports associate Gen2 with HTTPS and certificate checks from Config 16. The exact transition and Gen2 parser behavior remain unverified. The local simulator supports plain HTTP only.
+
+### Missing precipitation and field order
+
+In all 21 Gen1 builds, XML `RR1H` and station column **12** feed hourly precipitation in mm. The CSV column number counts the date as column 1. In **17.3.12.11** the XML name load is at `0x74D8CC` and the CSV case is at `0x74BF6C`. Both paths use field 9. Keep an actual dry reading distinct from an absent observation until serialization.
+
+| Provider reading | XML simulator output | Gen1 numeric XML reader | Station column 12 |
+| --- | --- | --- | --- |
+| Missing | Omit `RR1H` | 0 | `0` placeholder |
+| Measured zero | `<RR1H>0</RR1H>` | 0 | `0` |
+| 3 mm | `<RR1H>3</RR1H>` | 3 | `3` |
+
+The offline ARM tests called each firmware’s `CSerialXml.XmlItem` with the numeric type used for rain, a destination initialized to 999999999 and an in-memory parent containing zero or one matching child. Allocation and copying of the supplied text were modeled. The absent tag overwrote the initial value with zero. Omitting it cannot reliably signal unknown rain to this reader. The `CLxStringU.Tokenize` test passed `;72;X` with cursor 0 and delimiter `;`. The cursor advanced to 4, skipping the initial separator and consuming `72`. An empty middle column can therefore put precipitation probability in the rain slot. Use a numeric placeholder for every missing numeric CSV value. These tests cover individual routines. They do not establish GUI behavior or end-to-end acceptance.
+
+### Complete offline examples and simulator
+
+The [XML response](Code/tests/fixtures/weather/xml.http) and [station response](Code/tests/fixtures/weather/station.http) are **synthetic**. Each includes a complete HTTP/1.0 response with CRLF headers, a blank line, UTF-8 body with LF lines, byte-counted `Content-Length` and 181 hourly records. The station body consists of sibling sections and semicolon-delimited text. Parse it separately from the single-root XML format. Both use the same [synthetic input](Code/tests/fixtures/weather/synthetic.json). The simulator uses the final UTC date for `valid_until` solely as a test value.
+
+Reference readings start on **25 October 2026 at 00:00 UTC**. The first hour is 12 °C with 5 m/s wind (18 km/h), direction 270° and precipitation probability 72%. XML transmits direction 90° because the Gen1 XML reader adds 180° modulo 360. The station row uses 270° directly. Rain is missing, then zero, then 1.5 mm. The last timestamp is **1 November 2026 at 12:00 UTC**. These fixed dates are for byte comparisons. A live client can discard stale dates.
+
+Run [LoxoneWeather.py](Code/LoxoneWeather.py) with Python 3.9 or later from the repository root. Start the server in one terminal and run the two requests in another.
+
+```bash
+python3 -B Code/LoxoneWeather.py --file Code/tests/fixtures/weather/synthetic.json
+```
+
+```bash
+curl 'http://127.0.0.1:6066/forecast/?coord=13.41,52.52&asl=38&format=0'
+curl 'http://127.0.0.1:6066/forecast/?coord=13.41,52.52&asl=38&format=1'
+python3 -B -m unittest discover -s Code/tests
+```
+
+The server defaults to loopback. `--file` reads Open-Meteo JSON and replaces the old Dark Sky cache format. `--live` sends coordinates and optional elevation to [Open-Meteo](https://open-meteo.com/en/docs) on each request. The script does not forward the account parameter. Attribute live data to Open-Meteo and identify conversions when redistributing. The [free API terms](https://open-meteo.com/en/terms) restrict use to noncommercial applications and specify CC BY 4.0 for data. Check provider limits before deployment.
+
+The adapter requests 181 hourly UTC timestamps with metric units. It keeps gaps, drops hours without temperature, and never repeats daily values to fill a forecast. UTC avoids ambiguous local hours at daylight-saving transitions. XML uses m/s and omits unavailable optional tags. Station wind and gusts use km/h. The adapter uses total precipitation, mean sea-level pressure, cloud layers, shortwave radiation in W/m² and approximate WMO-to-pictogram mapping. It estimates snow fraction from snowfall in cm divided by 0.7 times total precipitation in mm, bounded to 0…1. Missing CSV readings become zero, including any unknown icon. No additional radiation or warning fields are invented. The simulator returns the 19-column station example for both `format=1` and `format=2`. This fallback does not reproduce the extra field or weather warnings.
+
+The [community service](https://github.com/jimmycleuren/loxone-weather-service/tree/e18e95ffae7a545d30304a239ffee13da5a7dbfa) is a useful independent CSV implementation. At that revision the [OpenWeatherMap adapter](https://github.com/jimmycleuren/loxone-weather-service/blob/e18e95ffae7a545d30304a239ffee13da5a7dbfa/src/WeatherProvider/OpenWeatherMap.php) combines current, hourly and daily records and defaults missing rain to zero. [Weatherbit](https://github.com/jimmycleuren/loxone-weather-service/blob/e18e95ffae7a545d30304a239ffee13da5a7dbfa/src/WeatherProvider/Weatherbit.php) uses current and daily records. Neither guarantees 181 distinct hourly readings. Both require provider keys. Its [package metadata](https://github.com/jimmycleuren/loxone-weather-service/blob/e18e95ffae7a545d30304a239ffee13da5a7dbfa/composer.json) declares proprietary licensing. This implementation was written independently. One live Open-Meteo query at the example coordinates returned all 181 hours. [Offline tests](Code/tests/test_weather.py) check both output formats and local HTTP handling.
+
+### Evidence still needed for a genuine response
+
+For [#37](https://github.com/sarnau/Inside-The-Loxone-Miniserver/issues/37), the archive contains shortened examples only. All sampled Gen1 station handlers conditionally pass the response buffer to `CFileWriter.Add` as `meteoblue.xml`. In **17.3.12.11** a state value of 9 selects this path (`0x74B51C…0x74B544`, call `0x74B5DC`). The setting that controls it is unconfirmed. An existing authorized copy in the directory listed above could supply the body, even though its extension says XML. It cannot establish the HTTP headers. A shareable capture still needs generation, firmware, request format, original transport framing and matching time-stamped readings from the device. Sanitize identity and location, preserve encoding, line endings, timestamps and units, and recalculate affected byte counts.
+
+### Historical service examples
 
 If there is no paid subscription, the response will be this:
 
@@ -341,11 +394,7 @@ If there is no paid subscription, the response will be this:
     <?xml version="1.0"?>
     <ServiceExceptionReport><ServiceException>authentication exception: user is not active</ServiceException></ServiceExceptionReport>
 
-From Loxone Config Version 16, Loxone switched over from HTTP to HTTPS for all Miniserver Generation 2. All Miniservers Generation 1 currently still use HTTP. When requesting weather data via HTTPS, the Miniserver verifies the correspnding HTTPS certificate. That is why all existing scripts which simulates the weather service, does not work anymore.
-
-Here is a shortened example for the XML/CSV format. I've only shown the first 2 and last 2 entries. Overall it is 181 entries large. As you can see it has a header, describing the individual columns in the CSV block below. It also has a `valid_until` entry, which contains the subscription expiry date. The Miniserver will start warning, once you hit that date. `Kollerschlag` is a bug, it seems to not know the city, so it falls back to `Kollerschlag`. Longitude and latitude are correct, as well as the elevation. Sunrise/Sunset are also provided, but the Miniserver does it's own calculation locally.
-
-The report has to be hourly and lasts about 7 days into the future. The Miniserver ignores a lot of the data, especially the cloud coverage at different altitudes does not seem to be used.
+The following historical station response is abbreviated. The original report described 181 entries. `valid_until` indicates subscription expiry.
 
     <mb_metadata>
     id;name;longitude;latitude;height (m.asl.);country;timezone;utc-timedifference;sunrise;sunset;
@@ -393,9 +442,9 @@ The keys for one `metdata` entry are as follows
 |        TD | Dewpoint in C |
 |        FF | Wind Speed in m/s |
 |        DD | Wind Direction |
-|      RR1H | Percipitation in mm |
+|      RR1H | Hourly precipitation in mm |
 |       PP0 | Pressure in hPa |
-|        RH | Relative Huminity in % |
+|        RH | Relative humidity in % |
 |        HI | Feel Temperature in C |
 |        WW | Weathertype (picto-code) |
 |       FFX | Gusts in m/s |
