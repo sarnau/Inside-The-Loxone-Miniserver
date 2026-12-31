@@ -25,6 +25,59 @@ Both fragmented paths resolve through the ELF relocation for `LargeUpdateDevice_
 | 17.3.11.23 | 17.3.11.18 | `0x214c0 0x21d64` | `0x22cbc` |
 | 17.4.12.17 | 17.3.12.2 | `0x1ff50 0x2079c` | `0x21548` |
 
+### Staging and execution
+
+The [per-package traces](../../csv/TreeEEStageDisplay.csv) cover 16 packages and 15 distinct Tree modules from **17.1.6.18** through **17.3.12.2**. The Tree module and display OS have separate versions. Offsets in this section include the module's 68-byte prefix. OS offsets start at the expanded OS image.
+
+**Stage (`0D`)** applies to one verified image. The request is the 12-byte EE header with the active version and current image index. The receiver requires an in-range index, an image requested for transfer (decision 3) and successful image verification. A successful stage sets the staged flag, increments the completed-image count once and sends `0E` with status 1. Repeating the same stage while that image is still current returns success without repeating the work. An already-current image (decision 4) advances during image information and needs no stage request.
+
+**Execute (`0F`)** applies to the package. It requires a nonzero image count, the active version, the final zero-based image index and a completed count equal to the offered count. An accepted request runs `UpdateHandler_OnReceiveExecUpdate`, calls `LxDrvDeviceBranding_SetFwVersion(0, target)` and checks `LxDrvDeviceBranding_ReadFwVersion()` against the target. Only then does it send `10` with status 1 and call `UpdateHandler_Reboot`. This releases the image buffer if present and hands off to the OS `DoReboot` function. The acknowledgement precedes the reboot.
+
+| Tree module | Unverified `0D` or wrong stage version | Premature `0F` or wrong final index |
+| --- | --- | --- |
+| **17.1.6.18, 17.1.7.19, 17.1.7.27, 17.1.8.3** | `0E` status 2 | `10` status 2 |
+| **17.2.8.10–17.3.12.2** | Silent | Silent |
+
+In both groups, failure **inside** an invoked stage or execute handler returns status 2. A failed version write or mismatching readback also returns `10` status 2 without requesting reboot. The table describes matched products and hardware revisions. It does not assign a reply to every malformed packet.
+
+#### Which files change at each step
+
+The behavior below was reproduced in every sampled module. In **17.3.11.18**, stage starts at `0x181D4`, execute at `0x184C8` and reboot at `0x18C0C`.
+
+| Image | Stage `0D` | Execute `0F` |
+| --- | --- | --- |
+| Ordinary resource, tested with `/styles.json` | Rename `path.new` to `path` and record status 3 | Skip the completed entry |
+| `/TouchPureDisplayTree.mo` and `/TouchPureDisplayApp.mo` | Leave the verified `.new` file in place and record status 2 | Rename to the final path and record status 3 |
+| `/TouchPureDisplayOS.bin` | Record status 2. OS flash write and readback belong to image verification | Advance to status 3 without renaming a file |
+| `/TouchPureDisplayWifi.bin` | Call `StageEspUpdate` before recording status 2 | Call `ExecEspUpdate`, then rename the Wi-Fi `.new` file and record status 3 |
+
+The filename test matters. In **17.3.11.18** the deferred module list also includes `/TouchPureDisplayAir.mo`. It is not a general test for the `.mo` extension.
+
+#### Persistent progress in /OtauStatus.bin
+
+The file contains 68-byte records. The stage helper builds one record, while execute reads the list, skips status 3, requires status 2 for remaining work and writes the updated list after each completed entry. Status 1 in an entry fails the tested execution path. The OS recovery path treats 1 as pending. These are file states, separate from the EE reply status.
+
+| Offset | Bytes | Content |
+| ---: | ---: | --- |
+| 0, 1 | 1 each | Image index and compression flag |
+| 2–3 | 2 | Zero in the staged record |
+| 4 | 4 | Individual image version |
+| 8, 12 | 4 each | Expanded byte count and CRC |
+| 16, 20 | 4 each | Stored byte count and CRC |
+| 24–63 | 40 | Image path |
+| 64 | 1 | Status |
+| 65–67 | 3 | Zero in the staged record |
+
+**Failure ordering matters.** A resource rename can succeed before the status write fails. For Wi-Fi, the ESP execution call can succeed before the rename fails. An execution failure therefore does not establish that every prior change was undone. In **17.3.11.18** the entry helper is at `0x15894` and the file writer at `0x1579C`. Detailed stage and execution error messages first appear in the sampled **17.3.11.11** Tree module.
+
+#### OS handoff and recovery
+
+- **OS 17.1.6.26–17.4.12.14** uses a separate 1024-byte transfer to the ESP from `/TouchPureDisplayWifi.bin.new`. `StageEspUpdate` starts the transfer, sends blocks, checks the byte count and ends the transfer. `ExecEspUpdate` separately requests activation. These blocks are internal to the display. Tree still carries at most 64 data bytes per `07`.
+- **OS 17.1.7.19** adds retry loops with 500 ms waits to the sampled ESP stage and execute paths. **OS 17.1.8.4** adds explicit fallback paths for toggling ESP `CHIP_PU` and requesting a PMIC reset if the system remains running. The CSV's `PowerFallback` marks this code. The last sampled package **17.4.12.17** combines Tree module **17.3.12.2** with OS **17.4.12.14**.
+- Recovery diagnostics are present throughout the OS sample. In **OS 17.3.11.23**, the branch at `0x5FE90` checks the OS record. Status 2 enters staged completion. Status 1 requires the expected version to match the running OS. A pending mismatch, missing OS entry or other status returns to normal boot. Successful recovery can request another reboot. This is a separate startup path from receipt of `0F`.
+
+The offline checks ran 30 handler cases and 12 receiver cases per package. They modeled file operations, status persistence, ESP calls, version storage and the reboot handoff. The OS paths were traced statically. The tests did not power-cycle a display or establish persistence after power loss.
+
 ## Firmware 17.3.11.18
 
 Config 17.3.12.11 record 193 bundles this module as `TouchPureDisplayTree.mo` in package 17.3.11.23. Addresses below are ELF symbol values. The extracted member has a 68-byte prefix.

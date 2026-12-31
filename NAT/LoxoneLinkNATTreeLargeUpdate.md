@@ -102,6 +102,12 @@ Flag 0 denotes uncompressed data and 1 denotes LZ4 in the examined packages. Dis
 6. **Verify and stage each required image.** Send `0B` and expect `0C` success before `0D`. Wait for `0E`. Then continue with the next image. In **17.3.12.11**, `SendUpdateImage` calls `VerifyImageCrc` at `0x4BF68C` and `StageImage` at `0x4BF6B0`.
 7. **Execute.** `TriggerUpdate` invokes the separate execution path. The device can return `10` before restarting. Gen1 `ExecDeviceUpdate` also polls the reported version against the target. An acknowledgement alone does not establish that the new firmware booted.
 
+### Device-specific staging and execution
+
+The [Touch Pure Display Tree](TreeDevices/LoxoneLinkNATTreeTouchPureDisplay.md#staging-and-execution) records progress for each file. Its **17.2.8.10** module is the first sampled build to silently ignore an unverified stage or premature execute. Earlier modules return status 2 in these tests. [Wallbox V2](TreeDevices/LoxoneLinkNATTreeWallboxV2.md#staging-and-execution) returns status 2 in all six builds and adds a deferred application write in **17.3.12.3**.
+
+Both devices acknowledge a duplicate stage without incrementing the completed count again. On execution they write and read back the offered version before sending the success response and requesting reboot. A later version report is needed to confirm activation.
+
 ### Replies and repairs
 
 The normal 16-byte response (`02`, `04`, `06`, `0C`, `0E`, `10`) carries status at +12 and three zero bytes. Status 1 denotes success and 2 rejection. Image information uses the additional values 3 and 4 above. A zero in the server's pending state means no response yet.

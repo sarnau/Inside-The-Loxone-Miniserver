@@ -15,6 +15,52 @@ The startup copy and initializer installed a nonzero callback in each image. The
 | 17.3.11.23 | `0x24000384` | `0x4a9c8` | `0x52dc4` |
 | 17.3.12.3 | `0x24000384` | `0x4ae68` | `0x5324c` |
 
+### Staging and execution
+
+The [per-firmware traces](../../csv/TreeEEStageWallbox.csv) cover all six Wallbox V2 images. Offsets are relative to the extracted `WallboxTree_V2.upd`. The first two images use base `0x08040000` and the remaining four use `0x08020000`.
+
+| Firmware | Stage callback | Execute callback | Reboot callback |
+| --- | --- | --- | --- |
+| **17.1.9.2** | `0x1A768` | `0x1A7BC` | `0x1A7D2` |
+| **17.3.9.14** | `0x1CCDC` | `0x1CD5C` | `0x1CD74` |
+| **17.3.9.30** | `0x1C0A0` | `0x1C120` | `0x1C138` |
+| **17.3.11.6** | `0x1E270` | `0x1E2F0` | `0x1E308` |
+| **17.3.11.23** | `0x1F57C` | `0x1F5FC` | `0x1F614` |
+| **17.3.12.3** | `0x1F9F0` | `0x1FA70` | `0x1FA90` |
+
+#### Stage one verified image
+
+Operation `0D` carries only the 12-byte EE header. The receiver checks the active version, image count, current image index and verified flag. It stages an image requested for transfer (decision 3). An already-current image (decision 4) is counted earlier. Sending `0D` with decision 4 in the modeled state produced no reply.
+
+The stage callback requires an active image handler and calls its fourth function pointer, at table offset `+0x0C`. The three image kinds have different handling.
+
+| Kind | Package member | Work at stage |
+| --- | --- | --- |
+| 1 | `WallboxTree_V2.upd` | The application stage function returns success. The transfer path has already handled image data. |
+| 2 | `QCA7006AQ_FW_*.nvm` | Invoke the QCA finalization routine for the selected firmware image |
+| 3 | `QCA7006AQ_PIB_*.pib` | Invoke the same finalization routine with the PIB context |
+
+In **17.3.12.3** the three tables start at `0x5BC14`, `0x5BC24` and `0x5BC34`. The application stage is `0x1F458`. Both QCA entries call `0x1F59E`, which delegates to `0x1478C`. The packages through **17.3.11.23** carry QCA v3.4 filenames. **17.3.12.3** carries v3.6 filenames.
+
+On success, the device clears the active handler, marks the image staged, increments the completed count once and sends `0E` status 1. A repeat for the same staged image returns success without calling the handler again. A missing handler, failed finalization, wrong stage version or missing verification returns `0E` status 2. The failed stage does not increment the count.
+
+#### Execute the offered set
+
+Operation `0F` requires a 12-byte header, a nonempty offer, a matching version, image index `count − 1` and a completed count equal to the offer count. All six builds rejected a premature execute and an incorrect final index with `10` status 2.
+
+- **17.1.9.2–17.3.11.23** use an application execute callback that accepts a non-null context. The common receiver then writes and reads back the target firmware version.
+- **17.3.12.3** adds a deferred 32-byte application write. The receive path at `0x1F312` retains the leading bytes of the matching application block in RAM, filling unused bytes with `FF`. The read path at `0x1F3DC` accounts for the retained bytes. Execution at `0x1FA70` calls `0x1F47C`. If a block is pending, it compares the stored bytes with the retained bytes, skips an identical write and otherwise programs and compares again. A failed write or unequal readback returns `10` status 2 before the version is written. With no pending block it proceeds directly to the version step. The trace establishes the ordering. It does not establish the manufacturer's reason for deferring that block.
+
+In **17.3.12.3**, `0x504F0` writes the target version and `0x50510` reads it back. In every build a failed version write or mismatched readback returned `10` status 2. Success produced `10` status 1 **before** entering the reboot callback. For the [prerequisite offer](../LoxoneLinkNATTreeLargeUpdate.md#wallbox-prerequisite-stage), the count is one and the target is **17.3.12.1**. Execution can therefore follow image zero. The full **17.3.12.3** offer ends at image two.
+
+#### Reboot handoff
+
+All six callbacks notify the charging subsystem and poll a busy flag in steps of 10 up to a counter value of 4000 before calling `0xBFC`. The wait can end early. **17.1.9.2–17.3.11.6** also issue a conditional call with arguments `0x4212, 1` when charging. That separate call is absent from this callback in **17.3.11.23** and **17.3.12.3**. Its precise external effect remains unconfirmed.
+
+In **17.3.12.3**, the notification at `0x11B80` includes ISO 15118 and IEC 61851 stop-request paths. The common reboot code at `0xBFC` invokes a configured pre-reset callback and can wait again before the processor reset request at `0x770`. The 4000 counter alone does not give the time until a device reports its new version.
+
+Offline receiver tests covered 14 cases per build and four additional deferred-write cases in **17.3.12.3**. The application stage ran directly. QCA finalization, flash programming, version storage, outgoing replies and reboot were modeled or intercepted. No physical charging session, flash persistence or post-reset activation was tested.
+
 ## Firmware 17.3.12.3
 
 Config 17.3.12.11 record 168 contains a separate application. Its callback table is at `0x57AF8`. The receive callback at `0xF516` delegates to `0x1E5F8`, which selects digital event `0x80`, analog event `0x82` and event `0xD0` among others. Like [WallboxTree](LoxoneLinkNATTreeWallbox.md) it tests the analog index against zero.
