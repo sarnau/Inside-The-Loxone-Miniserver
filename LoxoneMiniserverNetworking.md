@@ -688,6 +688,19 @@ Every sampled `CheckForUpdates` references `Miniserversoftware`, `Version`, `cer
 
 All 14 Config executables contain both `updatecheck.xml` and `updatecheck_config.xml`. **17.1.6.30 through 17.3.12.11** contain the complete `https://update.loxone.com/updatecheck.xml` string. **17.3.12.11** also contains `http://update.loxone.com/updatecheck_config.xml`. These desktop strings do not change the Gen1 port above. See [Config package selection and SD card preparation](LoxoneSDCardFormat.md) for the next steps.
 
+### Wall Display and Gen2 update channels
+
+The archived `updatecheck.xml` snapshot lists Wall Display and the Gen2 Miniserver under different `type` values. The versions below are the package versions in that snapshot. The Config changelog groups changes by Config release, which can have a different build number.
+
+| Product type | Channel | Package version | Catalog host and path prefix |
+| --- | --- | --- | --- |
+| `WallDisplay` | Release | 17.3.11.24 | `mediaupdate.loxonecloud.com/wd/v0/release/` |
+| `WallDisplay` | Test | 17.3.12.17 | `mediaupdate.loxonecloud.com/wd/v1/release/` |
+| `ms2` | LatestRelease and Beta | 17.3.12.11 | `updatefiles.loxone.com/bin/` |
+| `ms2` | Test | 17.4.12.22 | `updatefiles.loxone.com/bin/` |
+
+[Loxone’s changelog](https://www.loxone.com/enen/support/changelog-config/) groups the **17.3.11.23** update and certificate changes under Wall Display. The catalog does not say which display build first implemented them. See [RK Flasher distribution and the scope of the hardening](LoxoneSDCardFormat.md#scope-of-the-1731123-update-hardening) for the comparison with Gen2 server packages.
+
 ### Historical catalog excerpt
 
 The following example abbreviates certificate and signature data with placeholders. It illustrates the XML structure and is unsuitable as parser input.

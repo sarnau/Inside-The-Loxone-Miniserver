@@ -114,9 +114,15 @@ The flasher was the **only removed path** in the first comparison. **17.3.12.11*
 
 The named containers begin with `0xFEEDBEEF` at offset zero and identify their contents at `+0x28`. RK Flasher **1.51** has its marker at `+0x20`. A marker search alone would misclassify these files. Neither newer package yielded the RK banners, the known marker/build pair or the flasher filename prefix in expanded record contents, including the expanded server image.
 
-**Other delivery paths.** The archived [firmware catalog](#gen2-firmware-downloads-and-root-image-selection) points both LatestRelease and Beta to the same **17.3.12.11** Gen2 file and Test to **17.4.12.22**. Neither catalog snapshot identifies a separate RK bootloader download. [Loxone's Config changelog](https://www.loxone.com/enen/support/changelog-config/) mentions update hardening in **17.3.11.23** and new Wallbox firmware in **17.3.12.11**. It gives no causal link between the hardening and this omission.
+**Other delivery paths.** The archived [firmware catalog](#gen2-firmware-downloads-and-root-image-selection) points both LatestRelease and Beta to the same **17.3.12.11** Gen2 file and Test to **17.4.12.22**. Neither catalog snapshot identifies a separate RK bootloader download.
 
-The evidence establishes a change in package contents. It does not establish why Loxone stopped bundling this file, whether installed boards still accept it, or whether the unresolved server image contains a different updater. The absence of the file cannot establish the installed RK Boot version.
+##### Scope of the 17.3.11.23 update hardening
+
+**The 17.3.11.23 release note concerns Wall Display. It provides no evidence that Gen2 replaced RK Flasher 1.51.** In [Loxone’s Config changelog](https://www.loxone.com/enen/support/changelog-config/), the entry appears under **Devices → Wall Display**. It covers the display’s firmware update process, offline package upload and verification of the Miniserver certificate. The same group describes cleanup of offline packages and screenshots. The Miniserver is the certificate subject in this check. The note does not describe a change to the Miniserver’s own bootloader.
+
+The separate **Security** section mentions file transfers between Config and the Miniserver. Neither entry specifies a new Gen2 package format, a replacement flash writer or a change to PreBoot. The [archived update catalog](LoxoneMiniserverNetworking.md#wall-display-and-gen2-update-channels) lists separate products and package locations.
+
+The archive has no **17.3.11.23** Gen2 server package to place the omission at that release. The evidence dates the change only to the interval after **17.1.7.27** and through **17.3.12.11**, with the omission continuing in **17.4.12.22**. The reason remains unknown. The package comparison cannot establish whether installed boards still accept the old flasher or whether the unresolved server image contains another updater.
 
 #### Board flash and PreBoot 1.31
 
