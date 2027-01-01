@@ -112,6 +112,41 @@ With an empty receiver state, replaying `0D` or `0F` gave status 2 in **Tree 17.
 
 The CSV records 19 startup cases, seven image checks and two empty-state requests per package. Startup columns list calls in order. `C` checks CRC, `R` renames, `Q` queries the ESP, `S` stages it, `E` executes it, digits identify record write attempts (OS is 0), and `B` requests reboot. Blank means none of those calls. `mixed` uses a bad file followed by a good one. `Offer_` columns start with the decision, followed by `C` for CRC, `W` for opening for overwrite or `U` for a status update. The offline runs used synthetic records and modeled file, CRC and ESP services. They start at the OS status test or Tree handler. They cannot establish which OS boots after an interrupted flash write or guarantee power-loss durability.
 
+### Bootloader evidence and OS slot selection
+
+**The updater preserves a valid alternative when one exists. Which copy the bootloader starts remains unknown.** The [16 package traces](../../csv/TreeEEBootDisplay.csv) cover Tree **17.1.6.18–17.3.12.2** and OS offers **17.1.6.26–17.4.12.14**. The reset entry in the CSV belongs to the expanded OS. Execution of its startup recovery code already assumes that an earlier stage has loaded an OS.
+
+#### How the Tree receiver chooses a destination
+
+The Tree module reads 448 bytes at offset `+0x40` in each of two 2 MiB flash slots. Slot 1 starts at `0x020000` and slot 2 at `0x220000`. Relative to the image start, `+0x40` contains `0xFEEDBEEF`, `+0x44` the version and `+0x4C` the byte count. The slot check tests the magic, accepts lengths from 4096 through 2097152 inclusive, reads the image and checks its signature. A readable version word alone does not establish validity.
+
+The following decisions were the same in all sampled Tree modules. They occur during image information, before the OS write and before `0D` or `0F`.
+
+| Slot checks and offer | Result |
+| --- | --- |
+| Either valid slot matches both offered version and expanded byte count | Decision 4. Reuse the image without erasing either slot |
+| Neither valid | Decision 3. Erase in slot 1 |
+| Only one valid, no match | Decision 3. Erase in the other slot |
+| Both valid, no match | Decision 3. Erase in the lower-version slot, choosing slot 2 on a tie |
+
+The erase length is the offered expanded size rounded up to 4096 bytes. An interrupted write can therefore leave the other valid image available. At the next offer a failed validity check makes the incomplete copy a replacement candidate. A fully written, valid copy can be reused even if power failed before execution. Reuse says nothing about which copy is running. A matching version with a different length fails the reuse test.
+
+The OS also contains a separate file updater for `/TouchPureDisplayOS.bin`. In **OS 17.3.11.23**, the call at `0x61BE8` enters `0x63080`, checks both slots at `0x626B4` and selects a destination after `0x631B4`. It skips the write if a valid slot has an equal or newer version. The Tree image check in **17.3.11.18** at `0x15D44` uses the exact version and length comparison above. Neither destination choice establishes a boot preference.
+
+**Package 17.3.11.5 is an exception to version agreement.** Its OS offer says **17.3.11.5**, while `+0x44` in the expanded 1,027,008-byte image says **17.3.11.4**. All other sampled OS offers agree with their headers. In this image `0x609CC` loads the running header address and `0x60DEC–0x60E14` compares its version with the pending record. If the record still says **17.3.11.5**, that comparison takes the normal-boot path. The status-2 path has no such equality test. This mismatch alone does not demonstrate rollback.
+
+#### Is a bootloader supplied?
+
+| Tree module | Evidence in the OS verification handler |
+| --- | --- |
+| **17.1.6.18** | No corresponding embedded-loader branch or `/BootloaderVersion.bin` writer found in the Tree handler. OS **17.1.6.26** already has a separate bootloader writer |
+| **17.1.7.19–17.3.11.18** | A nonzero OS word at `+0x60` identifies an optional payload offset. The handler checks for `RKSS` there. The successful loader path writes the OS header version from `+0x44` to `/BootloaderVersion.bin` |
+| **17.3.12.2** in package **17.4.12.17** | Additional offset and size checks include 4096-byte alignment, at least 4096 payload bytes and a rounded erase length at most `0x1C000` |
+
+In every expanded OS the word at `+0x60` is zero and the declared size equals the full image length. The `RKSS` string in the OS is a comparison literal. No package has a separate bootloader member or trailing payload. The version file records the update path's version value and cannot independently identify the factory loader. No matching standalone loader was identified in the archived updates.
+
+The CSV records 15 offline cases per package using the Tree image check with modeled flash, status writes and slot validity results. `Vx_y` gives slot 1 and 2 test values. Zero means invalid, 11 matches the offer, and 12 represents version 11 with a different size. Other numbers are valid synthetic versions. The first digit of each result is the image decision, `A` or `B` indicates an erase request in slot 1 or 2, and `U` indicates a status update. The cases test selection after validation. They do not execute the bootloader. Reset-time validation, tie-breaking, retry limits, automatic fallback after a failed start and behavior with two invalid copies remain unconfirmed.
+
 ## Firmware 17.3.11.18
 
 Config 17.3.12.11 record 193 bundles this module as `TouchPureDisplayTree.mo` in package 17.3.11.23. Addresses below are ELF symbol values. The extracted member has a 68-byte prefix.

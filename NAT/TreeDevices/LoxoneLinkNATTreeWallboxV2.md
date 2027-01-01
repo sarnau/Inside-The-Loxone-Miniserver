@@ -85,6 +85,35 @@ For example, the **17.3.12.3** application header already says **17.3.12.3** whi
 
 The CSV gives image-relative code offsets and absolute RAM addresses. Startup ranges and version decisions were traced statically. The empty-state replies were emulated. These application images do not establish bootloader selection, rollback, QCA persistence or the outcome of a power cut during erase or programming. No hardware power cuts were performed.
 
+### Bootloader evidence and application selection
+
+**All six packages contain an application linked below its staging address.** The [image and checksum traces](../../csv/TreeEEBootWallbox.csv) cover **17.1.9.2–17.3.12.3**. The other two members are QCA firmware and PIB data. Only **17.3.12.3** has the 16-byte `UPDX` trailer. None supplies the controller's initial flash region or an identified standalone controller bootloader.
+
+| Application | Linked base | Reset vector | Staging base | Maximum application bytes |
+| --- | --- | --- | --- | ---: |
+| **17.1.9.2, 17.3.9.14** | `0x08040000` | `0x0804060F` | `0x08100000` | 786432 |
+| **17.3.9.30, 17.3.11.6, 17.3.11.23, 17.3.12.3** | `0x08020000` | `0x0802060F` | `0x08100000` | 917504 |
+
+In each image the reset vector points to Thumb code at application offset `+0x60E`. It sets the stack, calls `+0x630`, writes the linked base to the vector table register `VTOR` at `+0x61A` and branches to `+0x340` for startup. The destination used by the EE image handler is always `0x08100000`. The observed size limit equals the gap between the linked base and staging base. These addresses establish the application's expected execution mapping. They do not distinguish copying from remapping during boot.
+
+The application reads a separate metadata block starting at `0x08000200`, outside every supplied application. In **17.3.12.3** the reader at `+0x4C250` copies the word at `0x08000204` into the RAM structure at `+8`. The deferred-write helper also reads that word directly. The application file's own byte offset `+0x204` belongs to its vector table and cannot supply that value.
+
+#### What can be validated offline
+
+The application carries a second integrity check inside the EE image. All six stored CRCs match the STM32 word-oriented CRC calculated over the bytes from `+0x308` through the declared end of the application, excluding the QCA members and any trailer. The per-version CSV records both values.
+
+| Application offset | Little-endian word |
+| --- | --- |
+| `+0x300` | `0xFEEDBEEF` |
+| `+0x304` | Stored CRC, outside the checked range |
+| `+0x308` | Total application size in 32-bit words, including the vector table and header |
+| `+0x30C` | Application version |
+| `+0x310` | Product `0x8023` |
+
+For **17.3.12.3**, `0x196E6` words give 416,664 bytes and the CRC is `0x4FD5C05B`. The deferred 32-byte write includes all five words. With the expected base, power loss before that write can leave the staged copy without its complete header even when the receiver has verified the data using RAM. In **17.1.9.2–17.3.11.23** the header travels with the application data, so its presence alone cannot confirm that the remaining bytes arrived.
+
+A cut during staging and a cut during activation are different cases. The traced application writes to staging, leaving the linked application region outside that transfer. After reset the available code resumes at the application entry only if the earlier boot stage hands off successfully. The archive does not establish whether that stage checks the CRC, how it chooses between copies, whether it can resume an interrupted installation, or whether failed starts cause rollback. The package version at key `0x4210` and the prerequisite offer do not establish a boot-success flag or retry counter.
+
 ## Firmware 17.3.12.3
 
 Config 17.3.12.11 record 168 contains a separate application. Its callback table is at `0x57AF8`. The receive callback at `0xF516` delegates to `0x1E5F8`, which selects digital event `0x80`, analog event `0x82` and event `0xD0` among others. Like [WallboxTree](LoxoneLinkNATTreeWallbox.md) it tests the analog index against zero.
