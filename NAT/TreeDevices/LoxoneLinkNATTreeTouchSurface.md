@@ -18,9 +18,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The second image retains revision 2. It also reads bytes 12 and 16 (0xBFF2, 0xBE48). Digital reports use `0x80` at 0xBA80, 0xBAF2 and 0xBCC6. Miniserver 17.3.12.11 sets the activation requirement in configuration byte 16.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 22 | 10.0.7.25, 10.3.11.14, 10.5.3.24, 10.5.4.20, 11.3.1.19, 12.4.2.24, 17.1.4.9 |
+### Receive audit
+
+Both **17.4.12.14** and **17.4.12.16** retain revision 2, 22 bytes and an ordinary `0x80` value path. The latter reads the value word at `0xBD74`. The receive scan does not determine the material from calibration values or associate a new material with either version.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.14, 10.5.3.24, 10.5.4.20, 11.3.1.19, 12.4.2.24, 17.1.4.9, 17.4.12.14, 17.4.12.16 | 2/22 | 80 | — | — | — |
 
 ## Miniserver evidence
 

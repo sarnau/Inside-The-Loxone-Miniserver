@@ -10,10 +10,18 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 12.4.4.19 through 15.0.4.17 use 21 bytes. Revision 3 makes room for two further bytes at 17–18 in 16.1.8.28. Their meaning is unresolved. The `0x81` send paths include indices 0 and 1 with flags `0x15` (0x10B2, 0x10C4) and index 3 (0x1010). Do not apply the Room Comfort Sensor channel numbering here.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 21 | 12.4.4.19, 13.1.10.27, 15.0.4.17 |
-| 3 | 23 | 16.1.8.28, 16.3.3.2 |
+### Receive audit
+
+**13.1.10.27** adds the observed ordinary `0x81` and second-path `0xFD` cases. **15.0.4.17** adds `0x17` on both paths. **17.4.12.14** still has no direct read of revision 3 bytes 17–18 in this scan. Rotation remains unverified on this variant.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 12.4.4.19 | 2/21 | 80 | — | — | — |
+| 13.1.10.27 | 2/21 | 80–81 | FD | — | — |
+| 15.0.4.17 | 2/21 | 17, 80–81 | 17, FD | — | — |
+| 16.1.8.28, 16.3.3.2, 17.4.12.14 | 3/23 | 17, 80–81 | 17, FD | — | — |
 
 ## Miniserver evidence
 

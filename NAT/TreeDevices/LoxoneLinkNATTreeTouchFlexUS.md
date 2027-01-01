@@ -12,9 +12,15 @@ Wire command → receive event via the translator at `0xE29C`. `0x80 → 0x80`, 
 
 The receiver tests `0x80` and `0x82`. Tags `0x40` and `0x41` store halfwords and `0x42–0x46` store bytes. Compared with [Touch Flex](LoxoneLinkNATTreeTouchFlex.md), the table at 0x1128 has one more entry. `0x47` stores 0 when its low byte equals 1 and 1 otherwise (0x118E).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 17.1.8.20 |
+### Receive audit
+
+In the only sample, **17.1.8.20**, event `0x80` reads a word at body offset 3 and `0x82` starts by checking byte 0. The extra `0x47` tag distinguishes this switch from Touch Flex. The archive cannot date its introduction or establish complete parity with that product.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.1.8.20 | 80, 82 | 40–47 |
 
 Only one firmware version was found for this ID. Its introduction date is unknown.
 

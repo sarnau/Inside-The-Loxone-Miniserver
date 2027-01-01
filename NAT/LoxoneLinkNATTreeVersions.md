@@ -1,5 +1,7 @@
 # Tree firmware comparison by device
 
+[Receive audit through 17.4.12.22](LoxoneLinkNATTreeConfiguration.md#receive-audit) · [Per-image commands and tags](../csv/TreeReceiveAudit.csv) · [Display subtypes](../csv/TreeDisplaySubtypes.csv)
+
 [Tree large firmware updates with 0xEE](LoxoneLinkNATTreeLargeUpdate.md) · Gen1 **17.1.6.30–17.3.12.11**, Touch Pure Display Tree and Wallbox V2.
 
 [Tree firmware updates with 0xEF and 0xF3](LoxoneLinkNATTreeFirmwareUpdate.md) · Gen1 **10.2.3.26** selects EF by hardware revision. See the request layouts, F3 replies and repair sequence.

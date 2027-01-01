@@ -26,9 +26,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 All sampled records register revision 1. The initializer at 0x2600 writes 2200, 0 and 0 at offsets 8, 12 and 16. The `0x81` receiver maps mode values above 3 on index 0 to 0 and limits index 1 to 100 (0x2516–0x2544). Reports also use indices 0–3 with flags `0x15` and index 4 (0x140C–0x1478).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 21 | 10.0.7.25, 10.0.9.12, 10.3.11.11, 15.5.3.13 |
+### Receive audit
+
+All sampled images distinguish `0x0C` on the second address path. In **17.4.12.16** it consumes the time word, while ordinary `0x81` reads both index and value. The two configuration words occupy 8–15. The remaining byte 16 needs a verified mapping between stored numbers and groups.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.0.9.12, 10.3.11.11, 15.5.3.13, 17.4.12.16 | 1/21 | 80–81 | 0C | — | — |
 
 ## Miniserver evidence
 

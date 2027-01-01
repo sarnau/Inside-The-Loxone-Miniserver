@@ -12,11 +12,18 @@ Wire command → receive event via the translator at `0x1059C`. `0x80 → 0x80`,
 
 At 0x645C event `0x82` supplies an index and the low 16 bits of the value. Events `0x80` and `0x81` substitute index `0xFF`. Configuration `0x46` stores a word, `0x47` passes the low 16 bits and `0x48` passes the low byte (0x1188–0x11B8).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 17.3.11.10 |
+### Receive audit
 
-Only one firmware version was found for this ID. Its introduction date is unknown.
+**Earlier package identity.** The update filename suffix `3D0CD04465B450EB88DDD16F69E57135.upd` carries **17.1.4.22** under ID `0x8035` in **17.2.8.10** and **17.2.10.21**. In **17.3.9.16** the same suffix carries **17.2.9.14** under `0x8036`. Both images register callbacks at `0x111C` and `0x1144` and select events `80–82` and tags `46–47`. The suffix still maps to `0x8036` in **17.3.11.23** and **17.4.12.22**. This links the early motor image to the Silent Gliss update family. Its exact retail model remains unverified. The [other 0x8035 image](LoxoneLinkNATTreeSpotlightWW.md#receive-audit) belongs to a separate update.
+
+The earlier **17.2.9.14** and **17.2.9.22** samples distinguish `0x46` and `0x47`. The direction field `0x48` appears by **17.2.10.4**. In **17.3.11.25** the event callback still reads a 32-bit word and keeps its low half. The source of the `0x46` value remains open.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.2.9.14, 17.2.9.22 | 80–82 | 46–47 |
+| 17.2.10.4, 17.3.11.10, 17.3.11.25 | 80–82 | 46–48 |
 
 ## Miniserver evidence
 

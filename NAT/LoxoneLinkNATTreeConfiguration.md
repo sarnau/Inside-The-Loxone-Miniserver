@@ -50,13 +50,42 @@ Of 53 standalone Tree images in the later installer, **34 match byte for byte**,
 
 Every product present in both installers retains its configuration format and, for fixed records, its size and revision. The device pages distinguish changed field handling from a different record length. In particular [Touch Flex](TreeDevices/LoxoneLinkNATTreeTouchFlex.md#payload-changes) retains six event cases, while the [Energy Meter](TreeDevices/LoxoneLinkNATTreeEnergyMeter.md) adds an eight-byte event path.
 
+## Receive audit
+
+The [standalone inventory](../csv/TreeDeviceFirmware.csv) covers **317 distinct images** across 48 IDs and 311 ID/version pairs. Of these, 218 use fixed records and 99 use tagged records. The additional 68 images extend the original 249-image survey with earlier updates, intermediate builds and releases through **17.4.12.22**. The installer comparison below and the 63-image descriptor study retain their original samples.
+
+The [receive summary](../csv/TreeReceiveAudit.csv) includes those 317 images and six Wallbox V2 controllers. Use the SHA-256 and source package to distinguish duplicate versions. In particular, [Silent Gliss](TreeDevices/LoxoneLinkNATTreeSilentGliss.md#receive-audit) and [Spotlight WW](TreeDevices/LoxoneLinkNATTreeSpotlightWW.md#receive-audit) share an ID in early packages. The device pages group versions by detected branches. Matching lists can hide changes to field widths, defaults or side effects.
+
+### How to read the evidence
+
+The [path table](../csv/TreeReceivePaths.csv) records 1,082 candidate application paths. The shared transport handles other commands before these calls. Numbers in selector lists are hexadecimal. Byte positions and widths are decimal.
+
+| Path | Input to the application |
+| --- | --- |
+| `Ord`, `Other` | Fixed-record receiver, ordinary message. Byte 0 is the command. The eight data bytes start at +4, with index at +5, flags at +6 and value at +8 in the common layout. |
+| `Frag`, `OtherFrag` | Fixed-record receiver after reassembly. R0 holds the command. Reads are relative to the body in R1. |
+| `Event` | Tagged receiver in callback slot 3. Byte 0 is the internal event and +1 starts its body. Check the translator before assigning a wire opcode. |
+| `Tag` | Configuration callback in slot 6. R0 holds the tag, R1 the test length 4, R2 points to four zero bytes and R3 is clear. |
+
+For fixed records the two adjacent address tests in the receive loop select the application calls. `Ord` and `Frag` use `(identifier[3] & 0xE0) == 0x20`. The other columns cover the alternate arm. The address test alone does not identify a sender.
+
+Each path was run offline in Unicorn with all 256 selector values (276,992 probes). Other inputs, metadata and working RAM start at zero. Direct calls return zero except at the call sites under `FollowedCalls`. Tail branches execute. The limit is 400 instructions per probe. `Incomplete` marks 17 probes that did not reach a normal return, covering Smoke Presence event `32`, Hörmann `80/9D` and Fan Control tags `05–08`. These results are partial.
+
+A selector appears in `Cases` if it reaches an instruction visited by at most eight selectors on that path. `BranchSites` gives the lowest such file offset, which may be inside a helper. In `Reads`, `81:5/1,8/4` means selector `0x81` read one byte at +5 and four at +8. Reads can include the selector itself. They do not specify a minimum valid packet length. Empty handlers and range checks can appear. A dash means no distinctive branch was found. Large shared cases, indexed lookups, other input lengths and state-dependent handling can escape this test.
+
+The [fixed configuration table](../csv/TreeFixedAccess.csv) checks each device body between the eight-byte header and four-byte trailer. A 16-bit PC-relative literal load of the configuration address or an interior address is followed for up to 32 bytes, stopping at control flow or a possible register overwrite. `8:R4@5500,W1@5510` illustrates a four-byte read and a one-byte write at decimal byte 8 with hexadecimal instruction offsets. `NoDirectRead` lists bytes requiring further inspection. Pointer arithmetic, copies, initialization and other registers can hide uses. Do not treat these bytes as reserved.
+
+[Touch Pure Display](TreeDevices/LoxoneLinkNATTreeTouchPureDisplay.md#receive-audit) uses a separate ARM dispatch table. The [16 package rows](../csv/TreeDisplaySubtypes.csv) cover 15 distinct modules. Columns `30–3C` locate inner subtype targets in the module including its 68-byte prefix. `ConfigBytes` measures the configuration function's code length. It gives no record length.
+
+This survey covers application receive paths. Outbound messages, server-side translations and device state transitions have only been traced where explicitly described. There were no live device tests.
+
 ## Archive coverage
 
-The [image catalog](../csv/TreeDeviceFirmware.csv) lists every standalone firmware hash, source, layout and device page. Offsets point to fixed registration calls or to the receive and configuration callbacks for tagged records. The translator column identifies exact code matches to the routines in SilentGlissCurtainTree 17.3.11.10 and SmokePresence record 241 firmware 16.1.8.22. A blank indicates no such match. The older translator does not include the `0xA9` conversion.
+The [image catalog](../csv/TreeDeviceFirmware.csv) lists every standalone firmware hash, source, layout and device page. Offsets point to fixed registration calls or to the receive and configuration callbacks for tagged records. The translator column identifies matching instruction sequences from the routines in SilentGlissCurtainTree 17.3.11.10 and SmokePresence record 241 firmware 16.1.8.22. A blank indicates no such match. The older translator does not include the `0xA9` conversion.
 
 The group word has **different positions** in the two lighting implementations. The fixed RGBW dimmer 15.2.9.11 reads it at 8–11 in the reassembled body. Spotlight 17.3.9.29 and WDLight 17.3.9.29 read it at 0–3 in the application event body. Check any intervening conversion before comparing those offsets with a trace.
 
-The device tables cover 249 distinct standalone Tree images for 48 IDs, including older loose updates and the installers below. Identical images were counted once by SHA-256. Counts exclude Tree Base and the two separately packaged modules. The comparison uses static firmware analysis. It cannot establish which optional messages the server emits in a live installation.
+The device tables cover 317 distinct standalone Tree images for 48 IDs, including older loose updates and the installers below. Identical images were counted once by SHA-256. Counts exclude Tree Base and the two separately packaged modules. The comparison combines disassembly and isolated callback emulation. It cannot establish which optional messages the server emits in a live installation.
 
 | Config installer | Distinct standalone Tree images |
 | --- | ---: |

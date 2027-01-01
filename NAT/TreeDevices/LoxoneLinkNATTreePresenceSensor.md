@@ -12,11 +12,19 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive path at 0x1A2E tests digital `0x80` bit 0. For `0x81` it scales a nonzero index 0 value by 1000 and takes the index 1 word directly.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 21 | 10.3.7.30, 10.5.2.19, 10.5.4.21 |
-| 2 | 47 | 11.1.9.1 |
-| 3 | 52 | 11.2.12.11, 12.4.1.31, 14.4.8.9, 15.0.5.21, 15.6.4.9, 16.1.7.8, 17.1.5.12 |
+### Receive audit
+
+From **10.5.2.19** through **17.4.12.14** eleven images contain the same outbound `0x8E` construction. After clearing the frame the sender sets index 0 and value 4. The command load is at `0x3D44` in the first and `0x1680` in the last. The trigger meaning remains open. On reception the sampled `0x14` branch appears in **11.1.9.1** and `0x80` in **12.4.1.31**. These changes are independent of record growth.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.3.7.30 | 2/21 | — | — | — | — |
+| 10.5.2.19, 10.5.4.21 | 2/21 | 81 | — | — | — |
+| 11.1.9.1 | 2/47 | 14, 81 | — | — | — |
+| 11.2.12.11 | 3/52 | 14, 81 | — | — | — |
+| 12.4.1.31, 14.4.8.9, 15.0.5.21, 15.6.4.9, 16.1.7.8, 17.1.5.12, 17.4.12.14 | 3/52 | 14, 80–81 | — | — | — |
 
 ## Miniserver evidence
 

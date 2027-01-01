@@ -12,9 +12,15 @@ Wire command → receive event via the translator at `0xAC28`. `0x80 → 0x80`, 
 
 Events include `0x80` and `0x82`. Only three of the 22 entries in the scalar switch at 0x684 lead to specific handlers. `0x40` uses the low 16 bits and replaces zero with 1. Tags `0x49` and `0x53` select channels 0 and 1 respectively and accept values 0 or 1. Other entries branch to 0x772.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 17.3.9.9 |
+### Receive audit
+
+In **17.3.9.9** events `0x08`, `0x0C`, `0x12` and `0x60` reach no-ops at `0x5DC–0x5E8`. Events `0x80` and `0x82` only form local body pointers before return. No actuator action follows in this callback. The three scalar tag cases are separate from these event tests.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.3.9.9 | 08, 0C, 12, 60, 80, 82 | 40, 49, 53 |
 
 Only one firmware version was found for this ID. Its introduction date is unknown.
 

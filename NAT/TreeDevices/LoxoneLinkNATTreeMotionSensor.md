@@ -28,11 +28,17 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 Revision 2 grows twice. Bytes 14–17 fit in 10.5.3.25 and 18–21 in 11.1.7.6. The current initializer at 0x1074 clears the interval, bytes 12 and 13 and the word at 14. It sets the mask at 18 to `0xFFFFFFFF`. Motion uses `0x80` (0xDCC), brightness uses `0x81` index 0 with scale 5 (0x118E). The LED receive path takes the low byte of `val32` (0x102C).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 18 | 10.0.7.25, 10.3.11.14 |
-| 2 | 22 | 10.5.3.25, 10.5.4.6 |
-| 2 | 26 | 11.1.7.6, 15.0.5.21, 16.2.12.18 |
+### Receive audit
+
+**10.5.3.25** is the first sampled ordinary `0x14` branch alongside `0x81`. In **17.4.12.15** both load the value word. Byte 13 in the 26-byte record has an initialization store but no direct read in the scan. Its independent purpose remains open.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.14 | 2/18 | 81 | — | — | — |
+| 10.5.3.25, 10.5.4.6 | 2/22 | 14, 81 | — | — | — |
+| 11.1.7.6, 15.0.5.21, 16.2.12.18, 17.4.12.15 | 2/26 | 14, 81 | — | — | — |
 
 ## Miniserver evidence
 

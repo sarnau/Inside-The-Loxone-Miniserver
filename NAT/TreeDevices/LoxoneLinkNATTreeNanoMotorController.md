@@ -10,10 +10,17 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 11.1.7.29 registers 35 bytes. By 11.3.2.18 revision 1 has grown by nine bytes, extending the application area through offset 39. In 12.2.11.22 and 17.1.6.26 the analog and digital send sites are identical at 0xC7FC (`0x81`) and 0xC810 (`0x80`). No new payload follows from the firmware number change alone.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 35 | 11.1.7.29 |
-| 1 | 44 | 11.3.2.18, 12.2.11.22, 17.1.6.26 |
+### Receive audit
+
+**11.1.7.29** selects `0x8C` in both ordinary and reassembled callbacks. The latter reads byte 3. This case is absent in the sampled **11.3.2.18–17.4.12.15** callbacks. The `0x00` comparisons lead to no-ops. In **17.4.12.15** the ordinary `0x8A` branch reads beyond the first eight data bytes. Its complete input layout needs a caller trace. The configuration body is also passed by pointer, limiting direct offset evidence.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 11.1.7.29 | 1/35 | 80–81, 84, 88, 8A, 8C | 00 | 8C | — |
+| 11.3.2.18 | 1/44 | 80–81, 84, 88, 8A | 00 | — | — |
+| 12.2.11.22, 17.1.6.26, 17.4.12.15 | 1/44 | 80–81, 84, 88, 8A | — | — | — |
 
 ## Miniserver evidence
 

@@ -20,9 +20,17 @@ Wire command → receive event via the translator at `0x14238`. `0x14 → 0x32`,
 
 This variant handles `0x40–0x49` and `0x4C`. The table at 0x221C sends `0x4A` and `0x4B` to the default branch and ends before `0x4D`. Receive events include `0x80`, `0x32`, `0x82` and `0xD0`. Firmware 16.1.10.17 has the same tag selection at 0x2214. The product ID alone cannot distinguish the two layouts.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 16.1.8.22, 16.1.10.17, 17.1.6.19, 17.3.10.14 |
+### Receive audit
+
+**17.1.6.19** and **17.1.7.6** have both a no-op `0xD0` branch and event `0xD2`. From **17.1.8.18** only the latter appears in this pair. It tests body byte 1 for `0xC3`, then forwards the data at body offset 4 with an eight-bit count of byte 0 minus four. The wire mapping and meaning of bytes 2–3 remain open. Tag `0x4D` first appears here in **17.1.6.19**. The later event `0x32` traces stop inside the handler.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 16.1.8.22, 16.1.10.17 | 32, 80, 82, D0 | 40–49, 4C |
+| 17.1.6.19, 17.1.7.6 | 32, 80, 82, D0, D2 | 40–49, 4C–4D |
+| 17.1.8.18, 17.3.10.9, 17.3.10.14 | 32, 80, 82, D2 | 40–49, 4C–4D |
 
 ## Miniserver evidence
 

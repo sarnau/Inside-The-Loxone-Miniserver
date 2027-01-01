@@ -12,11 +12,16 @@ Wire command → receive event via the translator at `0x8940`. `0x84 → 0x83`, 
 
 The receiver selects `0x83`, `0x8E`, `0x9B` and `0xB0`. The grouped path checks the leading four bytes against the identifier. A zero fade becomes 1. `0x40` stores the low 16 bits at 0x1032–0x1038, matching the [WD light](LoxoneLinkNATTreeWDLight.md) layout.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 17.3.9.29 |
+### Receive audit
 
-Only one firmware version was found for this ID. Its introduction date is unknown.
+**Product ID collision in the archive.** Builds **17.2.8.10–17.2.10.21** contain two distinct `0x8035` images. **17.1.4.22** delegates to `0x4B08`, selects motor-style events `0x80–0x82` and distinguishes tags `0x46–0x47`. **17.1.7.9** has the light event set and tag `0x40`, also seen in **17.3.9.29** and **17.4.12.17**. The light uses the update suffix `AA01D25C1ED7DEE1D0A8BEB9444B00CD.upd`. The motor image follows the [Silent Gliss update family](LoxoneLinkNATTreeSilentGliss.md#receive-audit), which uses `0x8036` by package **17.3.9.16**. Keep the two layouts separate.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.1.4.22 | 80–82 | 46–47 |
+| 17.1.7.9, 17.3.9.29, 17.4.12.17 | 83, 8E, 9B, B0 | 40 |
 
 ## Miniserver evidence
 

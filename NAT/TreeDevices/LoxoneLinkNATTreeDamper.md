@@ -22,9 +22,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 Every archived build from 10.0.7.25 registers revision 3. Byte 8 initializes to 100 (0x1210). The `0x81` receive path for index 0 limits the position to 10–95 (0x121E). This receive limit is distinct from the range of reported positions.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 3 | 13 | 10.0.7.25, 10.3.11.11, 10.5.3.10, 12.0.3.6, 16.1.9.4 |
+### Receive audit
+
+**17.4.12.16** checks `0x81` at `0x1242`, requires index zero and compares the full value against 95 and 9 before limiting it to 10–95. Revision 3, 13 bytes leaves only byte 8 for device configuration. Do not apply the command limits to the stored default of 100.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.11, 10.5.3.10, 12.0.3.6, 16.1.9.4, 17.4.12.16 | 3/13 | 81 | — | — | — |
 
 ## Miniserver evidence
 

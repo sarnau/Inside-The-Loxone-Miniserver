@@ -12,9 +12,16 @@ Wire command → receive event via the translator at `0x88E0`. `0x84 → 0x83`, 
 
 13.3.3.1 dispatches events `0x83`, `0x8E` and `0x9B`. By 14.4.8.24 the receiver also tests `0xB0`. The grouped path compares a four-byte prefix with the identifier held as a 16-bit value from tag `0x40`. A zero fade becomes 1. The current configuration handler also reads byte 3 and the low byte of the word at 4 in a shared channel record when byte 1 equals 1.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 13.3.3.1, 14.4.8.24, 14.5.10.24, 15.6.5.2, 17.3.9.29 |
+### Receive audit
+
+**13.3.3.1** selects three events. **14.4.8.24** adds the observed grouped `0xB0` path and tag `0x40`. By **15.6.5.2**, the tested `0x83` path reads the last value byte without the earlier separate access at body byte 1. In **17.4.12.17** the grouped path reads fade at body 5–6 and level at 10.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 13.3.3.1 | 83, 8E, 9B | — |
+| 14.4.8.24, 14.5.10.24, 15.6.5.2, 17.1.7.6, 17.3.9.29, 17.4.12.17 | 83, 8E, 9B, B0 | 40 |
 
 ## Miniserver evidence
 

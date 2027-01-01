@@ -31,10 +31,16 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 11.1.7.8 adds space for a word at 15–18 while keeping revision 2. The current `0x81` reports use index 0 with scale 5, index 1 with flags `0x05` and index 2 with `0x15` (0x11FE, 0x120A, 0x121E). The digital report uses `0x80` at 0x1240.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 19 | 10.0.7.25, 10.3.11.11 |
-| 2 | 23 | 11.1.7.8, 11.2.12.2, 16.2.12.18 |
+### Receive audit
+
+The **17.4.12.15** image retains the 23-byte revision 2 layout. The direct scan finds stores to bytes 12–13 and reads at 8, 10, 14 and 15. It adds no evidence for a historical sensor value at 12–13. The ordinary receive results say nothing about the weather reports sent in the opposite direction.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.11 | 2/19 | — | — | — | — |
+| 11.1.7.8, 11.2.12.2, 16.2.12.18, 17.4.12.15 | 2/23 | — | — | — | — |
 
 ## Miniserver evidence
 

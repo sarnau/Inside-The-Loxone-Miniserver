@@ -10,9 +10,15 @@ Config 17.1.7.27 carries 16.3.3.23 for this ID. In 16.3.3.23 and 17.3.9.16 the f
 
 The keypad registers a 16-byte revision 1 record. Defaults cover bytes 8–11 (0x132C–0x133E). The digital send path calls the `0x80` helper at 0x151C. The button bit assignment is unresolved. This ID is distinct from [NFC Code Touch](LoxoneLinkNATTreeNFCCodeTouch.md).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 16 | 10.0.7.25, 10.2.2.28, 10.3.9.17, 10.3.11.11, 10.5.3.18, 11.1.7.15, 11.2.10.27, 12.4.1.21, 14.3.8.7, 15.6.5.9, 16.1.8.5, 16.3.3.23, 17.3.9.16 |
+### Receive audit
+
+All sampled builds select four ordinary commands. In **11.2.10.27–17.4.12.14**, `0x80` and `0x89` read index and value, `0x81` reads the value and `0x84` reads index plus four individual value bytes. In **17.4.12.14** the `0x81` branch passes zero as its first argument at `0x158A`. The four feedback bytes on the wire must be distinguished from the three configuration bytes at 9–11. The physical button-to-bit map still needs independent evidence.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.2.28, 10.3.9.17, 10.3.11.11, 10.5.3.18, 11.1.7.15, 11.2.10.27, 12.4.1.21, 14.3.8.7, 15.6.5.9, 16.1.8.5, 16.3.3.23, 17.1.8.6, 17.2.8.26, 17.3.9.16, 17.4.12.14 | 1/16 | 80–81, 84, 89 | — | — | — |
 
 ## Miniserver evidence
 

@@ -39,10 +39,16 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 10.5.3.25 extends revision 2 by four bytes. The two words at 17–20 and 21–24 precede the trailer. The light accepts `0x84` and `0x88` (0x154C). The sensor sends `0x80` at 0x1004 and `0x81` index 0, scale 5 at 0x10AE.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 25 | 10.0.8.20, 10.2.1.25, 10.3.11.8, 10.3.11.11 |
-| 2 | 29 | 10.5.3.25, 10.5.4.6, 12.3.12.17, 13.3.1.15, 15.1.6.18 |
+### Receive audit
+
+**10.5.3.25** adds a distinct `0x14` value-word path to the sampled `0x84`, `0x88` and grouped `0x8B` handling. In **17.4.12.14** the ordinary lighting paths read the low flags byte for `0x84` and both flag bytes for `0x88`. The 29-byte configuration retains the word at 21–24.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.8.20, 10.2.1.25, 10.3.11.8, 10.3.11.11 | 2/25 | 84, 88 | — | — | 8B |
+| 10.5.3.25, 10.5.4.6, 12.3.12.17, 13.3.1.15, 15.1.6.18, 17.4.12.14 | 2/29 | 14, 84, 88 | — | — | 8B |
 
 ## Miniserver evidence
 

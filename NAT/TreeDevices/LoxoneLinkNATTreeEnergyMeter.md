@@ -14,9 +14,18 @@ The 14.4.9.15 image for this ID uses another package key. Its `0xD0` event forwa
 
 The tables in 16.1.9.3 (0x3C30) and 17.3.10.23 (0x47F0) select `0x40–0x43` and `0x49–0x4D`. Tags `0x44–0x48` take the default branch. In the current image `0x40` stores a word and clears the `0x49` slot, `0x41` and `0x42` store bytes, and `0x43`, `0x49`, `0x4C` and `0x4D` store words. The receiver tests `0xD0` and `0x9A`.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 14.4.9.15, 15.0.4.7, 16.1.9.3, 17.3.10.23 |
+### Receive audit
+
+**17.3.9.7** already selects `0x9A` alongside `0xD0`, earlier than the previously compared **17.3.10.23**. Both are still present in **17.4.12.16**. Their outer branches delegate processing. The `0x44–0x48` gap between tag groups persists. The **14.4.9.15** grouped decoder should not be interpreted using the later scalar map.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 14.4.9.15 | D0 | — |
+| 15.0.4.7 | D0 | 40–42 |
+| 16.1.9.3 | D0 | 40–43, 49–4D |
+| 17.3.9.7, 17.3.10.23, 17.4.12.16 | 9A, D0 | 40–43, 49–4D |
 
 ## Miniserver evidence
 

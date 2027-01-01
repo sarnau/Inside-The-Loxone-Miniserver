@@ -147,6 +147,20 @@ In every expanded OS the word at `+0x60` is zero and the declared size equals th
 
 The CSV records 15 offline cases per package using the Tree image check with modeled flash, status writes and slot validity results. `Vx_y` gives slot 1 and 2 test values. Zero means invalid, 11 matches the offer, and 12 represents version 11 with a different size. Other numbers are valid synthetic versions. The first digit of each result is the image decision, `A` or `B` indicates an erase request in slot 1 or 2, and `U` indicates a status update. The cases test selection after validation. They do not execute the bootloader. Reset-time validation, tie-breaking, retry limits, automatic fallback after a failed start and behavior with two invalid copies remain unconfirmed.
 
+## Receive audit
+
+All [16 package tables](../../csv/TreeDisplaySubtypes.csv) use protocol type 6 at byte 1 of the buffer passed to `TouchDisplayProtocol_RxHandler`. Byte 0 supplies the length, byte 2 selects the subtype and the body starts at 3. These are inner selectors. The EE updater has its own command numbering.
+
+| Inner selector | Meaning | First sampled Tree module |
+| --- | --- | --- |
+| `0x30`, `0x33` | Text event and text command | 17.1.6.18 |
+| `0x34`, `0x35` | Binary event and binary command | 17.1.6.18 |
+| `0x31`, `0x32`, `0x38` | Generic byte data, acknowledgement and negative acknowledgement | 17.1.6.18 |
+| `0x36`, `0x37`, `0x39` | Fetch response data, acknowledgement and negative acknowledgement | 17.1.6.18 |
+| `0x3A`, `0x3B`, `0x3C` | Large event data, acknowledgement and negative acknowledgement | 17.1.7.19 |
+
+The names come from the **17.2.8.21** diagnostic build. Its fetch and large-event data paths log sequence at byte 3 and fragment number at 4. In all sampled modules each three-way transfer maps to internal operations `0xC2`, `0xC3` and `0xC5` respectively. The switch ends at `0x39` in **17.1.6.18** and at `0x3C` from **17.1.7.19** through **17.3.12.2**. The first module already has the text and binary cases. The event-specific body schemas and full channel map remain open. `TouchDisplayProtocol_ConfigDataReceived` alone does not decode the tagged settings.
+
 ## Firmware 17.3.11.18
 
 Config 17.3.12.11 record 193 bundles this module as `TouchPureDisplayTree.mo` in package 17.3.11.23. Addresses below are ELF symbol values. The extracted member has a 68-byte prefix.

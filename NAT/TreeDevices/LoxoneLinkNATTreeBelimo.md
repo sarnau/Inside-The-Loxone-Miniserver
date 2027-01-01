@@ -14,9 +14,16 @@ For event `0xC0` the first payload byte is a selector. The upper bound progresse
 
 14.2.6.6 handles `0x40` as a Boolean and `0x41` as a scalar. In 16.2.12.15 tag `0x42` starts initialization. For `0x42–0x51` the handler forwards the low byte only when it differs from `0xFF` and bit 16 is set (0xB26–0xB74).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 12.4.6.24, 13.3.3.22, 14.2.6.6, 14.5.11.8, 16.2.12.15 |
+### Receive audit
+
+**12.4.6.24–16.2.12.15** include no-op cases for events `0x80` and `0x82`. Event `0xC0` actually reads the first body byte. The grouped `0x42–0x51` processing in **16.2.12.15** shares code. The table shows the distinct initialization branch at `0x42`. A full selector-to-payload map for `0xC0` remains open.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 12.4.6.24, 13.3.3.22, 14.2.6.6, 14.5.11.8 | 80, 82, C0 | 40–41 |
+| 16.2.12.15 | 80, 82, C0 | 40–42 |
 
 ## Miniserver evidence
 

@@ -12,9 +12,16 @@ Wire command → receive event via the translator at `0xDF34`. `0x84 → 0x83`, 
 
 The 16.3.2.25 receiver already selects the same six events. In 17.3.9.29 the jump table at 0x4540 selects events `0x83`, `0x8E`, `0x9B`, `0xA8`, `0xB0` and `0xB1`. The last two share a handler that compares a leading word with the group setting. The configuration routine at 0x5AFC unpacks `0x40` into four bytes, least significant first. The special scalar 101 sets all four entries to 101. Tag `0x41` stores the group word. The ceiling light also forwards events to a second receiver at 0x108BC.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 16.3.2.25, 17.3.9.29 |
+### Receive audit
+
+The light and presence callbacks both run in the tested default metadata state. **16.3.2.25** already distinguishes `0x41` and `0x4E–0x55`. A separate light tag `0x40` branch is visible by **17.2.9.7**. In **17.4.12.22** metadata byte 2 equal to 1 limits forwarding to grouped events `0xB0` and `0xB1` at `0x10D0`.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 16.3.2.25 | 32, 80, 82–83, 8E, 9B, A8, B0–B1 | 41, 4E–55 |
+| 17.2.9.7, 17.3.9.29, 17.4.12.22 | 32, 80, 82–83, 8E, 9B, A8, B0–B1 | 40–41, 4E–55 |
 
 ## Miniserver evidence
 

@@ -12,11 +12,15 @@ Wire command → receive event via the translator at `0x10274`. `0x80 → 0x80`,
 
 The receiver at 0x5E44 keeps the low 16 bits of the value. Event `0x82` retains the index. Events `0x80` and `0x81` use `0xFF`. Like [Silent Gliss](LoxoneLinkNATTreeSilentGliss.md), `0x46`, `0x47` and `0x48` consume a word, halfword and byte respectively. Additional tags `0x49` and `0x4A` pass words to 0x3358 with selectors 1 and 0 (0x11E8–0x11FE).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 17.3.11.10 |
+### Receive audit
 
-Only one firmware version was found for this ID. Its introduction date is unknown.
+**17.1.4.22** already has the two extra Curtain tags `0x49` and `0x4A`. They persist through **17.3.11.25**. The shared event trio does not distinguish the Curtain model from the other motor handler. The device-specific meaning of `0x46` remains open.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.1.4.22, 17.2.9.14, 17.2.9.22, 17.2.10.4, 17.3.11.10, 17.3.11.25 | 80–82 | 46–4A |
 
 ## Miniserver evidence
 

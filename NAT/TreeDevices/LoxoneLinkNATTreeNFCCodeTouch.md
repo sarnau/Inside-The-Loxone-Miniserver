@@ -12,9 +12,15 @@ Config 17.1.7.27 carries 16.3.3.23 for this ID. In 16.3.3.23 and 17.3.9.16 the f
 
 The revision 1 initializer writes bytes 8–11 at 0x8B0–0x8BA. A digital report uses the `0x80` helper at 0xA0A. This establishes a report path only. The assignment of individual bits and the credential payload remain unspecified.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 16 | 12.4.5.24, 14.3.8.7, 14.5.11.29, 15.6.5.9, 16.1.8.5, 16.3.3.23, 17.3.9.16 |
+### Receive audit
+
+**12.4.5.24–17.4.12.14** select the same four ordinary cases. `0x80` and `0x89` read the index and value, `0x81` the value, and `0x84` the index and four separate bytes. A common selector set does not establish that the physical keypad indicators or button numbering match product `0x8009`.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 12.4.5.24, 14.3.8.7, 14.5.11.29, 15.6.5.9, 16.1.8.5, 16.3.3.23, 17.1.8.6, 17.2.8.26, 17.3.9.16, 17.4.12.14 | 1/16 | 80–81, 84, 89 | — | — | — |
 
 ## Miniserver evidence
 

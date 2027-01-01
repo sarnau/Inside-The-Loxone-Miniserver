@@ -36,9 +36,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The 15-byte revision 1 record leaves three device bytes at 8–10. Temperature uses `0x81` index 0 with flags `0x15` at 0x564E. Digital reports use `0x80` at 0x58C6 and 0x5964.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 15 | 10.0.7.25, 10.2.2.25, 10.3.11.14 |
+### Receive audit
+
+In **17.4.12.15** the `0x80` path reads the value at internal offset 8. Configuration byte 8 and the unaligned halfword at 9 account for all three device bytes. A wider memory load overlapping the trailer does not add another configuration field. The receive test does not identify every reported alarm bit.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.2.25, 10.3.11.14, 17.4.12.15 | 1/15 | 80 | — | — | — |
 
 ## Miniserver evidence
 

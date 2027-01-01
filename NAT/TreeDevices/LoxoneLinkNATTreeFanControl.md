@@ -12,9 +12,15 @@ Wire command → receive event via the translator at `0x81CC`. `0x80 → 0x80`, 
 
 15.5.3.6 and 16.1.9.4 receive events `0x80` and `0x82`. Shared tags 5–8 reach the channel configuration code. For byte 1 equal to 1 the handler reads the word at 4 and sets a flag only when byte 2 has bit 5 set and the word is at most 100 (0x710–0x746).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 15.5.3.6, 16.1.9.4 |
+### Receive audit
+
+**15.5.3.6–17.4.12.15** select shared channel tags `0x05–0x08`. In **17.4.12.15** a helper result is dereferenced at `0x4178`. The following code reads channel byte 1, bit 5 of byte 2 and the word at 4. This requires a longer value than the four-byte probe. The `0x80` branch itself reaches a no-op.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 15.5.3.6, 16.1.9.4, 17.4.12.15 | 80, 82 | 05–08 |
 
 ## Miniserver evidence
 

@@ -10,9 +10,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 15.1.7.3 and 16.3.1.8 both dispatch `0xD0`. In the latter the decoder at 0x610 receives the bytes after the event number. Configuration tags above `0x53` are grouped in blocks of 20. The handler subtracts `0x54` and computes the remainder modulo 20. At remainder 0 the first value byte selects a handler (0x748–0x7AA). This is a repeated structure, not a series of independent scalar settings.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 15.1.7.3, 16.3.1.8 |
+### Receive audit
+
+**17.4.12.16** still selects `0xD0` and hands the body to `0x4144`. The tag callback delegates at `0x750E` to `0x426C`. Its repeating channel groups need separate decoding. An empty scalar column does not mean there are no configuration fields.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 15.1.7.3, 16.3.1.8, 17.4.12.16 | D0 | — |
 
 ## Miniserver evidence
 

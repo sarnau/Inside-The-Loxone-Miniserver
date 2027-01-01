@@ -24,10 +24,16 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 10.3.11.14 has digital and frequency reports at 0x4AFA and 0x4D40. These remain at 0xFAC and 0x158A. `0x85` carries an index, zero flags and a 32-bit value. The current `0x81` calls at 0x1256 and 0x1268 multiply readings by 100 and use indices 0 and 1 with flags `0x15`.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 14 | 10.0.7.25, 10.3.11.14, 15.0.3.15 |
-| 2 | 20 | 17.1.4.13, 17.1.7.23 |
+### Receive audit
+
+**17.4.12.15** still registers revision 2 at `0x1474`. The `0x85` builder stores an index, clears flags and writes a 32-bit value before the send at `0x8B5A`. The local receive callbacks do not supply a corresponding input command. The device-specific area changed from two to eight bytes with revision 2.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.14, 15.0.3.15 | 1/14 | — | — | — | — |
+| 17.1.4.13, 17.1.7.23, 17.4.12.15 | 2/20 | — | — | — | — |
 
 ## Miniserver evidence
 

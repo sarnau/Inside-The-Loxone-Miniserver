@@ -12,9 +12,15 @@ Wire command → receive event via the translator at `0xEBA4`. `0x80 → 0x80`, 
 
 15.6.4.11 and 16.3.1.20 both select events `0x80` and `0x9D`. Tag `0x40` becomes a Boolean. `0x41` and `0x42` supply separate 32-bit values which are compared against previous settings (0x9DA–0xA50).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 15.6.4.11, 16.3.1.20 |
+### Receive audit
+
+In **17.4.12.16** both event branches depend on runtime state. The `0x80` path dereferences a state pointer before reading the digital word. With state above 4 it tests bit 0 at `0x7BC`. The offline sweep stopped at the pointer in both branches. The complete `0x9D` body and state transitions need additional evidence.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 15.6.4.11, 16.3.1.20, 17.4.12.16 | 80, 9D | 40–42 |
 
 ## Miniserver evidence
 

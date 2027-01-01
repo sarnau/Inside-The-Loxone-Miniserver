@@ -12,9 +12,16 @@ Wire command → receive event via the translator at `0xD3A4`. `0x80 → 0x80`.
 
 Event `0x80` is present from 12.4.5.27. Both 13.1.10.18 and 17.2.8.27 select `0x40`, `0x43` and `0x44`. In 17.2.8.27 tag `0x40` accepts 24000–27000 inclusive and stores 16 bits. `0x43` stores a word and tests the range 1000–1000000. `0x44` stores 1 for zero and 0 otherwise (0x42D0, 0x433C, 0x43D4).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 12.4.5.27, 13.1.10.18, 17.1.4.28, 17.2.8.27 |
+### Receive audit
+
+In **12.4.5.27** the jump table at `0x1E94` covers `0x40–0x44`, but `0x41` and `0x42` share the default target `0x1FA8`. The narrower later branch set through **17.4.12.15** therefore does not demonstrate removal of two settings. The receiver still needs to be distinguished from the five-tag server writer.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 12.4.5.27 | 80 | 40–44 |
+| 13.1.10.18, 17.1.4.28, 17.2.8.27, 17.4.12.15 | 80 | 40, 43–44 |
 
 ## Miniserver evidence
 

@@ -66,11 +66,19 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 In 15.0.4.22 and 15.2.9.11 the reassembled body contains an eight-byte `0x88` data block at 0–7 followed by a little-endian comparison word at 8–11. The latter must match the nonzero word at configuration offsets 28–31. The handler also requires state 3 before passing bytes 0–7 to the normal `0x88` decoder. See 0x1BEE–0x1C28 in 15.2.9.11. The comparison word defaults to zero at 0x1CEA.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.2.20, 10.3.11.8, 10.3.11.11 |
-| 1 | 32 | 12.4.6.24, 13.3.3.15 |
-| 1 | 36 | 15.0.4.22, 15.2.9.11 |
+### Receive audit
+
+**17.4.12.17** adds a sampled `0xA9` branch alongside `0x8B` at `0x21F0`. Both require a nonzero group word at configuration offset 28, compare it with reassembled bytes 8–11 and test a separate mode against 3. The routine copies bytes 0–7, translates `0x8B` to `0x88` or `0xA9` to `0xA8` and calls `0x1BF0`. The latter reads fade at 2–3, temperature at 4–5 and brightness at 6–7. The **15.2.9.11** sample has only `0x8B` in that branch. The separate `0x00` comparison is a no-op.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.2.20, 10.3.11.8 | 1/24 | 84, 88 | — | 8A | — |
+| 10.3.11.11 | 1/24 | 84, 88 | 00 | 8A | — |
+| 12.4.6.24, 13.3.3.15 | 1/32 | 84, 88, A8 | 00 | 8A | — |
+| 15.0.4.22, 15.2.9.11 | 1/36 | 84, 88, A8 | 00 | 8A | 8B |
+| 17.4.12.17 | 1/36 | 84, 88, A8 | 00 | 8A | 8B, A9 |
 
 ## Miniserver evidence
 

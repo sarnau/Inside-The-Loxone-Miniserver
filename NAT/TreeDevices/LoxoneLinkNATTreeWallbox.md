@@ -14,9 +14,18 @@ Wire command → receive event via the translator at `0x17A70`. `0x80 → 0x80`,
 
 Event `0x80` takes bit 0, `0x82` takes the index 0 value word and `0xD0` passes its body to a separate decoder. Event `0x12` appears by 15.3.10.14 and sets a flag at 0x7C08 in 17.3.10.8. The extra comparisons against `0x10`, `0xA9` and `0x9A` lead directly to exits in this callback. See also [Wallbox V2](LoxoneLinkNATTreeWallboxV2.md).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 13.3.3.14, 14.3.8.3, 14.5.11.29, 15.3.10.14, 16.1.8.4, 17.1.6.19, 17.1.7.20, 17.3.10.8 |
+### Receive audit
+
+By **15.3.10.14** event `0x12` has a separate path. In **17.4.12.15** it sets a byte flag at `0x813C`. Events `0x10`, `0x9A` and `0xA9` reach no-ops there, while `0xD0` passes the body to another decoder. The nested payload remains outside this callback trace. Tag `0x41` can enter a default branch even when present in the switch range. Keep this application separate from V2.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 13.3.3.14 | 80, 82, D0 | 40–42 |
+| 14.3.8.3, 14.5.11.29 | 80, 82, D0 | 40–43 |
+| 15.3.10.14, 16.1.8.4 | 12, 80, 82, D0 | 40–44 |
+| 17.1.6.19, 17.1.7.20, 17.3.10.8, 17.4.12.15 | 10, 12, 80, 82, 9A, A9, D0 | 40–45 |
 
 ## Miniserver evidence
 

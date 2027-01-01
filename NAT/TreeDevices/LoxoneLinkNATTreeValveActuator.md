@@ -28,11 +28,19 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 This image registers revision 3 at the same length as record 172. On receipt of `0x81` it uses the low byte of `val32` and caps the requested position at 100 (0x8AFC, 0x920E). The two revisions coexist in one installer.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 13 | 10.0.9.19, 10.2.2.12, 10.3.11.8, 10.3.11.18, 12.2.9.10, 13.3.3.14 |
-| 2 | 14 | 14.4.8.18, 15.0.3.25, 15.1.7.4, 15.5.3.11, 15.5.3.12, 16.1.7.8, 16.3.2.10 |
-| 3 | 14 | 17.1.6.9 |
+### Receive audit
+
+**10.0.9.19–17.4.12.14** retain the position path `0x81`. Early selector `0x00` reaches a no-op. Both **17.4.12.14** binaries use 14 bytes, one at revision 2 and one at revision 3. A version match alone cannot select the force and start-position interpretation of byte 9.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.9.19, 10.2.2.12 | 2/13 | 00, 81 | 0C | — | — |
+| 10.3.11.8, 10.3.11.18, 12.2.9.10 | 2/13 | 00, 81 | — | — | — |
+| 13.3.3.14 | 2/13 | 81 | — | — | — |
+| 14.4.8.18, 15.0.3.25, 15.1.7.4, 15.5.3.11, 15.5.3.12, 16.1.7.8, 16.3.2.10, 17.4.12.14 | 2/14 | 81 | — | — | — |
+| 17.1.6.9, 17.4.12.14 | 3/14 | 81 | — | — | — |
 
 ## Miniserver evidence
 

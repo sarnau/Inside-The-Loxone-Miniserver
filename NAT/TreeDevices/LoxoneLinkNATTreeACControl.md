@@ -12,9 +12,15 @@ Wire command → receive event via the translator at `0x16AFC`. `0x80 → 0x80`,
 
 17.1.6.8 and 17.2.9.2 handle events `0x80` and `0x82`. The latter splits analog values by index, including 0, 1, 2 and 3. Tag `0x46` carries a scalar of up to four bytes, stored as a word at 0x16AA. The units vary by channel and remain unverified.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 17.1.6.8, 17.2.9.2 |
+### Receive audit
+
+Both **17.1.6.8** and **17.2.9.2** select digital and indexed analog events. Only `0x46` produced a distinct local scalar path. The shared writer’s `0x40–0x45` need separate handling evidence before assigning them to this callback. Channel units remain unverified.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.1.6.8, 17.2.9.2 | 80, 82 | 46 |
 
 ## Miniserver evidence
 

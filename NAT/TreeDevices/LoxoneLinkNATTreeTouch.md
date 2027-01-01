@@ -26,11 +26,19 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 11.1.7.6 expands revision 2 with the analog enable mask at 13–16. In 15.6.6.4 revision 3 adds a little-endian rotation angle at 17–18. The 90° and 180° tests are at 0x145E and 0x14CC in that build. In the current image 90°, 180° and 270° map button bit 0 to bits 1, 4 and 3 respectively (0x1458–0x1534). Defaults are interval 0, acknowledgement 1, mask `0xFFFFFFFF` and angle 0 (0x12B0). `0x80` bit 0 controls the buzzer (0x1216). `0x81` reports indices 0 and 1 with flags `0x15` (0x184E, 0x1866).
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 17 | 10.0.7.25, 10.2.1.30, 10.3.10.23, 10.3.11.14, 10.3.12.10 |
-| 2 | 21 | 11.1.7.6, 11.3.1.19, 12.4.3.10, 15.0.4.17 |
-| 3 | 23 | 15.6.6.4, 16.3.3.2 |
+### Receive audit
+
+The `0x81` branch in **12.4.3.10** reaches a no-op at `0x123C`. From **15.0.4.17** the ordinary callback distinguishes `0x17`. In **17.4.12.14** that branch calls `0x19D4` without consuming the value here. `0x80` reads bit 0 of the value. The rotation field belongs to revision 3.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.30, 10.3.10.23, 10.3.11.14, 10.3.12.10 | 2/17 | 80 | — | — | — |
+| 11.1.7.6, 11.3.1.19 | 2/21 | 80 | — | — | — |
+| 12.4.3.10 | 2/21 | 80–81 | — | — | — |
+| 15.0.4.17 | 2/21 | 17, 80 | — | — | — |
+| 15.6.6.4, 16.3.3.2, 17.4.12.14 | 3/23 | 17, 80 | — | — | — |
 
 ## Miniserver evidence
 

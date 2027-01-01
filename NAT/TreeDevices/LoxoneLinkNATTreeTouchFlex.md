@@ -32,9 +32,15 @@ The switch selects the same six events in 13.3.1.16 (0x28A0), 16.3.3.26 (0x32C4)
 | `0x9E` | In 17.3.11.4 the handler caps the halfword at body offset 3 at 101, then tests byte 0 (0x3DA6). |
 | `0xA3`, `0xA4` | Record 233 copies 20 and 51 bytes respectively at 0x3E3A and 0x3E80. These are copy lengths in the application, not CAN frame lengths. |
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| Tagged | Variable | 12.4.6.23, 13.3.1.16, 15.1.5.24, 15.1.7.29, 15.5.1.30, 15.5.3.24, 16.1.8.13, 16.3.3.26, 16.3.3.30, 17.3.11.4 |
+### Receive audit
+
+The six receive selectors and seven scalar tag branches persist through both **17.4.12.16** images. The `0x9A` event reads a word at body offset 4 and `0x9E` reads the first byte and a halfword at offset 3. The `0xA3` and `0xA4` event copy sizes alone do not describe the individual fields.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 12.4.6.23, 13.3.1.16, 15.1.5.24, 15.1.7.29, 15.5.1.30, 15.5.3.24, 16.1.8.13, 16.3.3.26, 16.3.3.30, 17.1.8.13, 17.3.11.4, 17.4.12.16 | 80, 82, 9A, 9E, A3–A4 | 40–46 |
 
 ## Miniserver evidence
 

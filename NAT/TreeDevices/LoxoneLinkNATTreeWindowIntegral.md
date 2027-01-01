@@ -10,9 +10,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The 12-byte record contains the common header and trailer with no intervening application fields. A digital report uses `0x80` (0x43A0). Miniserver 17.3.12.11 interprets the digital value as a [state code](#miniserver-evidence) dependent on mounting orientation.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 12 | 10.0.7.25, 10.3.11.11 |
+### Receive audit
+
+Both **10.0.7.25** and **10.3.11.11** register 12 bytes. The common header and trailer exhaust the record. The callback scan found no device-specific inbound case. The installation position is a server interpretation of the outbound digital report.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.11 | 1/12 | — | — | — | — |
 
 ## Miniserver evidence
 

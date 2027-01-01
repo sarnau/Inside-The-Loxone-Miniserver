@@ -55,9 +55,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x10D4 selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15 |
+#### Receive audit
+
+All seven IDs select ordinary `0x84` and `0x88` and reassembled `0x8B` on the other address path. The sampled firmware versions differ by product. The common 24-byte layout leaves bytes 8–19 for device data. Per-channel reads can use indexing, so a missing direct load for an individual colour does not establish that the channel is absent.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ### DownlightSpotRgbwTree · `0x8008`
 
@@ -67,9 +73,11 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x4D0C selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11 |
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 17.4.12.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ### CeilingSpotWwTree · `0x800e`
 
@@ -79,9 +87,11 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x10D4 selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 13.3.1.15 |
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 13.3.1.15, 17.4.12.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ### DownlightSpotWwTree · `0x800f`
 
@@ -91,9 +101,11 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x4D0C selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11 |
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 17.4.12.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ### PendantLightRgbwTree · `0x8011`
 
@@ -103,9 +115,11 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x10D8 selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15 |
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15, 17.4.12.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ### RdsSpotRgbwTree · `0x8016`
 
@@ -115,9 +129,11 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x1134 selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15, 17.1.5.27 |
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.11.8, 10.3.11.11, 13.3.1.15, 17.1.5.27, 17.4.12.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ### RdsSpotWwTree · `0x8017`
 
@@ -127,9 +143,11 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The receive dispatcher at 0x10D8 selects `0x84` and `0x88`. The 24-byte revision 1 record retains the four channel defaults at 8–11, fade settings at 12–15 and actuator fields at 16–19. The presence of four slots does not imply four physical outputs.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 24 | 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 13.3.1.15 |
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.25, 10.3.10.28, 10.3.11.11, 13.3.1.15 | 1/24 | 84, 88 | — | — | 8B |
 
 ## Miniserver evidence
 

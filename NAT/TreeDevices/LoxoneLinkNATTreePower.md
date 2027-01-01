@@ -10,9 +10,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 Revision 2 accesses a word at 8, a halfword at 12 and a byte at 15. The reporting code includes `0x80` at 0x4BBA and analog `0x81` indices 1–6. The physical units of those six channels remain unresolved.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 20 | 10.2.1.9, 10.3.11.25 |
+### Receive audit
+
+The additional **10.3.11.11** image also registers 20 bytes, between **10.2.1.9** and **10.3.11.25**. All three distinguish `0x80` and `0x81`. Byte 14 has no isolated direct read in the latest sample. The server’s larger allocation cannot establish its meaning or the units of analog channels 1–6.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.2.1.9, 10.3.11.11, 10.3.11.25 | 2/20 | 80–81 | — | — | — |
 
 ## Miniserver evidence
 

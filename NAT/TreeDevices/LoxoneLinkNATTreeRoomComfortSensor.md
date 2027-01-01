@@ -30,9 +30,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The `0x81` flags are `0x18` for indices 0 and 1 and `0x08` for index 2. Revision 1 also contains an enable mask at 12–15. The initializer at 0x1838 sets the 32-bit interval to 15 and the mask to `0xFFFFFFFF`. The bit test at 0x185C determines which channels are reported.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 20 | 10.0.7.25, 10.3.11.11, 10.5.1.15, 11.1.7.6, 12.4.4.1, 13.1.10.20, 15.0.5.21, 16.2.12.17 |
+### Receive audit
+
+The 20-byte revision 1 record leaves exactly two device words, at 8 and 12. Both are read in **17.4.12.15**. The ordinary and fragmented callback entries in that build return without selecting an application command. Sensor reports are outbound.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.3.11.11, 10.5.1.15, 11.1.7.6, 12.4.4.1, 13.1.10.20, 15.0.5.21, 16.2.12.17, 17.4.12.15 | 1/20 | — | — | — | — |
 
 ## Miniserver evidence
 

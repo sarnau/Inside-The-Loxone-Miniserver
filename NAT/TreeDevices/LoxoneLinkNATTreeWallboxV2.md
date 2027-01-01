@@ -114,6 +114,17 @@ For **17.3.12.3**, `0x196E6` words give 416,664 bytes and the CRC is `0x4FD5C05B
 
 A cut during staging and a cut during activation are different cases. The traced application writes to staging, leaving the linked application region outside that transfer. After reset the available code resumes at the application entry only if the earlier boot stage hands off successfully. The archive does not establish whether that stage checks the CRC, how it chooses between copies, whether it can resume an interrupted installation, or whether failed starts cause rollback. The package version at key `0x4210` and the prerequisite offer do not establish a boot-success flag or retry counter.
 
+## Receive audit
+
+The local switch extends to tag `0x47` in **17.3.11.6**, after the **17.3.9.30** sample ending at `0x46`. The `0x82` event reads the index at body byte 0 and the word at 3–6 with index zero in all six builds. The branch numbers below do not establish wire assignments for `0x10`, `0x12`, `0x9A`, `0xA9` or `0xD0`. The nested decoder, tag `0x45` and physical meanings of the last two tags still need separate evidence.
+
+Hex values are internal events and configuration tags. A branch can be a no-op or a shared range check. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv).
+
+| Device firmware | Receive events | Tag branches |
+| --- | --- | --- |
+| 17.1.9.2, 17.3.9.14, 17.3.9.30 | 10, 12, 80, 82, 9A, A9, D0 | 40–46 |
+| 17.3.11.6, 17.3.11.23, 17.3.12.3 | 10, 12, 80, 82, 9A, A9, D0 | 40–47 |
+
 ## Firmware 17.3.12.3
 
 Config 17.3.12.11 record 168 contains a separate application. Its callback table is at `0x57AF8`. The receive callback at `0xF516` delegates to `0x1E5F8`, which selects digital event `0x80`, analog event `0x82` and event `0xD0` among others. Like [WallboxTree](LoxoneLinkNATTreeWallbox.md) it tests the analog index against zero.

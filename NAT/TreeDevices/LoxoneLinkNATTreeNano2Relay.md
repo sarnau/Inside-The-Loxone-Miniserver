@@ -16,9 +16,15 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 This image also registers 20 bytes, but accesses individual bytes 8–10 at 0x5712–0x571A and output settings starting at 12 (0x561C). It reads mode byte 14 at 0x565E. The two images should be distinguished when interpreting the first four application bytes. The `0x80` receiver at 0x582C uses bits 0 and 1 of `val32` for the two outputs when configuration byte 14 bit 2 is clear. Setting bit 2 selects a combined two-bit command.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 1 | 20 | 10.2.2.26, 10.3.5.31, 10.5.2.13, 11.1.7.6, 12.1.4.1, 12.2.11.16, 13.1.7.21, 13.3.3.20, 15.5.1.16, 16.1.9.30, 17.1.6.9 |
+### Receive audit
+
+All 13 images, **10.2.2.26–17.4.12.15**, have a separate fragmented `0x8C` branch. It passes body byte 3 and a pointer to byte 4 to a helper. In the **17.4.12.15** image with receiver `0x986C`, the helper at `0x162C` caps positive counts at five. The meaning of the leading three bytes and the complete item encoding remain open. Both latest variants also accept ordinary `0x80`.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.2.2.26, 10.3.5.31, 10.5.2.13, 11.1.7.6, 12.1.4.1, 12.2.11.16, 13.1.7.21, 13.3.3.20, 15.5.1.16, 16.1.9.30, 17.1.6.9, 17.4.12.15 | 1/20 | 80 | — | 8C | — |
 
 ## Miniserver evidence
 

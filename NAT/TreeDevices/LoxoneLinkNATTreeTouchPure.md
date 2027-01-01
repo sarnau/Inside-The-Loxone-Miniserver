@@ -24,11 +24,20 @@ The same firmware image ships in Config 17.1.7.27 and 17.3.12.11. The device cod
 
 The word at 13–16 fits from 11.1.7.6. Revision 3 first appears here in 16.1.8.28. Bytes 17–18 default to zero (0x15EE) and the mask at 13 gates reports (0x1614). `0x81` indices 0 and 1 use `0x15` (0xFFA, 0x100C). Touch-style button rotation remains unverified on this model.
 
-| Layout | Total bytes | Device firmware observed |
-| --- | ---: | --- |
-| 2 | 17 | 10.0.7.25, 10.2.1.30, 10.2.4.25, 10.3.11.11, 10.3.12.10 |
-| 2 | 21 | 11.1.7.6, 11.3.1.19, 12.4.6.8, 15.0.4.17 |
-| 3 | 23 | 16.1.8.28, 16.3.3.2 |
+### Receive audit
+
+The sampled ordinary callback adds `0x81` in **10.2.4.25**. The second path distinguishes `0xFD` by **11.3.1.19** and also `0x17` by **15.0.4.17**. In **17.4.12.14** the two ordinary value paths read offset 8 of the internal frame. No model-specific use of configuration bytes 17–18 was established.
+
+Hex values identify receive branches, including empty cases. The two address paths are shown separately. See [method and limits](../LoxoneLinkNATTreeConfiguration.md#receive-audit) and [payload reads by firmware](../../csv/TreeReceivePaths.csv). [Configuration accesses](../../csv/TreeFixedAccess.csv) list byte offsets and widths.
+
+| Device firmware | Revision / bytes | Ordinary | Other address | Reassembled | Other reassembled |
+| --- | --- | --- | --- | --- | --- |
+| 10.0.7.25, 10.2.1.30 | 2/17 | 80 | — | — | — |
+| 10.2.4.25, 10.3.11.11, 10.3.12.10 | 2/17 | 80–81 | — | — | — |
+| 11.1.7.6 | 2/21 | 80–81 | — | — | — |
+| 11.3.1.19, 12.4.6.8 | 2/21 | 80–81 | FD | — | — |
+| 15.0.4.17 | 2/21 | 17, 80–81 | 17, FD | — | — |
+| 16.1.8.28, 16.3.3.2, 17.4.12.14 | 3/23 | 17, 80–81 | 17, FD | — | — |
 
 ## Miniserver evidence
 
